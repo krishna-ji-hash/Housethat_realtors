@@ -14,7 +14,7 @@
 {% block twitter_card %}{{ project.resolved_twitter_card }}{% endblock %}
 {% block twitter_title %}{{ project.resolved_twitter_title }}{% endblock %}
 {% block twitter_description %}{{ project.resolved_twitter_description }}{% endblock %}
-{% block robots_meta %}<meta name="robots" content="{% if preview %}noindex, nofollow{% else %}{{ project.resolved_meta_robots }}{% endif %}">{% endblock %}
+{% block robots_meta %}<meta name="robots" content="{% if preview %}noindex, nofollow{% else %}{{ robots|default:'noindex,follow' }}{% endif %}">{% endblock %}
 {% block og_image_meta %}
   {% if project.og_image %}
   <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ project.og_image|webp:1280 }}">
@@ -76,7 +76,7 @@
         </nav>
         {% if project.featured %}<p class="pj-kicker">Premium project</p>{% endif %}
         <h1>{{ project.resolved_h1 }}</h1>
-        <p class="pj-by">{% if project.rera_number %}RERA {{ project.rera_number }} <span>·</span> {% endif %}{{ project.location.name }}, {{ project.location.city }}</p>
+        <p class="pj-by">{% if project.builder %}<a href="{{ project.builder.get_absolute_url }}">{{ project.builder.name }}</a> <span>·</span> {% endif %}{% if project.rera_number %}RERA {{ project.rera_number }} <span>·</span> {% endif %}{{ project.location.name }}, {{ project.location.city }}</p>
         {% if project.short_description or project.description %}
           <p class="pj-lead">{{ project.short_description|default:project.description|truncatewords:40 }}</p>
         {% endif %}

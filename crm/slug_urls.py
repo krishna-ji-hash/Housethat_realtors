@@ -40,7 +40,10 @@ def get_content_or_redirect(request, model_or_qs, value, *, viewname, url_kwarg=
     if obj is None:
         raise Http404("Not found")
 
-    if legacy:
+    # Former slugs 301 to the current slug URL. Numeric pk tokens still resolve
+    # for legacy CRM bookmarks/tests without forcing a redirect (avoids breaking
+    # POST workflows that post back to the same pk URL).
+    if legacy and not token.isdigit():
         redirected = maybe_canonical_slug_redirect(
             request, viewname, obj, url_kwarg=url_kwarg, **extra
         )

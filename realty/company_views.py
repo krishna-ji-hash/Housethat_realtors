@@ -186,7 +186,7 @@ def _legal(request, kind):
             "canonical_url": request.build_absolute_uri(reverse("terms_and_conditions")),
             "crumb": "Terms & Conditions",
         }
-    else:
+    elif kind == "privacy":
         context = {
             "page": page,
             "kind": "privacy",
@@ -202,6 +202,22 @@ def _legal(request, kind):
             "canonical_url": request.build_absolute_uri(reverse("privacy_policy")),
             "crumb": "Privacy Policy",
         }
+    else:
+        context = {
+            "page": page,
+            "kind": "disclaimer",
+            "heading": page.disclaimer_hero_title or "Disclaimer",
+            "hero_kicker": "Home › Disclaimer",
+            "subhead": page.disclaimer_hero_subtitle
+            or "Important information about property listings, prices and website tools.",
+            "effective": page.disclaimer_effective,
+            "updated": page.disclaimer_updated,
+            "seo_title": page.disclaimer_seo_title or "Disclaimer | HouseThat",
+            "seo_description": page.disclaimer_seo_description
+            or "Important limitations and verification guidance for HouseThat property information.",
+            "canonical_url": request.build_absolute_uri(reverse("disclaimer")),
+            "crumb": "Disclaimer",
+        }
     context.update({"body_html": html, "toc": toc})
     return render(request, "realty/company/legal_doc.html", context)
 
@@ -214,3 +230,8 @@ def terms_and_conditions(request):
 @require_http_methods(["GET"])
 def privacy_policy(request):
     return _legal(request, "privacy")
+
+
+@require_http_methods(["GET"])
+def disclaimer(request):
+    return _legal(request, "disclaimer")

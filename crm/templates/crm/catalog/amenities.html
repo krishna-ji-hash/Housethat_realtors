@@ -5,27 +5,38 @@
 <div class="d-page-head">
   <div>
     <h1 class="d-page-title">Properties Management</h1>
-    <p class="d-page-sub">Amenities already attached to properties. Counts come from saved catalogue records.</p>
+    <p class="d-page-sub">Manage the reusable amenity catalog. Deactivation keeps existing property assignments.</p>
   </div>
+  {% if can_add %}<div class="d-page-actions"><a class="btn btn-primary" href="{% url 'crm:amenity_create' %}">{% icon "plus" 16 %} Add amenity</a></div>{% endif %}
 </div>
 <section class="d-card d-card--flush">
   {% include "crm/partials/catalog_tabs.html" %}
   {% if rows %}
   <div class="d-card__table"><div class="d-table-wrap">
     <table class="d-table d-table--stack">
-      <thead><tr><th>Amenity</th><th class="num">Properties</th></tr></thead>
+      <thead><tr><th>Amenity</th><th>Kind</th><th class="num">Properties</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
       <tbody>
       {% for row in rows %}
         <tr>
-          <td data-label="Amenity"><span class="cell-main">{{ row.label }}</span></td>
+          <td data-label="Amenity"><span class="cell-main">{{ row.amenity.name }}</span>{% if row.amenity.description %}<span class="cell-sub">{{ row.amenity.description }}</span>{% endif %}</td>
+          <td data-label="Kind">{{ row.amenity.get_kind_display }}</td>
           <td data-label="Properties" class="num">{{ row.count }}</td>
+          <td data-label="Status">{% if row.amenity.is_active %}<span class="badge tone-green">Active</span>{% else %}<span class="badge tone-slate">Inactive</span>{% endif %}</td>
+          <td data-label="" class="actions">
+            {% if can_change %}<a class="btn btn-sm btn-ghost" href="{% url 'crm:amenity_edit' row.amenity.pk %}">Edit</a>{% endif %}
+            {% if can_change and row.amenity.is_active %}
+              <form method="post" action="{% url 'crm:amenity_deactivate' row.amenity.pk %}" class="d-inline" data-confirm="Deactivate this amenity? Existing property assignments will remain.">
+                {% csrf_token %}<button type="submit" class="btn btn-sm btn-ghost">Deactivate</button>
+              </form>
+            {% endif %}
+          </td>
         </tr>
       {% endfor %}
       </tbody>
     </table>
   </div></div>
   {% else %}
-    {% include "crm/partials/empty.html" with icon_name="grid" title="No amenities recorded" text="Select amenities on a property record and they will appear here." %}
+    {% include "crm/partials/empty.html" with icon_name="grid" title="No catalog amenities" text="Add the reusable amenity names editors should use." %}
   {% endif %}
 </section>
 {% endblock %}

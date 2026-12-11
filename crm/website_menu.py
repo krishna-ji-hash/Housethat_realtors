@@ -368,6 +368,17 @@ WEBSITE_PAGES = [
             {"slug": "copy", "label": "Legal copy", "where": "/privacy-policy/", "kind": "company", "fields": ["privacy_body", "privacy_effective", "privacy_updated", "privacy_seo_title", "privacy_seo_description"]},
         ],
     },
+    {
+        "slug": "disclaimer",
+        "label": "Disclaimer",
+        "group": "Other public pages",
+        "public_url": "/disclaimer/",
+        "perm": "realty.change_companypage",
+        "parts": [
+            {"slug": "banner", "label": "Hero title and subtitle", "where": "/disclaimer/ top", "kind": "company", "fields": ["disclaimer_hero_title", "disclaimer_hero_subtitle"]},
+            {"slug": "copy", "label": "Legal copy", "where": "/disclaimer/", "kind": "company", "fields": ["disclaimer_body", "disclaimer_effective", "disclaimer_updated", "disclaimer_seo_title", "disclaimer_seo_description"]},
+        ],
+    },
 ]
 
 

@@ -573,7 +573,7 @@
 </section>
 {% endif %}
 
-{% if show_home_testimonials %}
+{% if show_home_testimonials and testimonials %}
 <section class="section" id="testimonials">
   <div class="container">
     <div class="section-head reveal" data-anim="fade-up">
@@ -601,10 +601,6 @@
             </div>
           </div>
         </article>
-      {% empty %}
-        <article class="quote-card carousel-slide is-placeholder reveal" data-anim="fade-up"><p>Approved client stories will appear in this first card.</p><div class="quote-meta"><span class="avatar">H</span><div><strong>Awaiting review</strong><small>Not a live testimonial</small></div></div></article>
-        <article class="quote-card carousel-slide is-placeholder reveal" data-anim="fade-up"><p>A second approved review will sit here after Admin sign-off.</p><div class="quote-meta"><span class="avatar">H</span><div><strong>Awaiting review</strong><small>Not a live testimonial</small></div></div></article>
-        <article class="quote-card carousel-slide is-placeholder reveal" data-anim="fade-up"><p>We do not invent ratings or client quotes.</p><div class="quote-meta"><span class="avatar">H</span><div><strong>Awaiting review</strong><small>Not a live testimonial</small></div></div></article>
       {% endfor %}
     </div>
     <div class="carousel-controls">

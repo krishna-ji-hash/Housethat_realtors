@@ -17,7 +17,7 @@ from django.views.decorators.http import require_POST
 
 from realty.editorial import record_slug_redirect, snapshot_revision
 from realty.cms_sync import sync_homepage_cms
-from realty.models import Article, ArticleRevision, Builder, CompanyPage, FloorPlan, Location, Project, ProjectAmenity, SiteSection, SiteSetting, Testimonial
+from realty.models import AmenityCatalog, Article, ArticleRevision, Builder, CompanyPage, FloorPlan, Location, Project, ProjectAmenity, SiteSection, SiteSetting, Testimonial
 from realty.placement import PLACEMENT_SECTIONS
 from realty.sanitize import sanitize_html
 
@@ -26,7 +26,7 @@ from .website_menu import page_by_slug, part_by_slug, picker_context, website_hr
 from .decorators import dashboard_view
 from .uploads import validate_image
 from .forms import (
-    ArticleForm, BuilderForm, CompanyPageForm, ContactPageForm, ContactSiteForm, FAQFormSet, GlobalSEOSettingsForm,
+    AmenityCatalogForm, ArticleForm, BuilderForm, CompanyPageForm, ContactPageForm, ContactSiteForm, FAQFormSet, GlobalSEOSettingsForm,
     HomeInsightCardFormSet, InsightCategoryForm, ListingPageChromeForm, LocationForm,
     MilestoneFormSet, SiteSectionFormSet, SiteSettingForm, StorySlideFormSet, TeamFormSet, TestimonialForm,
 )
@@ -483,17 +483,66 @@ def builder_list(request):
     )
 
 
-@dashboard_view("realty.view_project")
+@dashboard_view("realty.view_amenitycatalog")
 def amenity_list(request):
-    counts = (
-        ProjectAmenity.objects.exclude(project__publication_status=Project.ARCHIVED)
-        .values("kind")
-        .annotate(n=Count("project", distinct=True))
-        .order_by("-n", "kind")
-    )
     labels = dict(ProjectAmenity.KINDS)
-    rows = [{"label": labels.get(row["kind"], row["kind"]), "count": row["n"]} for row in counts]
-    return render(request, "crm/catalog/amenities.html", {"rows": rows, "catalog_tab": "amenities"})
+    rows = []
+    for amenity in AmenityCatalog.objects.all():
+        names = Q(name=amenity.name)
+        if amenity.name == labels.get(amenity.kind):
+            names |= Q(name="")
+        count = (
+            ProjectAmenity.objects.filter(kind=amenity.kind)
+            .filter(names)
+            .exclude(project__publication_status=Project.ARCHIVED)
+            .values("project_id")
+            .distinct()
+            .count()
+        )
+        rows.append({"amenity": amenity, "count": count})
+    return render(request, "crm/catalog/amenities.html", {
+        "rows": rows,
+        "catalog_tab": "amenities",
+        "can_add": request.user.has_perm("realty.add_amenitycatalog"),
+        "can_change": request.user.has_perm("realty.change_amenitycatalog"),
+    })
+
+
+@dashboard_view("realty.add_amenitycatalog")
+def amenity_create(request):
+    return _simple_form(
+        request,
+        form_class=AmenityCatalogForm,
+        title="Add amenity",
+        back_url="crm:amenity_list",
+        action="amenity",
+        label="Amenity",
+    )
+
+
+@dashboard_view("realty.change_amenitycatalog")
+def amenity_edit(request, pk):
+    amenity = get_object_or_404(AmenityCatalog, pk=pk)
+    return _simple_form(
+        request,
+        form_class=AmenityCatalogForm,
+        instance=amenity,
+        title=f"Edit amenity · {amenity.name}",
+        back_url="crm:amenity_list",
+        action="amenity",
+        label="Amenity",
+    )
+
+
+@dashboard_view("realty.change_amenitycatalog")
+@require_POST
+def amenity_deactivate(request, pk):
+    amenity = get_object_or_404(AmenityCatalog, pk=pk)
+    amenity.is_active = False
+    amenity.save(update_fields=["is_active", "updated_at"])
+    audit.log("amenity.deactivated", f"Deactivated amenity {amenity.name}", request=request, target=amenity)
+    messages.success(request, f"Amenity “{amenity.name}” deactivated. Existing project assignments were kept.")
+    return redirect("crm:amenity_list")
 
 
 @dashboard_view("realty.add_builder")

@@ -7,7 +7,7 @@
     <h1 class="d-page-title">Team and Roles</h1>
     <p class="d-page-sub">Staff accounts and their dashboard roles. Roles: {{ roles|join:", " }}.</p>
   </div>
-  {% if perms.auth.add_user %}<div class="d-page-actions"><a class="btn btn-primary" href="{% url 'admin:auth_user_add' %}">{% icon "user-plus" 16 %} Invite staff</a></div>{% endif %}
+  {% if can_manage %}<div class="d-page-actions"><a class="btn btn-primary" href="{% url 'crm:team_create' %}">{% icon "user-plus" 16 %} Add staff</a></div>{% endif %}
 </div>
 <section class="d-card d-card--flush">
   {% if rows %}
@@ -21,7 +21,16 @@
           <td data-label="Two-step">{% if r.mfa %}<span class="badge tone-green">On</span>{% else %}<span class="badge tone-amber">Off</span>{% endif %}</td>
           <td data-label="Last sign-in">{{ r.user.last_login|date:"d M Y, h:i A"|default:"Never" }}</td>
           <td data-label="Status">{% if r.user.is_active %}<span class="badge tone-green">Active</span>{% else %}<span class="badge tone-slate">Deactivated</span>{% endif %}</td>
-          <td data-label="" class="actions">{% if perms.auth.change_user %}<a class="btn btn-sm btn-ghost" href="{% url 'admin:auth_user_change' r.user.pk %}">Manage</a>{% endif %}</td>
+          <td data-label="" class="actions">
+            {% if can_manage %}
+              <a class="btn btn-sm btn-ghost" href="{% url 'crm:team_edit' r.user.pk %}">Edit</a>
+              {% if r.user.is_active %}
+              <form method="post" action="{% url 'crm:team_reset_password' r.user.pk %}" style="display:inline">{% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-ghost">Reset password</button>
+              </form>
+              {% endif %}
+            {% endif %}
+          </td>
         </tr>{% endfor %}
       </tbody>
     </table>
@@ -30,5 +39,5 @@
     {% include "crm/partials/empty.html" with icon_name="users" title="No staff accounts" %}
   {% endif %}
 </section>
-<p class="d-help" style="margin-top:16px">Roles are assigned through user groups. Super Admin is the Django superuser flag. Manager and Super Admin accounts must use two-step verification.</p>
+<p class="d-help" style="margin-top:16px">Super Admin is the Django superuser flag. Managers and Super Admins can create staff, assign CRM roles, and reset passwords. You cannot change your own role or deactivate yourself. The last active Super Admin cannot be deactivated.</p>
 {% endblock %}

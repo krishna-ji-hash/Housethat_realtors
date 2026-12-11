@@ -14,7 +14,7 @@ from realty.editorial import unique_slug
 
 from realty.forms import PHONE_RE, normalize_phone
 from realty.models import (
-    Article, Builder, CompanyMilestone, CompanyPage, ConstructionUpdate, ContactFAQ, FloorPlan, HomeInsightCard,
+    AmenityCatalog, Article, Builder, CompanyMilestone, CompanyPage, ConstructionUpdate, ContactFAQ, FloorPlan, HomeInsightCard,
     InsightCategory, InventoryUnit, Lead, ListingPageChrome, Location, LocationAmenity, Project, ProjectFAQ,
     ProjectImage, ProjectSpecification, SiteSection, SiteSetting, StorySlide, TeamMember, Testimonial, Tower,
 )
@@ -169,6 +169,80 @@ class StyledSetPasswordForm(StyledMixin, SetPasswordForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.style()
+
+
+class StaffUserForm(StyledMixin, forms.ModelForm):
+    role = forms.ChoiceField(label="CRM role", required=False)
+
+    class Meta:
+        model = User
+        fields = ["username", "first_name", "last_name", "email", "is_active"]
+
+    def __init__(self, *args, actor=None, **kwargs):
+        from .roles import ROLE_ORDER, SUPER_ADMIN, primary_role
+
+        self.actor = actor
+        super().__init__(*args, **kwargs)
+        self.fields["role"].choices = [("", "No CRM role")] + [
+            (name, name) for name in ROLE_ORDER if name != SUPER_ADMIN
+        ]
+        if self.instance and self.instance.pk:
+            role = primary_role(self.instance)
+            self.initial["role"] = "" if role in ("Staff", SUPER_ADMIN) else role
+        if self.instance and self.instance.pk == getattr(actor, "pk", None):
+            self.fields["role"].disabled = True
+            self.fields["is_active"].disabled = True
+            self.fields["role"].help_text = "You cannot change your own role."
+            self.fields["is_active"].help_text = "You cannot deactivate your own account."
+        self.fields["email"].required = True
+        self.style()
+
+    def clean_is_active(self):
+        active = self.cleaned_data["is_active"]
+        user = self.instance
+        if user.pk and user.is_superuser and user.is_active and not active:
+            if not User.objects.filter(is_superuser=True, is_active=True).exclude(pk=user.pk).exists():
+                raise forms.ValidationError("The last active superuser cannot be deactivated.")
+        return active
+
+    def save(self, commit=True):
+        from django.contrib.auth.models import Group
+
+        from .roles import ROLE_ORDER, SUPER_ADMIN
+
+        user = super().save(commit=False)
+        user.is_staff = True
+        if commit:
+            user.save()
+            if not self.fields["role"].disabled:
+                role = (self.cleaned_data.get("role") or "").strip()
+                crm_groups = Group.objects.filter(name__in=[n for n in ROLE_ORDER if n != SUPER_ADMIN])
+                user.groups.remove(*crm_groups)
+                if role and role != SUPER_ADMIN:
+                    group = Group.objects.filter(name=role).first()
+                    if group:
+                        user.groups.add(group)
+        return user
+
+
+class AmenityCatalogForm(StyledMixin, forms.ModelForm):
+    class Meta:
+        model = AmenityCatalog
+        fields = ["name", "kind", "description", "icon", "display_order", "is_active"]
+        widgets = {"description": forms.Textarea(attrs={"rows": 3})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.style()
+
+    def clean_name(self):
+        name = self.cleaned_data["name"].strip()
+        duplicate = AmenityCatalog.objects.filter(name__iexact=name)
+        if self.instance.pk:
+            duplicate = duplicate.exclude(pk=self.instance.pk)
+        if duplicate.exists():
+            raise forms.ValidationError("An amenity with this name already exists.")
+        return name
 
 
 class LeadForm(StyledMixin, forms.ModelForm):
@@ -2384,6 +2458,15 @@ class CompanyPageForm(LimitFieldsMixin, FieldGroupsMixin, StyledMixin, ImageVali
                 "privacy_body", "privacy_effective", "privacy_updated", "privacy_seo_title", "privacy_seo_description",
             ],
         ),
+        (
+            "Disclaimer page — /disclaimer/",
+            "Hero + legal copy. Empty fields keep the seeded notice.",
+            [
+                "disclaimer_hero_title", "disclaimer_hero_subtitle",
+                "disclaimer_body", "disclaimer_effective", "disclaimer_updated",
+                "disclaimer_seo_title", "disclaimer_seo_description",
+            ],
+        ),
     )
 
     class Meta:
@@ -2406,6 +2489,9 @@ class CompanyPageForm(LimitFieldsMixin, FieldGroupsMixin, StyledMixin, ImageVali
             "terms_body", "terms_effective", "terms_updated", "terms_seo_title", "terms_seo_description",
             "privacy_hero_title", "privacy_hero_subtitle",
             "privacy_body", "privacy_effective", "privacy_updated", "privacy_seo_title", "privacy_seo_description",
+            "disclaimer_hero_title", "disclaimer_hero_subtitle",
+            "disclaimer_body", "disclaimer_effective", "disclaimer_updated",
+            "disclaimer_seo_title", "disclaimer_seo_description",
         ]
         labels = {
             "about_hero_image": "About banner image",
@@ -2462,19 +2548,30 @@ class CompanyPageForm(LimitFieldsMixin, FieldGroupsMixin, StyledMixin, ImageVali
             "privacy_updated": "Privacy last updated",
             "privacy_seo_title": "Privacy SEO title",
             "privacy_seo_description": "Privacy SEO description",
+            "disclaimer_hero_title": "Disclaimer hero title",
+            "disclaimer_hero_subtitle": "Disclaimer hero subtitle",
+            "disclaimer_body": "Disclaimer",
+            "disclaimer_effective": "Disclaimer effective date",
+            "disclaimer_updated": "Disclaimer last updated",
+            "disclaimer_seo_title": "Disclaimer SEO title",
+            "disclaimer_seo_description": "Disclaimer SEO description",
         }
         widgets = {
             "about_hero_subtitle": forms.Textarea(attrs={"rows": 3}),
             "who_we_are": forms.Textarea(attrs={"rows": 5}),
             "terms_body": forms.Textarea(attrs={"rows": 10}),
             "privacy_body": forms.Textarea(attrs={"rows": 10}),
+            "disclaimer_body": forms.Textarea(attrs={"rows": 10}),
             "about_seo_description": forms.Textarea(attrs={"rows": 2}),
             "terms_seo_description": forms.Textarea(attrs={"rows": 2}),
             "privacy_seo_description": forms.Textarea(attrs={"rows": 2}),
+            "disclaimer_seo_description": forms.Textarea(attrs={"rows": 2}),
             "terms_effective": forms.DateInput(attrs={"type": "date"}),
             "terms_updated": forms.DateInput(attrs={"type": "date"}),
             "privacy_effective": forms.DateInput(attrs={"type": "date"}),
             "privacy_updated": forms.DateInput(attrs={"type": "date"}),
+            "disclaimer_effective": forms.DateInput(attrs={"type": "date"}),
+            "disclaimer_updated": forms.DateInput(attrs={"type": "date"}),
         }
 
     def __init__(self, *args, only_fields=None, **kwargs):

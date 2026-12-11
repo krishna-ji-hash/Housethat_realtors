@@ -540,13 +540,14 @@ def project_page(request, slug):
         "interest_options": interest,
         "favorite_ids": set(_session_id_list(request, "favorites")),
         "canonical_url": project.resolved_canonical(
-            request.build_absolute_uri(reverse("project_page", kwargs={"slug": project.slug}))
+            request.build_absolute_uri(project.get_absolute_url())
         ),
+        "robots": "noindex,follow",
         **_project_schema_context(
             request,
             project,
             canonical_url=project.resolved_canonical(
-                request.build_absolute_uri(reverse("project_page", kwargs={"slug": project.slug}))
+                request.build_absolute_uri(project.get_absolute_url())
             ),
             photos=photos,
             preview=preview,
@@ -806,7 +807,7 @@ def builder_page(request, slug):
                 "city": project.location.city,
                 "lat": float(project.latitude),
                 "lon": float(project.longitude),
-                "url": reverse("project_page", kwargs={"slug": project.slug}),
+                "url": project.get_absolute_url(),
             })
         label = project.bhk.strip()
         if label and label not in configurations:

@@ -1459,6 +1459,28 @@ class ProjectAmenity(TimeStamped):
         return self.name or self.get_kind_display()
 
 
+class AmenityCatalog(TimeStamped):
+    """Reusable amenity vocabulary; project assignments remain independent."""
+
+    name = models.CharField(max_length=80, unique=True)
+    kind = models.CharField(max_length=20, choices=ProjectAmenity.KINDS, default="other")
+    description = models.CharField(max_length=280, blank=True)
+    icon = models.CharField(
+        max_length=80,
+        blank=True,
+        help_text="Optional icon name used by the website theme.",
+    )
+    display_order = models.PositiveSmallIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["display_order", "name"]
+        verbose_name_plural = "Amenity catalog"
+
+    def __str__(self):
+        return self.name
+
+
 class ProjectStatusChange(models.Model):
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="status_changes")
     from_status = models.CharField(max_length=10, choices=Project.PUBLICATION, blank=True)
@@ -2936,6 +2958,17 @@ class CompanyPage(TimeStamped):
     privacy_updated = models.DateField(null=True, blank=True)
     privacy_seo_title = models.CharField(max_length=170, blank=True)
     privacy_seo_description = models.CharField(max_length=300, blank=True)
+    disclaimer_hero_title = models.CharField(max_length=120, blank=True, default="Disclaimer")
+    disclaimer_hero_subtitle = models.CharField(
+        max_length=280,
+        blank=True,
+        default="Important information about property listings, prices and website tools.",
+    )
+    disclaimer_body = models.TextField(blank=True)
+    disclaimer_effective = models.DateField(null=True, blank=True)
+    disclaimer_updated = models.DateField(null=True, blank=True)
+    disclaimer_seo_title = models.CharField(max_length=170, blank=True)
+    disclaimer_seo_description = models.CharField(max_length=300, blank=True)
 
     class Meta:
         verbose_name = "Company page"

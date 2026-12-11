@@ -37,6 +37,9 @@ class ProjectSitemap(Sitemap):
     def lastmod(self, obj):
         return obj.resolved_last_modified()
 
+    def location(self, obj):
+        return obj.get_absolute_url()
+
 
 class ArticleSitemap(Sitemap):
     changefreq = "weekly"

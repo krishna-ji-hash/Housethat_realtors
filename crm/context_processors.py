@@ -35,7 +35,7 @@ NAV_GROUPS = [
             {"label": "Add Property", "icon": "plus", "route": "crm:project_create", "perm": "realty.add_project"},
             {"label": "Property Images", "icon": "image", "route": "crm:media_library", "perm": "realty.view_article"},
             {"label": "Floor Plans", "icon": "grid", "route": "crm:inventory", "perm": "realty.view_project"},
-            {"label": "Amenities", "icon": "check-circle", "route": "crm:amenity_list", "perm": "realty.view_project"},
+            {"label": "Amenities", "icon": "check-circle", "route": "crm:amenity_list", "perm": "realty.view_amenitycatalog"},
             {"label": "Projects", "icon": "building", "route": "crm:project_list", "query": "status=published", "perm": "realty.view_project"},
             {"label": "Builders", "icon": "briefcase", "route": "crm:builder_list", "perm": "realty.view_builder"},
             {"label": "Locations", "icon": "pin", "route": "crm:location_list", "perm": "realty.view_location"},

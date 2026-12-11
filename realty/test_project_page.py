@@ -102,9 +102,18 @@ class ProjectPageTests(TestCase):
         self.assertEqual(self.client.get(self.project.get_absolute_url()).status_code, 200)
 
     def test_sitemap_lists_published_projects_only(self):
-        sitemap = self.client.get(reverse("sitemap"))
+        index = self.client.get(reverse("sitemap"))
+        self.assertContains(index, "sitemap-projects.xml")
+        sitemap = self.client.get("/sitemap-projects.xml")
         self.assertContains(sitemap, self.project.get_absolute_url())
         self.assertNotContains(sitemap, self.draft.get_absolute_url())
+        showcase = self.page()
+        self.assertContains(
+            showcase,
+            f'<link rel="canonical" href="http://testserver{self.project.get_absolute_url()}">',
+            html=False,
+        )
+        self.assertContains(showcase, 'content="noindex,follow"', html=False)
 
     def test_unpublished_missing_and_anonymous_preview_are_hidden(self):
         self.assertEqual(self.page("draft-court").status_code, 404)
@@ -151,17 +160,17 @@ class ProjectPageTests(TestCase):
         self.assertEqual(lead.interested_configuration, "3 BHK")
         self.assertTrue(lead.consent)
 
-    def test_site_visit_needs_a_date(self):
+    def test_site_visit_creates_lead_without_preferred_date(self):
+        """Public Schedule a Visit collects name/phone/email only; CRM schedules the slot."""
         payload = {
             "name": "Meera Shah", "phone": "9876543211", "consent": "on", "project": self.project.pk,
             "intent": "site_visit", "source": "Project page",
             "next": reverse("project_page", kwargs={"slug": self.project.slug}),
         }
         self.client.post(reverse("inquiry"), payload)
-        self.assertFalse(Lead.objects.filter(phone="9876543211").exists())
-        payload["preferred_visit_date"] = (date.today() + timedelta(days=3)).isoformat()
-        self.client.post(reverse("inquiry"), payload)
-        self.assertEqual(Lead.objects.get(phone="9876543211").intent, "site_visit")
+        lead = Lead.objects.get(phone="9876543211")
+        self.assertEqual(lead.intent, "site_visit")
+        self.assertFalse(lead.preferred_visit_date)
 
 
 class ProjectSiteAdminTests(CRMTestCase):
