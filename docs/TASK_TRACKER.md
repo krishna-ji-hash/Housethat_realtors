@@ -1,12 +1,12 @@
 # HouseThat Local Development Task Tracker
 
-Updated: 2026-12-11 (closure). Status: DONE | IN_PROGRESS | PENDING | BLOCKED | BUSINESS_DECISION | PRODUCTION_ONLY
+Updated: 2026-12-11 (final local QA). Status: DONE | IN_PROGRESS | PENDING | BLOCKED | BUSINESS_DECISION | PRODUCTION_ONLY
 
 ## Phase A — Backup, Git, baseline
 - [DONE] Local git repo (`main`)
 - [DONE] `.gitignore` excludes secrets/DB/media/venv
-- [DONE] Backup `backups/local-dev-20261211-161614/` (db + media)
-- [DONE] Isolated restore verification script + copy
+- [DONE] Backup `backups/` via `backup_database` (+ optional `--media`)
+- [DONE] Isolated restore verification
 - [DONE] Local commits only (no push)
 
 ## Phase B — Public site / URLs
@@ -21,26 +21,29 @@ Updated: 2026-12-11 (closure). Status: DONE | IN_PROGRESS | PENDING | BLOCKED | 
 - [DONE] AmenityCatalog CRUD + deactivate; project amenities via property editor kinds
 - [DONE] Homepage testimonials: hide when empty
 - [DONE] Team create/edit/password reset + activation guards
-- [DONE] Lead schedule visit CTA (existing) verified
+- [DONE] Lead schedule visit CTA verified
 - [DONE] ArticleForm resolves legacy category → InsightCategory
 - [DONE] Website CMS insights banners sync to InsightCategory heroes
-- [DONE] Sector SiteSection-equivalent CMS on Location (hero, sections, gallery, SEO) — migration 0049
+- [DONE] Sector SiteSection-equivalent CMS on Location — migration 0049
 
 ## Phase D — SEO / DB / Security
 - [DONE] Canonical/noindex + schema type free-text fix
 - [DONE] Sector SEO title/meta/canonical fields
-- [PARTIAL] Full offensive security review (gates present; pen-test PRODUCTION_ONLY)
-- [DONE] Isolated DB restore check
+- [DONE] Local security matrix + MFA/IDOR/CSRF/XSS/open-redirect tests (`crm/test_final_acceptance.py`)
+- [DONE] `docs/SECURITY_TEST_REPORT.md`
+- [PRODUCTION_ONLY] External / production pen-test
+- [DONE] Isolated DB restore check + `backup_database`
 
 ## Phase E — Responsive / performance
 - [DONE] Public HTTP 200 smoke for major routes
-- [DONE] CDP overflow sampling @ 360 (home/listing/detail/sector/compare = 0)
-- [DONE] Screenshots under `backups/responsive-sweep-20261211/`
-- [PARTIAL] Authenticated CRM deep viewport sweep (login verified; MFA blocks unattended staff UI)
+- [DONE] CDP overflow sampling @ 360 (public)
+- [DONE] Authenticated CRM viewport sweep 360–1920 — **138/138 OK** (`backups/crm-qa-20261211/`)
+- [DONE] SEO + Location mobile overflow CSS fixes
 - [DONE] Sector page amenity/FAQ/gallery prefetch
 
 ## Phase F — Full tests + report
-- [DONE] Full `manage.py test` → **288 OK**
+- [DONE] Full `manage.py test` → **306 OK** (was 288 at `bd053ec`)
 - [DONE] `manage.py check` → 0 issues
 - [DONE] `makemigrations --check` clean
-- [DONE] `LOCAL_READINESS_REPORT.md` closure update
+- [DONE] `LOCAL_READINESS_REPORT.md` final QA update
+- [DONE] `docs/FINAL_QA_REPORT.md`

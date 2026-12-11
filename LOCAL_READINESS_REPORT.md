@@ -1,4 +1,4 @@
-# HouseThat Realtors — Local Readiness Report (Closure)
+# HouseThat Realtors — Local Readiness Report (Final QA)
 
 Generated: 2026-12-11. Local development only. No production deploy. No remote push.
 
@@ -21,80 +21,77 @@ Generated: 2026-12-11. Local development only. No production deploy. No remote p
 | Canonical `get_absolute_url()` | COMPLETE AND VERIFIED |
 | Rent filters / favorites order / site_visit intent | COMPLETE AND VERIFIED |
 | CRM role delete / visit permission updates | COMPLETE AND VERIFIED |
-| Migration 0047 rent labels | COMPLETE AND VERIFIED |
+| Migration 0047–0049 | COMPLETE AND VERIFIED |
 
-## 3. Newly implemented features (this closure)
+## 3. Final QA additions (this pass)
 
-- **Sector CMS (Location-based):** hero title, overview, advantages, infrastructure, landmarks, section visibility toggles, section order, gallery (`LocationImage`), SEO title/meta/canonical — CRM Location Manager + public `/locations/<slug>/`
-- Migration **`realty.0049_location_sector_cms`**
-- `docs/PROJECT_URLS.md` documenting canonical vs showcase (no hard 301)
-- Responsive sweep artifacts in `backups/responsive-sweep-20261211/`
-- Isolated SQLite restore verification
+- Authenticated CRM viewport matrix (360–1920) — **138/138 OK**
+- CSS overflow fixes: SEO Manager help lists; Location Sector CMS file fields
+- `crm/test_final_acceptance.py` — security matrix + isolated E2E workflows
+- Evidence: `backups/crm-qa-20261211/` (gitignored)
+- Reports: `docs/FINAL_QA_REPORT.md`, `docs/SECURITY_TEST_REPORT.md`
 
 ## 4. Bugs fixed / regressions added
 
-- Sector CMS save/render regression tests
-- CRM location manager assertions updated for new labels + gallery formset
-- Prior suite green preserved and expanded
+- Mobile page overflow on SEO + Location forms → `dashboard.css` + cache bust
+- Final acceptance suite (+18 tests); full suite **306 OK** (from 288)
 
-## 5–6. Files created / modified
+## 5–6. Files created / modified (QA pass)
 
-**Created:** `realty/migrations/0049_location_sector_cms.py`, `docs/PROJECT_URLS.md`, `backups/responsive-sweep-20261211/*`, restore verify helpers
+**Created:** `crm/test_final_acceptance.py`, `docs/FINAL_QA_REPORT.md`, `docs/SECURITY_TEST_REPORT.md`, local QA artifacts under `backups/crm-qa-20261211/`
 
-**Modified:** `realty/models.py`, `realty/views.py`, `realty/templates/realty/sector_page.html`, `realty/static/realty/css/sector.css`, `crm/forms.py`, `crm/catalog_views.py`, `crm/templates/crm/catalog/location_form.html`, `crm/test_locations.py`, `realty/test_sector_page.py`, docs/reports
+**Modified:** `crm/static/crm/css/dashboard.css`, `crm/templates/crm/base.html`, this report, `docs/TASK_TRACKER.md`
 
 ## 7. Database migrations
 
-- `0048` disclaimer/amenity catalog — applied
-- `0049` location sector CMS — applied
+- Through **`realty.0049_location_sector_cms`** applied
 - `makemigrations --check --dry-run`: **No changes detected**
 
 ## 8. Existing data preservation
 
 - Working DB not flushed
-- Isolated copy verified: 74 tables, 7 locations, 6 projects readable from copied SQLite
+- Ephemeral `qa-viewport` staff user deactivated after browser sweep
+- Backups via `manage.py backup_database` (optional `--media`)
 
 ## 9. Git and backup status
 
-- Local `main`, commits only (ahead of origin; **not pushed**)
-- `.gitignore` excludes secrets/DB/media/backups content as configured
-- Backup folders under `backups/`
+- Local `main`, commits only (**not pushed**)
+- `.gitignore` excludes `backups/`, secrets, DB, media
 
 ## 10–13. Automated tests
 
 | Metric | Result |
 |--------|--------|
-| Final full suite | **288 ran — OK** |
+| Final full suite | **306 ran — OK** |
 | Failures | **0** |
 | Errors | **0** |
-| Skipped | **0** observed in final run |
-| Prior baseline | 286 OK before sector CMS tests |
+| Skipped | **0** |
+| Prior baseline | 288 OK at `bd053ec` |
 
 ## 14. Django system check
 
 - `manage.py check` → **0 issues**
 - `makemigrations --check --dry-run` → clean
-- `showmigrations realty` → through **0049** applied
+- `showmigrations realty` → through **0049**
 
 ## 15. Browser / responsive testing
 
 | Surface | Result |
 |---------|--------|
-| Public HTTP smoke (13 routes) | All **200** |
-| CDP overflow @ 360 | home / listing / detail / sector / compare → **0** |
-| Screenshot | `backups/responsive-sweep-20261211/properties-360.png` |
-| CRM authenticated UI | **Login page verified**; full MFA staff sweep not completed without interactive staff credentials |
-| Console errors | No blocking errors observed on sampled public pages |
+| Public routes (prior sweep) | 200 + overflow sampling |
+| CRM authenticated matrix | **138/138** @ 360/390/768/1024/1440/1920 |
+| Screenshots / JSON | `backups/crm-qa-20261211/` |
+| Console errors | **0** |
 
 ## 16. Security review
 
 | Item | Status |
 |------|--------|
-| Auth + MFA messaging on CRM login | COMPLETE AND VERIFIED (UI) |
-| Server-side role gates | COMPLETE AND VERIFIED (existing tests + team form guards) |
-| CSRF | Exercised in suite |
-| File upload validation | Existing mixins retained |
-| Offensive pen-test | PRODUCTION ONLY / pending ops |
+| Auth + MFA (when enabled) | COMPLETE AND VERIFIED (suite) |
+| Role gates / IDOR / CSRF | COMPLETE AND VERIFIED |
+| Open redirect / XSS escape | COMPLETE AND VERIFIED |
+| Details | `docs/SECURITY_TEST_REPORT.md` |
+| Offensive pen-test vs production | PRODUCTION ONLY |
 
 ## 17. SEO review
 
@@ -102,33 +99,32 @@ Generated: 2026-12-11. Local development only. No production deploy. No remote p
 |------|--------|
 | Project canonical `/properties/` | COMPLETE AND VERIFIED |
 | Showcase noindex + canonical | COMPLETE AND VERIFIED |
-| Sector SEO + optional canonical | COMPLETE AND VERIFIED |
-| Sitemap / robots | Existing; public HTTP OK |
+| Sector SEO | COMPLETE AND VERIFIED |
+| Sitemap | COMPLETE AND VERIFIED (E2E) |
 
 ## 18. Database integrity
 
-Migrations consistent; 0049 additive; isolated restore OK. Deep orphan audit optional.
+Migrations consistent; 0049 additive; backup command verified; prior isolated restore OK.
 
 ## 19. Remaining local development issues
 
-- Authenticated CRM exhaustive viewport/screenshot matrix (needs MFA session)
-- Optional hard 301 for `/project/` — **business decision** (see `docs/PROJECT_URLS.md`)
+None blocking local acceptance baseline.
 
 ## 20. Content gaps
 
-- Empty testimonials / pre-launch / rent inventory remain content, not code bugs
+Empty testimonials / sparse rent inventory remain content, not code bugs.
 
 ## 21. Pending business decisions
 
-- Hard 301 `/project/<slug>/` → `/properties/<slug>/` vs keep distinct showcase
+- Hard 301 `/project/<slug>/` → `/properties/<slug>/` vs keep distinct showcase (`docs/PROJECT_URLS.md`)
 
 ## 22. Production-only tasks excluded
 
 HTTPS, PostgreSQL cutover, live SMTP, cron, WhatsApp/SMS, hosting — **PRODUCTION ONLY**
 
-## 23. Final local development readiness assessment
+## 23. Final local readiness assessment
 
-**Local development closure achieved for approved scope.** Automated regression is green (**288/288**). Sector CMS gap closed. Canonical URL strategy documented without removing showcase. Responsive public smoke + overflow sampling completed; CRM deep UI sweep remains MFA-gated.
+**Local acceptance baseline established.** Automated regression **306/306**. CRM responsive deep sweep completed with evidence. Security controls verified locally without MFA bypass. See `docs/FINAL_QA_REPORT.md`.
 
 ### Module scorecard
 
@@ -150,24 +146,12 @@ HTTPS, PostgreSQL cutover, live SMTP, cron, WhatsApp/SMS, hosting — **PRODUCTI
 | Site visit workflow | COMPLETE AND VERIFIED |
 | Team management | COMPLETE AND VERIFIED |
 | Role permissions | COMPLETE AND VERIFIED |
-| Insights | COMPLETE AND VERIFIED |
-| Articles | COMPLETE AND VERIFIED |
-| Web stories | COMPLETE AND VERIFIED |
+| Insights / articles / stories | COMPLETE AND VERIFIED |
 | SEO | COMPLETE AND VERIFIED |
-| Reports | COMPLETE AND VERIFIED |
-| Automation | COMPLETE AND VERIFIED |
-| Database integrity | COMPLETE AND VERIFIED |
-| Security | IMPLEMENTED BUT NOT FULLY TESTED |
-| Responsive design | IMPLEMENTED BUT NOT FULLY TESTED |
-| Performance | IMPLEMENTED BUT NOT FULLY TESTED |
-| Local backups | COMPLETE AND VERIFIED |
-| Git version control | COMPLETE AND VERIFIED |
+| Reports / automation | COMPLETE AND VERIFIED |
+| Database integrity / backups | COMPLETE AND VERIFIED |
+| Security (local) | COMPLETE AND VERIFIED |
+| Responsive CRM | COMPLETE AND VERIFIED |
+| Performance | IMPLEMENTED (optional deeper N+1 audit) |
 | Hard 301 `/project/` | BUSINESS DECISION REQUIRED |
 | Live hosting / SMTP / WhatsApp | PRODUCTION ONLY |
-
-### Incomplete modules — exact remaining work
-
-1. **Security (offensive):** No change required for local feature closure; full pen-test is ops/PRODUCTION. Files: existing `crm/roles.py`, MFA login flows.
-2. **Responsive CRM deep sweep:** Login OK at `/dashboard/login/`; remaining authenticated pages need a staff MFA session. Artifacts: `backups/responsive-sweep-20261211/`.
-3. **Performance:** Prefetch added on sector detail; broader N+1 audit optional, not blocking.
-4. **Hard 301:** Documented in `docs/PROJECT_URLS.md` — do not implement without approval.
