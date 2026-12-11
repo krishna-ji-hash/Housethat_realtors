@@ -1280,6 +1280,39 @@ def _section_formset(request, keys, prefix="sections"):
     )
 
 
+# Website CMS banner bands that mirror InsightCategory hero chrome.
+_INSIGHT_BANNER_SECTION_TO_SLUG = {
+    "insights_market": "market-updates",
+    "insights_case": "case-study",
+}
+
+
+def _sync_insight_banner_sections(keys):
+    """Keep InsightCategory hero copy aligned when website banner sections are saved."""
+    from realty.models import InsightCategory
+
+    InsightCategory.ensure_defaults()
+    for key in keys or []:
+        cat_slug = _INSIGHT_BANNER_SECTION_TO_SLUG.get(key)
+        if not cat_slug:
+            continue
+        section = SiteSection.objects.filter(key=key).first()
+        cat = InsightCategory.objects.filter(slug=cat_slug).first()
+        if not section or not cat:
+            continue
+        title = (section.title or "").strip()
+        body = (section.body or "").strip()
+        updates = []
+        if title and cat.hero_title != title:
+            cat.hero_title = title
+            updates.append("hero_title")
+        if body and cat.hero_subtitle != body:
+            cat.hero_subtitle = body
+            updates.append("hero_subtitle")
+        if updates:
+            cat.save(update_fields=[*updates, "updated_at"])
+
+
 def _website_redirect(page, part):
     return redirect(website_href(page, part))
 
@@ -1441,6 +1474,7 @@ def website_content(request):
                 from realty.placement import bust_placement_cache
 
                 bust_placement_cache()
+                _sync_insight_banner_sections(keys)
             messages.success(request, f"{page['label']} → {part['label']} saved. Refresh the public page to see it.")
             return redirect(website_href(page["slug"], part["slug"]))
         messages.error(request, "Changes were not saved. Please fix the highlighted fields.")

@@ -1498,7 +1498,8 @@ class ArticleForm(StyledMixin, ImageValidationMixin, SlugMixin, forms.ModelForm)
                     .exclude(kind__in=[InsightCategory.KIND_STORY, InsightCategory.KIND_ALL])
                     .order_by("display_order", "name")
                 )
-                self.fields["insight_category"].required = True
+                # Required in clean() after legacy `category` label resolution.
+                self.fields["insight_category"].required = False
                 self.fields["insight_category"].label = "Category"
                 self.fields["insight_category"].help_text = (
                     "Required. Chooses where this blog appears in Insights "
@@ -1757,7 +1758,19 @@ class ArticleForm(StyledMixin, ImageValidationMixin, SlugMixin, forms.ModelForm)
                 "AI-assisted answers need human review before publish. Tick the review box after editing them.",
             )
         if not self.is_story and "insight_category" in self.fields and not data.get("insight_category"):
-            self.add_error("insight_category", "Choose a category so this blog shows in the right Insights list.")
+            from realty.models import InsightCategory
+
+            legacy = (self.data.get("category") or "").strip()
+            resolved = InsightCategory.resolve_from_label(legacy) if legacy else None
+            if resolved is None and self.instance and self.instance.insight_category_id:
+                resolved = self.instance.insight_category
+            if resolved is not None:
+                data["insight_category"] = resolved
+            else:
+                self.add_error(
+                    "insight_category",
+                    "Choose a category so this blog shows in the right Insights list.",
+                )
         return data
 
     def save(self, commit=True):

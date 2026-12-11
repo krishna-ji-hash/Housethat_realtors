@@ -204,7 +204,7 @@ class PropertyEditorTests(MediaTestCase):
         for text in (
             "SEO Manager", "SEO Title", "Meta Description", "Focus Keyword", "Secondary Keywords",
             "SEO Slug", "Canonical URL", "Robots Index", "Link Following",
-            "Manual — search", "Manual — social", "Manual — FAQs", "Open Graph Title", "OG Image",
+            "Manual — search", "Manual — Open Graph", "Manual — FAQs", "Open Graph Title", "OG Image",
             "Enable automatic schema", "Automatic overrides", "Save SEO Settings",
         ):
             self.assertIn(text, html)

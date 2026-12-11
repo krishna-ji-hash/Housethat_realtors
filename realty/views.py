@@ -18,8 +18,8 @@ from . import compare_data, insights_views, listing as listing_utils
 from .company_data import features as company_features
 from .forms import LeadForm, NewsletterForm, PropertySearchForm, SiteVisitForm
 from .models import (
-    Article, Builder, CompanyPage, ConstructionUpdate, InventoryUnit, Location, NewsletterSubscriber, PriceTrend, Project,
-    ProjectFAQ, SiteSetting, Testimonial, Tower,
+    Article, Builder, CompanyPage, ConstructionUpdate, InventoryUnit, Location, LocationAmenity, NewsletterSubscriber,
+    PriceTrend, Project, ProjectFAQ, SiteSetting, Testimonial, Tower,
     banner_photos, build_project_photos, floorplan_section_photo, gallery_section_photos,
     overview_side_photo, photo_category_groups,
     section_photo, story_secondary_photo,
@@ -356,6 +356,7 @@ def detail(request, slug):
         "project_amenities",
         "specifications",
         Prefetch("faqs", queryset=ProjectFAQ.objects.filter(is_published=True)),
+        Prefetch("location__amenities", queryset=LocationAmenity.objects.filter(is_published=True)),
     )
     preview = request.GET.get("preview") == "1" and request.user.is_staff and request.user.has_perm("realty.change_project")
     project = get_object_or_404(queryset if preview else queryset.public(), slug=slug)
@@ -404,7 +405,8 @@ def detail(request, slug):
     specifications = list(project.specifications.all())
     faqs = list(project.faqs.all())
     reviews = list(Testimonial.objects.filter(project=project, is_approved=True)[:6])
-    connectivity = list(project.location.amenities.filter(is_published=True))
+    # Prefetched via location__amenities (published only) on the detail queryset.
+    connectivity = list(project.location.amenities.all())
     return render(
         request,
         "realty/detail.html",

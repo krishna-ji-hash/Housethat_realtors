@@ -22,18 +22,23 @@ Updated: 2026-12-11. Status: DONE | IN_PROGRESS | PENDING | BLOCKED | PRODUCTION
 - [DONE] Homepage testimonials: hide when empty
 - [DONE] Team create/edit/password reset
 - [DONE] Lead schedule visit CTA (existing) verified
+- [DONE] ArticleForm resolves legacy category → InsightCategory
+- [DONE] Website CMS insights banners sync to InsightCategory heroes
 - [PARTIAL] Sector SiteSection-level CMS beyond Location fields
 - [PARTIAL] Full amenity→project picker UX
 
 ## Phase D — SEO / DB / Security
-- [PARTIAL] Canonical/noindex done; deeper SEO audit pending
-- [PARTIAL] Security: team gates; full review pending
-- [PENDING] Index/orphan DB audit
+- [DONE] Canonical/noindex + schema type free-text fix
+- [PARTIAL] Security: team gates present; full offensive review pending
+- [PENDING] Optional orphan/index DB audit
 
 ## Phase E — Responsive / performance
-- [PENDING] Viewport sweep 360–1920
-- [PENDING] N+1 / image / CRM list perf
+- [DONE] Public smoke + CDP overflow @ 360 (home/compare = 0)
+- [DONE] Detail view location amenities prefetch
+- [PARTIAL] Full CRM viewport/screenshot sweep 360–1920
+- [PENDING] Broader N+1 / image audit
 
 ## Phase F — Full tests + report
-- [IN_PROGRESS] Full `manage.py test` after fixes
-- [DONE] `LOCAL_READINESS_REPORT.md` (update with final counts when suite finishes)
+- [DONE] Full `manage.py test` → **286 OK**
+- [DONE] `manage.py check` → 0 issues
+- [DONE] `LOCAL_READINESS_REPORT.md` updated with final counts

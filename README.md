@@ -48,6 +48,16 @@ The homepage never invents property inventory, reviews or performance figures. E
 
 The homepage hero uses a local brand image (`realty/img/hero-family-balcony.webp`) unless you upload a custom hero in Site settings. Replace it with licensed brand photography before launch.
 
+## Local architecture notes
+
+- **Canonical project URL:** `/properties/<slug>/`. The showcase at `/project/<slug>/` remains for backlinks with `canonical` + `noindex,follow` (optional hard 301 is a business decision).
+- **Compare:** public compare UI shows RERA, not builder name. Builder remains on the Project model and other pages.
+- **Placements:** `home_featured`, `home_launches`, `home_catalog`, `properties`, `builder`, `sector` — unpublished/archived projects stay off the public site.
+- **Leads → site visits:** public Schedule a Visit creates a Lead with `intent=site_visit`. Confirmed calendar appointments are scheduled inside CRM (date/time/assignee), not auto-created from the popup alone.
+- **CRM roles:** Super Admin, Manager, Sales Agent, Content Editor, SEO — enforced in views, not only in the UI.
+- **Backup:** see `docs/PRODUCTION.md` and local folder `backups/`. Do not commit `.env`, SQLite, or media.
+- **Readiness tracker:** `docs/TASK_TRACKER.md` and `LOCAL_READINESS_REPORT.md`.
+
 ## Production notes
 
 See `docs/PRODUCTION.md` for the environment checklist, backup/restore commands, migration order, and scheduler examples. This project does not deploy, apply production migrations, or install cron jobs by itself.

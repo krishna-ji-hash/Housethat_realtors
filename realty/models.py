@@ -888,16 +888,25 @@ class Project(TimeStamped):
         override = (self.schema_type or "").strip()
         if override:
             return override
+        key = (self.property_type or "").strip().casefold()
         mapping = {
             "apartment": "Apartment",
             "villa": "House",
+            "villa / independent": "House",
             "penthouse": "Apartment",
             "plot": "RealEstateListing",
             "office": "RealEstateListing",
             "retail": "RealEstateListing",
             "mixed": "RealEstateListing",
+            "mixed use": "RealEstateListing",
         }
-        return mapping.get(self.property_type, "Residence")
+        if key in mapping:
+            return mapping[key]
+        if "apartment" in key or "flat" in key:
+            return "Apartment"
+        if "villa" in key or "house" in key or "bungalow" in key:
+            return "House"
+        return "Residence"
 
     def resolved_canonical(self, fallback_absolute=""):
         url = (self.canonical_url or "").strip()
@@ -1615,6 +1624,28 @@ class InsightCategory(TimeStamped):
 
     def resolved_cta_url(self):
         return (self.cta_url or "").strip() or self.public_list_path()
+
+    @classmethod
+    def resolve_from_label(cls, label):
+        """Map a posted category name / legacy label to an InsightCategory row."""
+        text = (label or "").strip()
+        if not text:
+            return None
+        cls.ensure_defaults()
+        qs = cls.objects.filter(is_enabled=True).exclude(
+            kind__in=[cls.KIND_STORY, cls.KIND_ALL]
+        )
+        by_name = qs.filter(name__iexact=text).first()
+        if by_name:
+            return by_name
+        needle = text.casefold()
+        for cat in qs:
+            aliases = [n.strip() for n in (cat.legacy_names or "").splitlines() if n.strip()]
+            if any(alias.casefold() == needle for alias in aliases):
+                return cat
+        from django.utils.text import slugify
+
+        return qs.filter(slug=slugify(text)).first()
 
     @classmethod
     def ensure_defaults(cls):
