@@ -1,6 +1,6 @@
 # HouseThat Local Development Task Tracker
 
-Updated: 2026-12-11 (final local QA). Status: DONE | IN_PROGRESS | PENDING | BLOCKED | BUSINESS_DECISION | PRODUCTION_ONLY
+Updated: 2026-12-11 (final local QA + Phase 2 release freeze). Status: DONE | IN_PROGRESS | PENDING | BLOCKED | BUSINESS_DECISION | PRODUCTION_ONLY
 
 ## Phase A — Backup, Git, baseline
 - [DONE] Local git repo (`main`)
@@ -47,3 +47,12 @@ Updated: 2026-12-11 (final local QA). Status: DONE | IN_PROGRESS | PENDING | BLO
 - [DONE] `makemigrations --check` clean
 - [DONE] `LOCAL_READINESS_REPORT.md` final QA update
 - [DONE] `docs/FINAL_QA_REPORT.md`
+
+## Phase 2 — Backup & stable release freeze
+- [DONE] Timestamped backup `D:\HouseThat_Backups\HouseThat_Backup_2026-12-11_18-12-43`
+- [DONE] Source ZIP + Git bundle + SQLite API DB backup + media ZIP + config meta
+- [DONE] Archive / bundle / isolated DB+ORM verification + `MANIFEST.json`
+- [DONE] Local tag `v1.0.0-local-stable` → `eaddf5e` (not pushed)
+- [DONE] Freeze regression: 306 tests OK
+- [DONE] `docs/BACKUP_AND_RESTORE.md`, `docs/LOCAL_RELEASE_FREEZE.md`
+- [DONE] No application code changes in Phase 2

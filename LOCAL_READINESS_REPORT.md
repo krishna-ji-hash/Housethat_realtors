@@ -1,6 +1,20 @@
-# HouseThat Realtors — Local Readiness Report (Final QA)
+# HouseThat Realtors — Local Readiness Report (Final QA + Release Freeze)
 
 Generated: 2026-12-11. Local development only. No production deploy. No remote push.
+
+## Release preservation status (Phase 2)
+
+| Item | Status |
+|------|--------|
+| Stable application commit | `eaddf5e` (`eaddf5e9e52cf417c028c4e00a0380c9d320fff3`) |
+| Local annotated tag | `v1.0.0-local-stable` (points at application freeze commit; **not pushed**) |
+| Backup folder | `D:\HouseThat_Backups\HouseThat_Backup_2026-12-11_18-12-43` |
+| Source / git bundle / DB / media | Verified (see `docs/BACKUP_AND_RESTORE.md`, backup `MANIFEST.json`) |
+| Freeze regression | **306** tests OK; check clean; migrations through **0049** |
+| Application code changed in Phase 2 | **No** |
+| Remote push | **Not performed** |
+
+Details: `docs/LOCAL_RELEASE_FREEZE.md`
 
 ## 1. Original issues identified
 
