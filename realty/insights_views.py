@@ -99,11 +99,13 @@ def _insights_listing(request, *, category_slug="", insight_category=None):
             if getattr(insight_category.hero_image, "name", "")
             else fallback_image
         )
+        # Website CMS SiteSection titles win when set so company/website editors
+        # continue to drive public hero copy; category hero_* fills gaps.
         section_title = (getattr(page_cms, "title", "") or "").strip() if page_cms else ""
         section_body = (getattr(page_cms, "body", "") or "").strip() if page_cms else ""
         page_cms = SimpleNamespace(
-            title=(insight_category.hero_title or "").strip() or section_title or insight_category.name,
-            body=(insight_category.hero_subtitle or "").strip() or section_body,
+            title=section_title or (insight_category.hero_title or "").strip() or insight_category.name,
+            body=section_body or (insight_category.hero_subtitle or "").strip(),
             image=cat_image,
         )
 
