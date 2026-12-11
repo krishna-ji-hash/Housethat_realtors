@@ -1101,6 +1101,8 @@ class ProjectForm(LimitFieldsMixin, StyledMixin, ImageValidationMixin, SlugMixin
             largest = cleaned.get("area_max_sqft")
             if price is not None and price <= 0:
                 self.add_error("price_from", "Enter the starting price in rupees.")
+            if carpet is not None and carpet < 0:
+                self.add_error("carpet_area_sqft", "Carpet area cannot be negative.")
             if carpet and super_area and carpet > super_area:
                 self.add_error("carpet_area_sqft", "Carpet area cannot be larger than the super area.")
             if carpet_max and carpet and carpet_max < carpet:

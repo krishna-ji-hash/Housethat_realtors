@@ -114,6 +114,7 @@ class SectorPageTests(TestCase):
         self.assertEqual(lead.interested_configuration, "Sector 150")
 
     def test_homepage_location_card_opens_the_sector_page(self):
+        Location.objects.filter(pk=self.location.pk).update(is_featured=True)
         response = self.client.get(reverse("home"))
         self.assertContains(response, reverse("sector_page", kwargs={"slug": "sector-150"}))
 

@@ -137,7 +137,9 @@ class CompanyPageTests(TestCase):
         self.assertNotContains(response, "Hidden question?")
 
     def test_sitemap_lists_company_urls(self):
-        sitemap = self.client.get(reverse("sitemap"))
+        index = self.client.get(reverse("sitemap"))
+        self.assertContains(index, "sitemap-static.xml")
+        sitemap = self.client.get("/sitemap-static.xml")
         self.assertContains(sitemap, "/about-us/")
         self.assertContains(sitemap, "/contact-us/")
         self.assertContains(sitemap, "/privacy-policy/")

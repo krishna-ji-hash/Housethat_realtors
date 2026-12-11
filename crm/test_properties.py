@@ -118,7 +118,7 @@ class PropertyEditorTests(MediaTestCase):
         response = self.new_property(gallery_images=[png("a.png"), png("b.png", color="teal")], amenities=["pool", "gym"])
         project = Project.objects.get(name="Skyline Residency")
         self.assertEqual(response.status_code, 302)
-        self.assertIn(f"/dashboard/projects/{project.pk}/", response.url)
+        self.assertIn(f"/dashboard/projects/{project.slug}/", response.url)
         self.assertEqual(project.publication_status, Project.DRAFT)
         self.assertFalse(project.is_published)
         project.refresh_from_db()
@@ -289,7 +289,16 @@ class PropertyEditorTests(MediaTestCase):
         self.assertFalse(Project.objects.filter(name="Skyline Residency").exists())
         form = response.context["form"]
         self.assertIn("price_from", form.errors)
-        self.assertIn("carpet_area_sqft", form.errors)
+        created = self.new_property(name="Area Check", price_from="1000000")
+        self.assertEqual(created.status_code, 302)
+        project = Project.objects.get(name="Area Check")
+        edit = reverse("crm:project_edit", args=[project.slug])
+        bad_carpet = self.client.post(
+            f"{edit}?section=basic",
+            self.form_data(project, section="basic", carpet_area_sqft="-5", price_from="1000000"),
+        )
+        self.assertEqual(bad_carpet.status_code, 200)
+        self.assertIn("carpet_area_sqft", bad_carpet.context["form"].errors)
 
     def test_fake_and_oversized_uploads_are_rejected(self):
         self.login(self.editor)
@@ -435,7 +444,7 @@ class PropertyEditorTests(MediaTestCase):
         response = self.new_property(gallery_images=[png("gone.png"), png("extra.png", color="teal")], name="Delete Me Tower")
         project = Project.objects.get(name="Delete Me Tower")
         self.assertEqual(response.status_code, 302)
-        self.assertIn(f"/dashboard/projects/{project.pk}/", response.url)
+        self.assertIn(f"/dashboard/projects/{project.slug}/", response.url)
         slug = project.slug
         gallery_name = project.gallery.get().image.name
 
