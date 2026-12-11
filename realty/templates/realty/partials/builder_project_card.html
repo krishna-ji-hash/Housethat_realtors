@@ -1,7 +1,7 @@
 {% load realty_tags %}
 <article class="bp-pcard" data-status="{{ project.status }}" data-city="{{ project.location.city }}">
   <div class="bp-pcard__media">
-    <a href="{% url 'project_page' project.slug %}" tabindex="-1" aria-hidden="true">
+    <a href="{{ project.get_absolute_url }}" tabindex="-1" aria-hidden="true">
       {% if project.image %}
         <img src="{{ project.image|webp:640 }}" alt="" width="480" height="300" loading="lazy" decoding="async">
       {% else %}
@@ -20,10 +20,10 @@
     </form>
   </div>
   <div class="bp-pcard__body">
-    <h3><a href="{% url 'project_page' project.slug %}">{{ project.name }}</a></h3>
+    <h3><a href="{{ project.get_absolute_url }}">{{ project.name }}</a></h3>
     <p>{{ project.location.name }}, {{ project.location.city }}</p>
     <p class="bp-pcard__config">{{ project.bhk|default:"Configuration on request" }}{% if project.property_type %} · {{ project.get_property_type_display }}{% endif %}</p>
     <p class="bp-pcard__price">{% if project.price_from %}{{ project.price_from|inr_short }} <small>Onwards</small>{% else %}On request{% endif %}</p>
-    <a class="bd-btn bd-btn--gold" href="{% url 'project_page' project.slug %}">View Details →</a>
+    <a class="bd-btn bd-btn--gold" href="{{ project.get_absolute_url }}">View Details →</a>
   </div>
 </article>

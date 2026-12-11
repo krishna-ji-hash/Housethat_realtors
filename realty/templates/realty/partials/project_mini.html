@@ -1,6 +1,6 @@
 {% load realty_tags %}
 <article class="pj-mini">
-  <a href="{% url 'project_page' item.slug %}">
+  <a href="{{ item.get_absolute_url }}">
     {% if item.image %}<img src="{{ item.image|webp:640 }}" alt="" width="320" height="180">{% else %}<span class="pj-mini__blank">Photo not uploaded</span>{% endif %}
     <h3>{{ item.name }}</h3>
     <p>{{ item.location.name }}{% if item.bhk %} · {{ item.bhk }}{% endif %}</p>

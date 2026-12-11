@@ -11,7 +11,7 @@ Updated: 2026-12-11. Status: DONE | IN_PROGRESS | PENDING | BLOCKED | PRODUCTION
 
 ## Phase B — Public site / URLs
 - [DONE] Canonical `/properties/<slug>/`; showcase `noindex,follow`
-- [DONE] Compare/builder links → `get_absolute_url()`
+- [DONE] Compare/builder/CRM/mini card links → `get_absolute_url()`
 - [DONE] Compare RERA-only preserved
 - [DONE] Sitemap section-test fixes
 - [PENDING] Optional 301 `/project/` → `/properties/` (business decision)

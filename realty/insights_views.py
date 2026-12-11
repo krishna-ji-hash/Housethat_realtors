@@ -99,9 +99,11 @@ def _insights_listing(request, *, category_slug="", insight_category=None):
             if getattr(insight_category.hero_image, "name", "")
             else fallback_image
         )
+        section_title = (getattr(page_cms, "title", "") or "").strip() if page_cms else ""
+        section_body = (getattr(page_cms, "body", "") or "").strip() if page_cms else ""
         page_cms = SimpleNamespace(
-            title=insight_category.hero_title or insight_category.name,
-            body=insight_category.hero_subtitle or (getattr(page_cms, "body", "") if page_cms else ""),
+            title=(insight_category.hero_title or "").strip() or section_title or insight_category.name,
+            body=(insight_category.hero_subtitle or "").strip() or section_body,
             image=cat_image,
         )
 

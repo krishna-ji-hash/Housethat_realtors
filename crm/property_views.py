@@ -1492,5 +1492,5 @@ def project_site(request, slug):
         "towers": project.towers.all(),
         "units": project.units.select_related("tower"),
         "updates": project.construction_updates.all(),
-        "public_project_url": reverse("project_page", kwargs={"slug": project.slug}) + ("" if project.publication_status == Project.PUBLISHED else "?preview=1"),
+        "public_project_url": project.get_absolute_url() + ("" if project.publication_status == Project.PUBLISHED else "?preview=1"),
     })
