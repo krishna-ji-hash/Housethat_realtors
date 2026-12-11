@@ -1,0 +1,21 @@
+{% load crm_tags %}
+{% if page.paginator.num_pages > 1 %}
+<nav class="d-pager" aria-label="Pagination">
+  <p class="d-pager__info">Showing {{ page.start_index }}–{{ page.end_index }} of {{ page.paginator.count }}</p>
+  <div class="d-pager__links">
+    {% if page.has_previous %}
+      <a class="btn btn-sm btn-ghost" href="{% querystring page=page.previous_page_number %}" rel="prev">{% icon "chevron-left" 16 %} Previous</a>
+    {% else %}
+      <span class="btn btn-sm btn-ghost is-disabled" aria-disabled="true">{% icon "chevron-left" 16 %} Previous</span>
+    {% endif %}
+    <span class="d-pager__page">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}
+      <a class="btn btn-sm btn-ghost" href="{% querystring page=page.next_page_number %}" rel="next">Next {% icon "chevron-right" 16 %}</a>
+    {% else %}
+      <span class="btn btn-sm btn-ghost is-disabled" aria-disabled="true">Next {% icon "chevron-right" 16 %}</span>
+    {% endif %}
+  </div>
+</nav>
+{% elif page.paginator.count %}
+<p class="d-pager__info d-pager__info--solo">{{ page.paginator.count }} record{{ page.paginator.count|pluralize }}</p>
+{% endif %}

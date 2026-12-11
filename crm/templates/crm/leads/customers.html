@@ -1,0 +1,37 @@
+{% extends "crm/base.html" %}
+{% load crm_tags %}
+{% block title %}Customers{% endblock %}
+{% block content %}
+<div class="d-page-head">
+  <div>
+    <h1 class="d-page-title">Customers</h1>
+    <p class="d-page-sub">Leads marked as won.</p>
+  </div>
+  <form class="d-page-actions" method="get" role="search">
+    <label class="sr-only" for="c-q">Search customers</label>
+    <input id="c-q" class="d-input d-input--sm" type="search" name="q" value="{{ q }}" placeholder="Name, phone or email" style="width:240px">
+    <button class="btn btn-sm btn-primary" type="submit">Search</button>
+  </form>
+</div>
+<section class="d-card d-card--flush">
+  {% if page.object_list %}
+  <div class="d-card__table"><div class="d-table-wrap">
+    <table class="d-table d-table--stack">
+      <thead><tr><th scope="col">Customer</th><th scope="col">Project</th><th scope="col">Owner</th><th scope="col">Won on</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>{% for lead in page.object_list %}
+        <tr>
+          <td data-label="Customer"><a class="cell-person" href="{% url 'crm:lead_detail' lead.pk %}"><span class="avatar avatar--sm" aria-hidden="true">{{ lead.name|initials }}</span><span><span class="cell-main">{{ lead.name }}</span><span class="cell-sub">{{ lead.phone }}</span></span></a></td>
+          <td data-label="Project">{{ lead.project.name|default:"—" }}</td>
+          <td data-label="Owner">{{ lead.assigned_to|display_name }}</td>
+          <td data-label="Won on">{{ lead.stage_changed_at|date:"d M Y"|default:"—" }}</td>
+          <td data-label="" class="actions"><a class="btn btn-sm btn-ghost" href="{% url 'crm:lead_detail' lead.pk %}">Open</a></td>
+        </tr>{% endfor %}
+      </tbody>
+    </table>
+  </div></div>
+  {% else %}
+    {% include "crm/partials/empty.html" with icon_name="user-check" title="No customers yet" text="When a lead's stage is set to Won, it appears here." %}
+  {% endif %}
+  {% include "crm/partials/pagination.html" %}
+</section>
+{% endblock %}

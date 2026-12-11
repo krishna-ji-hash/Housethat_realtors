@@ -1,0 +1,231 @@
+{% extends "crm/base.html" %}
+{% load crm_tags %}
+{% block title %}SEO Manager{% endblock %}
+{% block content %}
+<div class="d-page-head">
+  <div>
+    <h1 class="d-page-title">SEO Manager</h1>
+    <p class="d-page-sub">Automatic SEO, schema coordination, scores and redirects — fill only when you need an override.</p>
+  </div>
+  {% if can_edit_global_seo %}
+  <div class="d-page-actions">
+    <a class="btn btn-gold" href="{% url 'crm:global_seo_settings' %}">{% icon "search" 16 %} Global SEO Settings</a>
+  </div>
+  {% endif %}
+</div>
+
+<section class="d-card" style="margin-bottom:var(--s5)">
+  <header class="d-card__head"><h2 class="d-card__title">Lighthouse categories</h2></header>
+  <div class="d-table-wrap"><table class="d-table d-table--stack">
+    <thead><tr><th scope="col">Category</th><th scope="col">What to watch</th><th scope="col">Admin action</th></tr></thead>
+    <tbody>
+      {% for row in lighthouse_sections %}
+      <tr>
+        <td data-label="Category"><span class="cell-main">{{ row.name }}</span></td>
+        <td data-label="Watch">{{ row.focus }}</td>
+        <td data-label="Admin">{{ row.admin }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+
+<section class="d-card" style="margin-bottom:var(--s5)">
+  <header class="d-card__head">
+    <div>
+      <h2 class="d-card__title">Best Practices checklist</h2>
+      <p class="d-card__sub">Target 100% — retest on http://127.0.0.1 or live HTTPS (not 192.168.x.x)</p>
+    </div>
+  </header>
+  <div class="d-table-wrap"><table class="d-table d-table--stack">
+    <thead><tr><th scope="col">Check</th><th scope="col">Status</th><th scope="col">Detail</th><th scope="col">Fix in admin</th></tr></thead>
+    <tbody>
+      {% for row in best_practices_checks %}
+      <tr>
+        <td data-label="Check"><span class="cell-main">{{ row.label }}</span></td>
+        <td data-label="Status"><span class="badge {% if row.ok %}tone-green{% else %}tone-rose{% endif %}">{% if row.ok %}Pass{% else %}Action needed{% endif %}</span></td>
+        <td data-label="Detail">{{ row.detail }}</td>
+        <td data-label="Fix">{% if row.action_url %}<a class="btn btn-sm btn-ghost" href="{% url row.action_url %}">{{ row.action }}</a>{% elif row.action %}{{ row.action }}{% else %}—{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+
+<section class="d-card" style="margin-bottom:var(--s5)">
+  <header class="d-card__head">
+    <div>
+      <h2 class="d-card__title">Automatic schema &amp; sitelinks</h2>
+      <p class="d-card__sub">Generated for SERP sitelinks, search box and rich results — no per-page JSON required</p>
+    </div>
+    {% if can_edit_global_seo %}
+    <div class="d-page-actions"><a class="btn btn-sm btn-ghost" href="{% url 'crm:global_seo_settings' %}">Schema settings</a></div>
+    {% endif %}
+  </header>
+  <div class="d-table-wrap"><table class="d-table d-table--stack">
+    <thead><tr><th scope="col">Schema</th><th scope="col">Pages</th><th scope="col">Mode</th><th scope="col">Notes</th></tr></thead>
+    <tbody>
+      {% for row in schema_sections %}
+      <tr>
+        <td data-label="Schema"><span class="cell-main">{{ row.name }}</span></td>
+        <td data-label="Pages">{{ row.where }}</td>
+        <td data-label="Mode"><span class="badge tone-green">{% if row.auto %}Automatic{% else %}Manual{% endif %}</span></td>
+        <td data-label="Notes">{{ row.note }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+
+<section class="d-card" style="margin-bottom:var(--s5)">
+  <header class="d-card__head"><h2 class="d-card__title">Manual vs automatic</h2></header>
+  <div class="d-row d-row--tables" style="margin:0">
+    <div>
+      <h3 class="d-card__title" style="font-size:1rem">Manual — admin fills</h3>
+      <ul class="d-help" style="margin:0;padding-left:1.2rem;display:grid;gap:4px">
+        {% for item in manual_fields %}<li>{{ item }}</li>{% endfor %}
+      </ul>
+    </div>
+    <div>
+      <h3 class="d-card__title" style="font-size:1rem">Automatic — system handles</h3>
+      <ul class="d-help" style="margin:0;padding-left:1.2rem;display:grid;gap:4px">
+        {% for item in automatic_features %}<li>{{ item }}</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+  <ul class="d-help" style="margin:var(--s4) 0 0;padding-left:1.2rem;display:grid;gap:6px">
+    {% for note in automation_notes %}<li>{{ note }}</li>{% endfor %}
+  </ul>
+</section>
+
+<div class="d-row d-row--tables">
+  {% if perms.realty.view_project %}
+  <article class="d-card">
+    <header class="d-card__head"><div><h2 class="d-card__title">SEO score</h2><p class="d-card__sub">Rule-based audit under 70</p></div></header>
+    {% if score_rows %}
+    <div class="d-table-wrap"><table class="d-table d-table--stack">
+      <thead><tr><th scope="col">Page</th><th scope="col">Score</th><th scope="col">Failed checks</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>{% for row in score_rows %}
+        <tr>
+          <td data-label="Page"><span class="cell-main">{{ row.object.name }}</span></td>
+          <td data-label="Score"><span class="badge {% if row.score < 50 %}tone-rose{% else %}tone-amber{% endif %}">{{ row.score }}</span></td>
+          <td data-label="Failed">{% for rule in row.rules %}{% if not rule.passed %}<span class="badge tone-amber">{{ rule.label }}</span> {% endif %}{% endfor %}</td>
+          <td data-label="" class="actions">{% if can_edit_project %}<a class="btn btn-sm btn-ghost" href="{{ row.edit_url }}">Review</a>{% endif %}</td>
+        </tr>
+      {% endfor %}</tbody>
+    </table></div>
+    {% else %}
+      {% include "crm/partials/empty.html" with icon_name="check-circle" title="No low SEO scores right now" small=True %}
+    {% endif %}
+  </article>
+  {% endif %}
+
+  {% if perms.realty.view_project %}
+  <article class="d-card">
+    <header class="d-card__head"><div><h2 class="d-card__title">Internal link suggestions</h2><p class="d-card__sub">Related content from location / builder / keyword</p></div></header>
+    {% if link_samples %}
+    <div class="d-table-wrap"><table class="d-table d-table--stack">
+      <thead><tr><th scope="col">Project</th><th scope="col">Suggested links</th></tr></thead>
+      <tbody>{% for sample in link_samples %}
+        <tr>
+          <td data-label="Project"><span class="cell-main">{{ sample.project.name }}</span><span class="cell-sub">Score {{ sample.score }}</span></td>
+          <td data-label="Suggested">{% for tip in sample.tips %}<div><a href="{{ tip.url }}" target="_blank" rel="noopener">{{ tip.label }}</a> <span class="cell-sub">{{ tip.reason }}</span></div>{% endfor %}</td>
+        </tr>
+      {% endfor %}</tbody>
+    </table></div>
+    {% else %}
+      {% include "crm/partials/empty.html" with icon_name="link" title="Publish a few projects to see link ideas" small=True %}
+    {% endif %}
+  </article>
+  {% endif %}
+</div>
+
+<div class="d-row d-row--tables" style="margin-top:var(--s5)">
+  {% if perms.realty.view_project %}
+  <article class="d-card">
+    <header class="d-card__head"><div><h2 class="d-card__title">Projects</h2><p class="d-card__sub">{{ project_total }} missing SEO fields</p></div></header>
+    {% if projects %}
+    <div class="d-table-wrap"><table class="d-table d-table--stack">
+      <thead><tr><th scope="col">Project</th><th scope="col">Missing</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>{% for p in projects %}
+        <tr><td data-label="Project"><span class="cell-main">{{ p.name }}</span><span class="cell-sub">{% if p.is_published %}Published{% else %}Draft{% endif %}</span></td>
+          <td data-label="Missing">{% if not p.seo_title %}<span class="badge tone-amber">Title</span> {% endif %}{% if not p.seo_description %}<span class="badge tone-amber">Description</span>{% endif %}</td>
+          <td data-label="" class="actions">{% if can_edit_project %}<a class="btn btn-sm btn-ghost" href="{% url 'crm:project_edit' p.slug %}?section=seo">Fix</a>{% endif %}</td></tr>
+      {% endfor %}</tbody></table></div>
+    {% else %}
+      {% include "crm/partials/empty.html" with icon_name="check-circle" title="All projects have SEO fields" small=True %}
+    {% endif %}
+  </article>
+  {% endif %}
+  {% if perms.realty.view_article %}
+  <article class="d-card">
+    <header class="d-card__head"><div><h2 class="d-card__title">Blogs and stories</h2><p class="d-card__sub">{{ article_total }} missing SEO fields</p></div></header>
+    {% if articles %}
+    <div class="d-table-wrap"><table class="d-table d-table--stack">
+      <thead><tr><th scope="col">Article</th><th scope="col">Missing</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>{% for a in articles %}
+        <tr><td data-label="Article"><span class="cell-main">{{ a.title }}</span><span class="cell-sub">{{ a.category }}</span></td>
+          <td data-label="Missing">{% if not a.seo_title %}<span class="badge tone-amber">Title</span> {% endif %}{% if not a.seo_description %}<span class="badge tone-amber">Description</span>{% endif %}</td>
+          <td data-label="" class="actions">{% if can_edit_article %}<a class="btn btn-sm btn-ghost" href="{% url 'crm:article_edit' a.slug %}">Fix</a>{% endif %}</td></tr>
+      {% endfor %}</tbody></table></div>
+    {% else %}
+      {% include "crm/partials/empty.html" with icon_name="check-circle" title="All articles have SEO fields" small=True %}
+    {% endif %}
+  </article>
+  {% endif %}
+</div>
+
+<div class="d-row d-row--tables" style="margin-top:var(--s5)">
+  <article class="d-card">
+    <header class="d-card__head"><div><h2 class="d-card__title">301 redirects</h2><p class="d-card__sub">Active redirect manager rows</p></div></header>
+    {% if seo_redirects %}
+    <div class="d-table-wrap"><table class="d-table d-table--stack">
+      <thead><tr><th scope="col">From</th><th scope="col">To</th><th scope="col">Type</th></tr></thead>
+      <tbody>{% for row in seo_redirects %}
+        <tr>
+          <td data-label="From"><code>{{ row.from_path }}</code></td>
+          <td data-label="To"><code>{{ row.to_url }}</code></td>
+          <td data-label="Type">{% if row.is_permanent %}301{% else %}302{% endif %}</td>
+        </tr>
+      {% endfor %}</tbody>
+    </table></div>
+    {% else %}
+      <p class="d-help" style="margin:0">No active redirects. Add them in Django admin → SEO redirects.</p>
+    {% endif %}
+  </article>
+  <article class="d-card">
+    <header class="d-card__head"><div><h2 class="d-card__title">Broken links &amp; orphans</h2><p class="d-card__sub">From <code>python manage.py seo_scan</code></p></div></header>
+    {% if seo_issues %}
+    <div class="d-table-wrap"><table class="d-table d-table--stack">
+      <thead><tr><th scope="col">Kind</th><th scope="col">Source</th><th scope="col">Detail</th></tr></thead>
+      <tbody>{% for issue in seo_issues %}
+        <tr>
+          <td data-label="Kind"><span class="badge tone-amber">{{ issue.get_kind_display }}</span></td>
+          <td data-label="Source"><code>{{ issue.source_url|default:issue.target_url }}</code></td>
+          <td data-label="Detail">{{ issue.detail }}{% if issue.score is not None %} · score {{ issue.score }}{% endif %}</td>
+        </tr>
+      {% endfor %}</tbody>
+    </table></div>
+    {% else %}
+      <p class="d-help" style="margin:0">No open issues. Run <code>python manage.py seo_scan</code> after deploy / on a schedule.</p>
+    {% endif %}
+  </article>
+</div>
+
+{% if seo_audit_logs %}
+<section class="d-card" style="margin-top:var(--s5)">
+  <header class="d-card__head"><div><h2 class="d-card__title">SEO change log</h2><p class="d-card__sub">Recent seo_audit_logs</p></div></header>
+  <div class="d-table-wrap"><table class="d-table d-table--stack">
+    <thead><tr><th scope="col">When</th><th scope="col">Action</th><th scope="col">Page</th><th scope="col">Note</th></tr></thead>
+    <tbody>{% for log in seo_audit_logs %}
+      <tr>
+        <td data-label="When">{{ log.created_at|date:"d M Y H:i" }}</td>
+        <td data-label="Action"><code>{{ log.action }}</code></td>
+        <td data-label="Page">{% if log.content %}{{ log.content.title|default:log.content.path }}{% else %}—{% endif %}</td>
+        <td data-label="Note">{{ log.note|default:log.field_name }}</td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+{% endblock %}

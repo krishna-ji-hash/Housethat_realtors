@@ -1,0 +1,141 @@
+{% extends "crm/base.html" %}
+{% load static crm_tags %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<a class="d-back" href="{% url back_url %}">{% icon "arrow-left" 16 %} Back</a>
+<div class="d-page-head">
+  <div>
+    <h1 class="d-page-title">{{ title }}</h1>
+    <p class="d-page-sub">Manual location data plus automatic LocalBusiness schema.</p>
+  </div>
+  <div class="d-page-actions">
+    {% if public_url %}<a class="btn btn-ghost" href="{{ public_url }}" target="_blank" rel="noopener">{% icon "external" 16 %} View on website</a>{% endif %}
+    {% if can_delete and object %}
+      <form method="post" action="{% url 'crm:location_delete' object.slug %}" class="d-inline" data-confirm="{{ delete_confirm }}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">{% icon "trash" 16 %} Delete</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<form class="d-card d-card--flush pe-seo" method="post" enctype="multipart/form-data" novalidate data-location-manager>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="d-form-errors" role="alert">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+  {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+
+  <header class="pe-card__head pe-seo__head" style="padding:24px 24px 0">
+    <p class="pe-site-tag">Edit Page → Location Settings</p>
+    <h2 class="d-card__title">Location Manager</h2>
+    <p class="d-card__sub">Address, contact, service areas, SEO and schema for this sector page.</p>
+  </header>
+
+  <div class="pe-seo-panel">
+    <h3 class="pe-seo-panel__title">Homepage · Explore by Location</h3>
+    <p class="d-help" style="margin:0 0 12px">Tick Featured to show this sector on the homepage (up to four cards). Lower order numbers appear first. Project Website Display Settings do not control these cards.</p>
+    <div class="pe-fields">
+      {% include "crm/partials/field.html" with field=form.is_featured %}
+      {% include "crm/partials/field.html" with field=form.display_order %}
+    </div>
+  </div>
+
+  <div class="pe-seo-panel">
+    <h3 class="pe-seo-panel__title">Location Details</h3>
+    <div class="pe-fields">
+      {% include "crm/partials/field.html" with field=form.name %}
+      {% include "crm/partials/field.html" with field=form.country %}
+      {% include "crm/partials/field.html" with field=form.state %}
+      {% include "crm/partials/field.html" with field=form.city %}
+      {% include "crm/partials/field.html" with field=form.area %}
+      {% include "crm/partials/field.html" with field=form.address wide=True %}
+      {% include "crm/partials/field.html" with field=form.postal_code %}
+    </div>
+  </div>
+
+  <div class="pe-seo-panel">
+    <h3 class="pe-seo-panel__title">Map &amp; Contact</h3>
+    <div class="pe-fields">
+      {% include "crm/partials/field.html" with field=form.latitude %}
+      {% include "crm/partials/field.html" with field=form.longitude %}
+      {% include "crm/partials/field.html" with field=form.business_phone %}
+      {% include "crm/partials/field.html" with field=form.google_maps_url wide=True %}
+      {% include "crm/partials/field.html" with field=form.google_business_url wide=True %}
+    </div>
+  </div>
+
+  <div class="pe-seo-panel">
+    <h3 class="pe-seo-panel__title">Coverage &amp; Media</h3>
+    <div class="pe-fields pe-fields--one">
+      {% include "crm/partials/field.html" with field=form.service_areas %}
+      {% include "crm/partials/field.html" with field=form.image %}
+      {% include "crm/partials/field.html" with field=form.opening_hours %}
+      {% include "crm/partials/field.html" with field=form.about %}
+    </div>
+  </div>
+
+  <div class="pe-seo-panel">
+    <h3 class="pe-seo-panel__title">Location SEO</h3>
+    <div class="pe-fields pe-fields--one">
+      {% include "crm/partials/field.html" with field=form.seo_title %}
+      {% include "crm/partials/field.html" with field=form.seo_description %}
+    </div>
+  </div>
+
+  <div class="pe-seo-panel">
+    <h3 class="pe-seo-panel__title">Location Schema</h3>
+    {% if form.schema_auto %}
+    <label class="pe-seo-switch">
+      {{ form.schema_auto }}
+      <span class="pe-seo-switch__ui" aria-hidden="true"></span>
+      <span class="pe-seo-switch__copy">
+        <strong>Enable automatic schema</strong>
+        <small>ON = LocalBusiness / RealEstateAgent from location data. OFF = choose below.</small>
+      </span>
+    </label>
+    {% endif %}
+    <div class="pe-fields" data-schema-manual{% if form.schema_auto.value %} hidden{% endif %}>
+      {% include "crm/partials/field.html" with field=form.schema_type %}
+    </div>
+  </div>
+
+  <div class="pe-seo-actions" style="padding:0 24px 8px">
+    <button type="submit" class="btn btn-gold btn-lg">{% icon "save" 16 %} Save Location Settings</button>
+  </div>
+
+  <details class="pe-more-fields pe-seo-more" style="margin:0 24px 24px">
+    <summary>More page options</summary>
+    <div class="pe-fields">
+      {% include "crm/partials/field.html" with field=form.slug %}
+      {% if form.auto_redirect_on_slug_change %}
+      <label class="pe-seo-switch">
+        {{ form.auto_redirect_on_slug_change }}
+        <span class="pe-seo-switch__ui" aria-hidden="true"></span>
+        <span class="pe-seo-switch__copy">
+          <strong>Auto-create 301 when slug changes</strong>
+          <small>ON = old sector URL permanently redirects to the new path.</small>
+        </span>
+      </label>
+      {% endif %}
+      {% include "crm/partials/field.html" with field=form.eyebrow %}
+      {% include "crm/partials/field.html" with field=form.summary wide=True %}
+      {% include "crm/partials/field.html" with field=form.highlights wide=True %}
+      {% include "crm/partials/field.html" with field=form.reasons wide=True %}
+      {% include "crm/partials/field.html" with field=form.video_url wide=True %}
+    </div>
+  </details>
+
+  {% for group in formsets %}
+    {% include "crm/partials/formset_with_add.html" with group=group %}
+  {% endfor %}
+
+  <div class="d-form-actions">
+    <a class="btn btn-ghost" href="{% url back_url %}">Cancel</a>
+    <button type="submit" class="btn btn-primary">{% icon "check" 16 %} {{ submit|default:"Save location" }}</button>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'crm/js/formset.js' %}?v=20261208a" defer></script>
+<script src="{% static 'crm/js/property_editor.js' %}?v=20261207c" defer></script>
+{% endblock %}

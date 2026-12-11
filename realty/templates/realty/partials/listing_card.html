@@ -1,0 +1,41 @@
+{% load realty_tags %}
+<article class="lp-card">
+  <div class="lp-card__media">
+    <a class="lp-card__img" href="{{ project.get_absolute_url }}" tabindex="-1" aria-hidden="true">
+      {% if project.image %}
+        <img src="{{ project.image.url }}" alt="" width="640" height="420" loading="lazy" decoding="async">
+      {% else %}
+        <span class="lp-card__fallback">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6M9 10h.01M15 10h.01"/></svg>
+          <span>Image coming soon</span>
+        </span>
+      {% endif %}
+    </a>
+    <span class="lp-badge lp-badge--{{ project.status }}">{{ project.get_status_display }}</span>
+    <form method="post" action="{% url 'toggle_favorite' project.id %}" class="lp-fav-form js-ajax-toggle" data-kind="favorite">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button type="submit" class="lp-fav{% if project.id in favorite_ids %} is-on{% endif %}" aria-label="Save {{ project.name }} to wishlist" aria-pressed="{% if project.id in favorite_ids %}true{% else %}false{% endif %}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.8 3.6 4.5 7 4.5c2.1 0 3.6 1.2 5 3 1.4-1.8 2.9-3 5-3 3.4 0 5.6 3.3 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg>
+      </button>
+    </form>
+  </div>
+  <div class="lp-card__body">
+    <h3 class="lp-card__title"><a href="{{ project.get_absolute_url }}">{{ project.name }}</a></h3>
+    <p class="lp-card__loc">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>
+      {{ project.location.name }}, {{ project.location.city }}
+    </p>
+    <p class="lp-card__price">{{ project.price_from|inr_short }}<small>{% if project.category == "rent" %} / month onwards{% else %} onwards{% endif %}</small></p>
+    <dl class="lp-card__facts">
+      <div><dt>Configuration</dt><dd>{{ project.bhk|default:"—" }}</dd></div>
+      <div><dt>Type</dt><dd>{{ project.get_property_type_display }}</dd></div>
+      <div><dt>Area</dt><dd>{% if project.super_area_display %}{{ project.super_area_display }}{% else %}On request{% endif %}</dd></div>
+      <div><dt>Possession</dt><dd>{{ project.possession_label|default:project.get_status_display }}</dd></div>
+    </dl>
+    <div class="lp-card__actions">
+      <a class="lp-btn lp-btn--outline" href="{{ project.get_absolute_url }}">View Details</a>
+      <a class="lp-btn lp-btn--navy" href="{{ project.get_absolute_url }}#enquire" data-enquire data-project="{{ project.id }}" data-project-name="{{ project.name }}">Enquire Now</a>
+    </div>
+  </div>
+</article>

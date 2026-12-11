@@ -1,0 +1,21 @@
+{% extends "crm/auth/base_auth.html" %}
+{% block title %}Sign in{% endblock %}
+{% block card %}
+<h1>Staff sign in</h1>
+<p class="lead">Use your HouseThat team account.</p>
+{% if locked %}
+  <div class="d-banner d-banner--error" role="alert">Too many failed attempts. Please wait 15 minutes before trying again, or reset your password.</div>
+{% endif %}
+<form method="post" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  {% if form.non_field_errors %}<div class="d-banner d-banner--error" role="alert">{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>{% endif %}
+  {% include "crm/partials/field.html" with field=form.username %}
+  {% include "crm/partials/field.html" with field=form.password %}
+  <button type="submit" class="btn btn-primary">Sign in</button>
+</form>
+<div class="auth-links">
+  <a href="{% url 'crm:password_reset' %}">Forgot password?</a>
+  <a href="/">View website</a>
+</div>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "crm/base.html" %}
+{% load static crm_tags %}
+{% block title %}Follow-up Tasks{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'crm/css/modules.css' %}?v=20261023d">{% endblock %}
+{% block content %}
+<div class="crm-mod">
+<div class="d-page-head">
+  <div>
+    <h1 class="d-page-title">Follow-up and Task Management</h1>
+    <p class="d-page-sub">Today, overdue and upcoming work for your leads. Reminders stay in the notification inbox.</p>
+  </div>
+</div>
+<div class="crm-mod-kpis">
+  <article class="d-card crm-mod-kpi"><strong>{{ counts.today }}</strong><span>Today’s tasks</span></article>
+  <article class="d-card crm-mod-kpi"><strong>{{ counts.overdue }}</strong><span>Overdue tasks</span></article>
+  <article class="d-card crm-mod-kpi"><strong>{{ counts.upcoming }}</strong><span>Upcoming</span></article>
+  <article class="d-card crm-mod-kpi"><strong>{{ counts.done }}</strong><span>Completed this month</span></article>
+</div>
+<section class="d-card d-card--flush">
+  <nav class="d-tabs" aria-label="Task views">
+    <a href="?when=all" class="{% if when == 'all' %}is-active{% endif %}">All tasks <span class="count">{{ counts.all }}</span></a>
+    <a href="?when=today" class="{% if when == 'today' %}is-active{% endif %}">Today <span class="count">{{ counts.today }}</span></a>
+    <a href="?when=overdue" class="{% if when == 'overdue' %}is-active{% endif %}">Overdue <span class="count">{{ counts.overdue }}</span></a>
+    <a href="?when=upcoming" class="{% if when == 'upcoming' %}is-active{% endif %}">Upcoming <span class="count">{{ counts.upcoming }}</span></a>
+    <a href="?when=done" class="{% if when == 'done' %}is-active{% endif %}">Completed</a>
+  </nav>
+  <form class="d-toolbar" method="get" role="search" aria-label="Filter tasks">
+    <input type="hidden" name="when" value="{{ when }}">
+    <div class="d-field d-field--grow"><label class="d-label" for="t-q">Search</label><input id="t-q" class="d-input d-input--sm" type="search" name="q" value="{{ filters.q }}" placeholder="Lead name"></div>
+    <div class="d-field"><label class="d-label" for="t-priority">Priority</label>
+      <select id="t-priority" class="d-input d-input--sm d-select" name="priority" data-autosubmit>
+        <option value="">Any</option>{% for key, label in priorities %}<option value="{{ key }}"{% if filters.priority == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select></div>
+    {% if agents %}
+    <div class="d-field"><label class="d-label" for="t-owner">Assigned</label>
+      <select id="t-owner" class="d-input d-input--sm d-select" name="owner" data-autosubmit>
+        <option value="">Anyone</option>
+        <option value="me"{% if filters.owner == 'me' %} selected{% endif %}>Me</option>
+        {% for u in agents %}<option value="{{ u.pk }}"{% if filters.owner == u.pk|stringformat:'s' %} selected{% endif %}>{{ u|display_name }}</option>{% endfor %}
+      </select></div>
+    {% endif %}
+    <div class="d-toolbar__actions"><button class="btn btn-sm btn-primary" type="submit">{% icon "filter" 16 %} Apply</button></div>
+  </form>
+  {% if page.object_list %}
+  <div class="d-card__table"><div class="d-table-wrap">
+    <table class="d-table d-table--stack">
+      <thead><tr><th scope="col">Task</th><th scope="col">Lead</th><th scope="col">Related property</th><th scope="col">Due</th><th scope="col">Priority</th><th scope="col">Assigned</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>{% for task in page.object_list %}
+        <tr>
+          <td data-label="Task"><span class="cell-main">{{ task.title }}</span>{% if task.notes %}<span class="cell-sub">{{ task.notes }}</span>{% endif %}</td>
+          <td data-label="Lead"><a href="{% url 'crm:lead_detail' task.lead_id %}">{{ task.lead.name }}</a></td>
+          <td data-label="Related property">{{ task.lead.project.name|default:"—" }}</td>
+          <td data-label="Due"><span class="cell-main{% if task.is_overdue %} text-danger{% endif %}">{{ task.due_at|date:"d M Y" }}</span><span class="cell-sub">{{ task.due_at|time:"h:i A" }}</span></td>
+          <td data-label="Priority"><span class="badge tone-{{ task.priority|tone }}">{{ task.get_priority_display }}</span></td>
+          <td data-label="Assigned">{{ task.assigned_to|display_name }}</td>
+          <td data-label="Status"><span class="badge tone-{{ task.status|tone }}">{{ task.get_status_display }}</span>{% if task.completed_at %}<span class="cell-sub">{{ task.completed_at|date:"d M Y, h:i A" }}</span>{% endif %}</td>
+          <td data-label="" class="actions">
+            {% if perms.crm.change_followuptask and task.is_open %}
+            <form method="post" action="{% url 'crm:task_status' task.pk %}">
+              {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button class="btn btn-sm btn-ghost" name="status" value="done">Complete</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>{% endfor %}
+      </tbody>
+    </table>
+  </div></div>
+  {% else %}
+    {% include "crm/partials/empty.html" with icon_name="clock" title="No follow-ups here" text="Tasks are created from lead progress, completed visits, or the lead page." %}
+  {% endif %}
+  {% include "crm/partials/pagination.html" %}
+</section>
+</div>
+{% endblock %}

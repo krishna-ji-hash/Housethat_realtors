@@ -1,0 +1,809 @@
+{% extends "crm/base.html" %}
+{% load static crm_tags humanize realty_tags %}
+{% block title %}{% if is_new %}Add Property{% else %}Edit Property · {{ project.name }}{% endif %}{% endblock %}
+{% block content %}
+<nav class="pe-crumbs" aria-label="Breadcrumb">
+  <ol>
+    <li><a href="{% url 'crm:dashboard' %}">Dashboard</a></li>
+    <li><a href="{% url 'crm:project_list' %}">Properties</a></li>
+    <li aria-current="page">{% if is_new %}Add Property{% else %}{{ project.name }}{% endif %}</li>
+  </ol>
+</nav>
+<div class="d-page-head pe-head">
+  <div>
+    <h1 class="d-page-title">{% if is_new %}Add Property{% else %}Edit · {{ project.name }}{% endif %}</h1>
+    <p class="d-page-sub">{% if is_new %}Now: <strong>{{ editor_section_meta.site }}</strong> — open any section from the tabs. First save must be from Details.{% else %}Now: <strong>{{ editor_section_meta.site }}</strong> — {{ editor_section_meta.hint }}{% endif %}</p>
+  </div>
+  <div class="d-page-actions">
+    {% if not is_new %}<a class="btn btn-ghost" href="{% url 'crm:project_history' project.slug %}">{% icon "clock" 16 %} History</a>{% endif %}
+    {% if public_url %}<a class="btn btn-ghost" href="{{ public_url }}" target="_blank" rel="noopener">{% icon "eye" 16 %} Live page</a>
+    {% elif not is_new and preview_url %}<a class="btn btn-ghost" href="{{ preview_url }}" target="_blank" rel="noopener">{% icon "eye" 16 %} Preview</a>{% endif %}
+    {% if not is_new and can_delete %}
+      <form method="post" action="{% url 'crm:project_delete' project.pk %}" class="d-inline" data-confirm="Delete “{{ project.name }}”? It will be removed from the website and this list. This cannot be undone.">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">{% icon "trash" 16 %} Delete</button>
+      </form>
+    {% endif %}
+    {% if is_new and editor_section == "basic" %}
+      <button type="submit" form="{{ form_id }}" name="save_action" value="draft" class="btn btn-gold">{% icon "save" 16 %} Save → next step</button>
+    {% elif not is_new and editor_section and editor_section != "publish" and editor_section != "floorplans" and editor_section != "builder" %}
+      <button type="submit" form="{{ form_id }}" name="save_action" value="save" class="btn btn-gold">{% icon "save" 16 %} Save {{ editor_section_meta.label }}</button>
+    {% endif %}
+  </div>
+</div>
+
+{% if is_new and editor_section != "basic" %}
+<div class="d-banner d-banner--info pe-miss-banner" role="status">{% icon "info" 18 %}
+  <div>
+    <strong>{{ editor_section_meta.label }}</strong> — this section is open.
+    To keep data here, save
+    <a href="{% url 'crm:project_create' %}?section=basic">Details</a> first.
+  </div>
+</div>
+{% endif %}
+
+{# Public-page style underline tabs — same order as website #}
+<nav class="pe-tabs" aria-label="Property sections" data-pe-tabs>
+  <div class="pe-tabs__track">
+    {% for row in site_tabs %}
+      <a href="{% if is_new %}{% url 'crm:project_create' %}?section={{ row.key }}{% else %}{% url 'crm:project_edit' project.slug %}?section={{ row.key }}{% endif %}" class="pe-tabs__item pe-tabs__item--{{ row.status }}{% if editor_section == row.key %} is-active{% endif %}" title="{{ row.hint }}">
+        <span class="pe-tabs__dot" aria-hidden="true"></span>{{ row.label }}
+      </a>
+    {% endfor %}
+    <span class="pe-tabs__split" aria-hidden="true"></span>
+    {% for row in admin_tabs %}
+      <a href="{% if is_new %}{% url 'crm:project_create' %}?section={{ row.key }}{% else %}{% url 'crm:project_edit' project.slug %}?section={{ row.key }}{% endif %}" class="pe-tabs__item pe-tabs__item--admin pe-tabs__item--{{ row.status }}{% if editor_section == row.key %} is-active{% endif %}" title="{{ row.hint }}">
+        <span class="pe-tabs__dot" aria-hidden="true"></span>{{ row.label }}
+      </a>
+    {% endfor %}
+  </div>
+</nav>
+
+{% if editor_problems %}
+<section class="pe-problems" aria-label="Project problems">
+  <header class="pe-problems__head">
+    {% icon "alert" 18 %}
+    <div>
+      <strong>Problems — which tab / where</strong>
+      <p>{% if section_problems %}{{ section_problems|length }} on this tab · {% endif %}{{ editor_problems|length }} total. Click a tab name to jump there.</p>
+    </div>
+  </header>
+  <ul class="pe-problems__list">
+    {% for item in editor_problems %}
+    <li class="pe-problems__item pe-problems__item--{{ item.severity }}{% if item.section == editor_section %} is-current{% endif %}">
+      <div class="pe-problems__meta">
+        {% if not is_new %}
+        <a class="pe-problems__tab" href="{% url 'crm:project_edit' project.slug %}?section={{ item.section }}">{{ item.section_label }}</a>
+        {% else %}
+        <span class="pe-problems__tab">{{ item.section_label }}</span>
+        {% endif %}
+        {% if item.field_label %}<span class="pe-problems__field">{{ item.field_label }}</span>{% endif %}
+        <span class="pe-problems__where">{{ item.where }}</span>
+      </div>
+      <p class="pe-problems__msg">{{ item.message }}</p>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% elif missing_sections and not is_new %}
+<div class="d-banner d-banner--warning pe-miss-banner" role="status">{% icon "alert" 18 %}
+  <div>
+    <strong>Complete these sections before publishing:</strong>
+    <span class="pe-miss-list">
+      {% for row in missing_sections %}
+        <a href="{% url 'crm:project_edit' project.slug %}?section={{ row.key }}" class="pe-miss-chip{% if editor_section == row.key %} is-current{% endif %}">{{ row.label }}</a>
+      {% endfor %}
+    </span>
+  </div>
+</div>
+{% endif %}
+
+<form id="{{ form_id }}" method="post" enctype="multipart/form-data" novalidate data-property-form
+      action="{% if is_new %}{% url 'crm:project_create' %}{% else %}{% url 'crm:project_edit' project.slug %}?section={{ editor_section|default:'basic' }}{% endif %}">{% csrf_token %}
+{% if not is_new %}<input type="hidden" name="section" value="{{ editor_section }}">{% endif %}
+</form>
+
+{% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+
+{# ===================== Section-wise layout (create + edit) ===================== #}
+<div class="pe-section-layout">
+  <div class="pe-section-main">
+
+  {% if editor_section == "basic" %}
+  <section class="d-card pe-card" aria-labelledby="pe-basic-title">
+    <header class="pe-card__head">
+      <p class="pe-site-tag">Website → Details + header</p>
+      <h2 class="d-card__title" id="pe-basic-title">{% if is_new %}Step 1 of 4 — Details{% else %}Details{% endif %}</h2>
+      <p class="d-card__sub">{% if is_new %}Title, builder, location, type and price. * = required.{% else %}{{ editor_section_meta.hint }}{% endif %}</p>
+    </header>
+
+    <h3 class="pe-group-title">A. Which property is this?</h3>
+    <div class="pe-fields">
+      {% include "crm/partials/field.html" with field=form.name wide=True %}
+      {% include "crm/partials/field.html" with field=form.project_name %}
+      {% include "crm/partials/field.html" with field=form.builder %}
+      {% if form.builder_suggestions is not None %}
+      <datalist id="builder-suggestions">{% for name in form.builder_suggestions %}<option value="{{ name }}"></option>{% endfor %}</datalist>
+      {% endif %}
+      {% if not is_new and project.builder_id %}
+      <p class="d-help pe-builder-note span-2">The website <strong>Builder</strong> “About” text is not here — edit it on the <a href="{% url 'crm:builder_edit' project.builder.slug %}">Builder profile</a>.</p>
+      {% endif %}
+      {% include "crm/partials/field.html" with field=form.location %}
+      {% if form.location_suggestions is not None %}
+      <datalist id="location-suggestions">{% for name in form.location_suggestions %}<option value="{{ name }}"></option>{% endfor %}</datalist>
+      {% endif %}
+    </div>
+
+    <h3 class="pe-group-title">B. Type &amp; size</h3>
+    <div class="pe-fields">
+      {% include "crm/partials/field.html" with field=form.property_type %}
+      {% if form.property_type_suggestions %}<datalist id="property_type-suggestions">{% for name in form.property_type_suggestions %}<option value="{{ name }}"></option>{% endfor %}</datalist>{% endif %}
+      {% include "crm/partials/field.html" with field=form.category %}
+      {% if form.category_suggestions %}<datalist id="category-suggestions">{% for name in form.category_suggestions %}<option value="{{ name }}"></option>{% endfor %}</datalist>{% endif %}
+      {% include "crm/partials/field.html" with field=form.status %}
+      {% if form.status_suggestions %}<datalist id="status-suggestions">{% for name in form.status_suggestions %}<option value="{{ name }}"></option>{% endfor %}</datalist>{% endif %}
+      {% include "crm/partials/field.html" with field=form.bhk %}
+    </div>
+
+    <h3 class="pe-group-title">C. Project scale</h3>
+    <p class="d-help pe-panel__intro">Website Property Details: Total Land Area, Total Size, Total Units.</p>
+    <div class="pe-fields">
+      {% include "crm/partials/field.html" with field=form.land_area %}
+      {% include "crm/partials/field.html" with field=form.total_units %}
+      {% include "crm/partials/field.html" with field=form.area_sqft %}
+      {% include "crm/partials/field.html" with field=form.area_max_sqft %}
+    </div>
+
+    <h3 class="pe-group-title">D. Price</h3>
+    <p class="d-help pe-panel__intro">Starting Price and <strong>Pre-Launch Price</strong> both appear on the website Property Details. If pre-launch is blank, it shows “On request”.</p>
+    <div class="pe-fields">
+      {% if form.price_from %}{% include "crm/partials/affix_field.html" with field=form.price_from prefix="₹" %}{% endif %}
+      {% if form.pre_launch_price %}{% include "crm/partials/affix_field.html" with field=form.pre_launch_price prefix="₹" %}{% endif %}
+      {% if not is_new %}
+      {% if form.price_per_sqft %}{% include "crm/partials/affix_field.html" with field=form.price_per_sqft prefix="₹" auto=True %}{% endif %}
+      {% if form.rate_basis %}{% include "crm/partials/field.html" with field=form.rate_basis %}{% endif %}
+      {% if form.rate_basis_suggestions %}<datalist id="rate_basis-suggestions">{% for name in form.rate_basis_suggestions %}<option value="{{ name }}"></option>{% endfor %}</datalist>{% endif %}
+      {% endif %}
+    </div>
+
+    <h3 class="pe-group-title">E. RERA</h3>
+    <p class="d-help pe-panel__intro">On the website this RERA number is shown instead of the builder name (header, cards, details).</p>
+    <div class="pe-fields">
+      {% include "crm/partials/field.html" with field=form.rera_number %}
+      {% if not is_new %}
+        {% if form.rera_verified_at %}{% include "crm/partials/field.html" with field=form.rera_verified_at %}
+        {% else %}<div class="d-field"><span class="d-label">RERA verification</span><p class="pe-static">{% if project.rera_verified_at %}Checked on {{ project.rera_verified_at|date:"d M Y" }}{% else %}Not verified yet. A reviewer confirms it on the RERA portal.{% endif %}</p></div>{% endif %}
+      {% endif %}
+    </div>
+
+    {% if not is_new %}
+    <details class="pe-more-fields">
+      <summary>More basic fields (floor, facing, carpet, possession…)</summary>
+      <div class="pe-fields">
+        {% include "crm/partials/field.html" with field=form.floor %}
+        {% include "crm/partials/field.html" with field=form.facing %}
+        {% if form.facing_suggestions %}<datalist id="facing-suggestions">{% for name in form.facing_suggestions %}<option value="{{ name }}"></option>{% endfor %}</datalist>{% endif %}
+        {% include "crm/partials/field.html" with field=form.availability %}
+        {% if form.availability_suggestions %}<datalist id="availability-suggestions">{% for name in form.availability_suggestions %}<option value="{{ name }}"></option>{% endfor %}</datalist>{% endif %}
+        {% include "crm/partials/field.html" with field=form.possession_date %}
+        {% include "crm/partials/field.html" with field=form.possession_note %}
+        {% include "crm/partials/field.html" with field=form.carpet_area_sqft %}
+        {% include "crm/partials/field.html" with field=form.carpet_area_max_sqft %}
+        {% if form.verified_at %}{% include "crm/partials/field.html" with field=form.verified_at %}{% endif %}
+      </div>
+    </details>
+    {% endif %}
+  </section>
+
+  {% elif editor_section == "description" %}
+  <section class="d-card pe-card" aria-labelledby="pe-desc-title">
+    <header class="pe-card__head">
+      <p class="pe-site-tag">Website → Overview</p>
+      <h2 class="d-card__title" id="pe-desc-title">{% if is_new %}Step 2 of 4 — Overview{% else %}Overview{% endif %}</h2>
+      <p class="d-card__sub">Matches the property page Overview — short line, full story, highlights.</p>
+    </header>
+    <ol class="pe-site-map" aria-label="Where each field appears">
+      <li><strong>1. Short line</strong> — under the title (header)</li>
+      <li><strong>2. Full overview</strong> — “Project Overview” section</li>
+      <li><strong>3. Highlights</strong> — bullets under overview</li>
+    </ol>
+    <div class="pe-fields pe-fields--one">
+      <div class="pe-field-block">
+        <h3 class="pe-group-title">1. Short line (header)</h3>
+        {% include "crm/partials/field.html" with field=form.short_description %}
+      </div>
+      <div class="pe-field-block">
+        <h3 class="pe-group-title">2. Project Overview (full text)</h3>
+        {% include "crm/partials/field.html" with field=form.description %}
+      </div>
+      <div class="pe-field-block">
+        <h3 class="pe-group-title">3. Highlights (one per line)</h3>
+        {% include "crm/partials/field.html" with field=form.highlights %}
+      </div>
+    </div>
+    <p class="d-help">Video and brochure: <a href="{% if is_new %}{% url 'crm:project_create' %}?section=media{% else %}{% url 'crm:project_edit' project.slug %}?section=media{% endif %}">Video &amp; brochure</a> · Builder about: {% if project.builder_id %}<a href="{% url 'crm:builder_edit' project.builder.slug %}">Builder profile</a>{% else %}set the builder in Details{% endif %}.</p>
+  </section>
+
+  {% elif editor_section == "images" %}
+  <section class="d-card pe-card pe-media" id="media" aria-labelledby="pe-media-title">
+    <header class="pe-card__head pe-card__head--split">
+      <div>
+        <p class="pe-site-tag">Website → Gallery</p>
+        <h2 class="d-card__title" id="pe-media-title">{% if is_new %}Step 3 of 4 — Gallery{% else %}Gallery{% endif %}</h2>
+        <p class="d-card__sub">At least 1 photo. <strong>Cover</strong> = listing card + page hero + SEO. Other photos = website Gallery section (#gallery).</p>
+      </div>
+      {% if not is_new and photos %}
+      <form method="post" action="{% url 'crm:project_images_delete_all' project.pk %}" class="pe-delete-all" data-confirm="All images (Cover + Gallery) will be deleted. This cannot be undone." data-media-form>
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">{% icon "trash" 16 %} Delete all images</button>
+      </form>
+      {% endif %}
+    </header>
+    {% if photos %}
+    <p class="pe-where-note" role="note">{% icon "info" 14 %} <strong>Where on the website:</strong> Cover → top hero / listing card. Gallery 1, 2, 3… → property page <em>Gallery</em> section and photo viewer.</p>
+    <div class="pe-stage" data-stage>
+      {% for p in photos %}
+      <figure class="pe-slide" data-slide{% if not forloop.first %} hidden{% endif %}>
+        <img src="{{ p.image|webp:960 }}" alt="{{ p.alt|default:project.name }}" width="960" height="600" decoding="async"{% if not forloop.first %} loading="lazy"{% endif %}>
+        <span class="pe-badge-cover{% if not p.is_cover %} pe-badge-cover--gallery{% endif %}">{% if p.is_cover %}{% icon "star-solid" 13 %}{% else %}{% icon "image" 13 %}{% endif %} {{ p.label }}</span>
+        <span class="pe-img-cat">{% if p.is_cover %}Cover{% else %}{{ p.category_label|default:p.role }}{% endif %}</span>
+        <form method="post" action="{% url 'crm:project_image_delete' project.pk p.pk %}" class="pe-slide__delete" data-confirm="Remove {{ p.label }}? This cannot be undone." data-media-form>
+          {% csrf_token %}<button type="submit" class="pe-iconbtn" aria-label="Remove {{ p.label }}">{% icon "trash" 16 %}</button>
+        </form>
+        {% if not p.is_cover %}
+        <div class="pe-slide__tools">
+          <form method="post" action="{% url 'crm:project_image_cover' project.pk p.pk %}" data-media-form>{% csrf_token %}<button type="submit" class="pe-chip">{% icon "star" 13 %} Set as cover</button></form>
+          <form method="post" action="{% url 'crm:project_image_move' project.pk p.pk %}" data-media-form>{% csrf_token %}<input type="hidden" name="direction" value="up"><button type="submit" class="pe-chip" aria-label="Move image earlier"{% if p.obj == photos.1.obj %} disabled{% endif %}>{% icon "chevron-left" 14 %}</button></form>
+          <form method="post" action="{% url 'crm:project_image_move' project.pk p.pk %}" data-media-form>{% csrf_token %}<input type="hidden" name="direction" value="down"><button type="submit" class="pe-chip" aria-label="Move image later"{% if forloop.last %} disabled{% endif %}>{% icon "chevron-right" 14 %}</button></form>
+        </div>
+        {% endif %}
+      </figure>
+      {% endfor %}
+      {% if photos|length > 1 %}
+      <button type="button" class="pe-nav pe-nav--prev" data-stage-prev aria-label="Previous image">{% icon "chevron-left" 18 %}</button>
+      <button type="button" class="pe-nav pe-nav--next" data-stage-next aria-label="Next image">{% icon "chevron-right" 18 %}</button>
+      {% endif %}
+      <span class="pe-counter" data-stage-counter aria-live="polite">1 / {{ photos|length }}</span>
+    </div>
+    <div class="pe-thumbs" role="tablist" aria-label="Choose image">
+      {% for p in photos %}
+      <button type="button" class="pe-thumb{% if forloop.first %} is-active{% endif %}" data-thumb="{{ forloop.counter0 }}" role="tab" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}" aria-label="{{ p.label }}">
+        <img src="{{ p.image|webp:480 }}" alt="" width="160" height="100" loading="lazy" decoding="async">
+        <span class="pe-thumb__role">{% if p.is_cover %}Cover{% else %}{{ p.category_label|default:p.role }}{% endif %}</span>
+      </button>
+      {% endfor %}
+    </div>
+    <div class="pe-alts">
+      {% for p in photos %}
+      <div class="d-field" data-alt{% if not forloop.first %} hidden{% endif %}>
+        <p class="pe-photo-role"><strong>{{ p.label }}</strong> — {{ p.role_detail }}</p>
+        {% if p.is_cover %}
+          <label class="d-label" for="{{ form.image_alt.id_for_label }}">Alt text · {{ p.label }}</label>{{ form.image_alt }}
+        {% else %}
+          <label class="d-label" for="alt_{{ p.pk }}">Alt text · {{ p.label }}</label>
+          <input class="d-input" id="alt_{{ p.pk }}" name="alt_{{ p.pk }}" form="{{ form_id }}" maxlength="160" value="{{ p.alt }}" placeholder="e.g. Tower view at dusk with pool">
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    <div class="pe-photo-list" aria-label="Image inventory">
+      <div class="pe-photo-list__head">
+        <h3 class="pe-photo-list__title">Which image goes where</h3>
+        <a class="btn btn-sm btn-ghost" href="#pe-cat-upload">+ Category upload</a>
+      </div>
+      <ul>
+        {% for p in photos %}
+        <li>
+          <img src="{{ p.image|webp:160 }}" alt="" width="56" height="36" loading="lazy">
+          <div>
+            <strong>{{ p.label }}</strong>
+            <small>{{ p.role_detail }}</small>
+            {% if not p.is_cover %}
+            <label class="sr-only" for="category_{{ p.pk }}">Type for {{ p.label }}</label>
+            <select class="d-select d-select--sm" id="category_{{ p.pk }}" name="category_{{ p.pk }}" form="{{ form_id }}">
+              {% for item in gallery_category_flat %}
+              <option value="{{ item.key }}"{% if p.category == item.key %} selected{% endif %}>{{ item.label }} — {{ item.where }}</option>
+              {% endfor %}
+            </select>
+            {% endif %}
+          </div>
+          <button type="button" class="btn btn-sm btn-ghost" data-thumb-jump="{{ forloop.counter0 }}">View</button>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% else %}
+    <div class="pe-stage pe-stage--empty">{% icon "image" 36 %}<p>No images yet. Choose a category below and upload the first photo — it becomes the <strong>Cover</strong>.</p></div>
+    {% endif %}
+    <div class="pe-cat-upload{% if uploads.gallery_category.errors or uploads.gallery_images.errors %} has-error{% endif %}" id="pe-cat-upload">
+      <h3 class="pe-cat-upload__title">Upload by page section</h3>
+      <p class="d-help">Categories match the <strong>/properties/…</strong> page. <strong>Banner</strong> only includes Cover + Banner-tagged photos (max {{ banner_max }}) — Kids / Amenities / Gallery are not shown in the banner.</p>
+      {{ uploads.gallery_category }}
+      {% if uploads.gallery_category.errors %}<p class="d-error">{{ uploads.gallery_category.errors|striptags }}</p>{% endif %}
+      {% for group in gallery_category_guide %}
+      <div class="pe-cat-group">
+        <div class="pe-cat-group__head">
+          <strong>{{ group.title }}</strong>
+          <span>{{ group.hint }}</span>
+        </div>
+        <div class="pe-cat-grid" role="radiogroup" aria-label="{{ group.title }}" data-gallery-category-group>
+          {% for item in group.items %}
+          <button type="button" class="pe-cat-chip{% if uploads.gallery_category.value == item.key %} is-selected{% endif %}" data-cat-key="{{ item.key }}" data-cat-label="{{ item.label }}" data-cat-where="{{ item.where }}"{% if item.key == "banner" %} data-banner-limit="1"{% endif %} aria-pressed="{% if uploads.gallery_category.value == item.key %}true{% else %}false{% endif %}">
+            <strong>{{ item.label }}{% if item.key == "banner" %} <em class="pe-cat-chip__limit">(max {{ banner_max }})</em>{% endif %}</strong>
+            <small>{{ item.where }}</small>
+          </button>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+      <p class="pe-cat-where" data-category-where {% if not uploads.gallery_category.value %}hidden{% endif %}>On the website: <strong data-category-where-text>{% if uploads.gallery_category.value %}{% for item in gallery_category_flat %}{% if item.key == uploads.gallery_category.value %}{{ item.where }}{% endif %}{% endfor %}{% endif %}</strong></p>
+      <div class="pe-cat-upload__dropwrap" data-category-upload data-banner-max="{{ banner_max }}" data-banner-count="{{ banner_count }}" data-banner-slots="{{ banner_slots }}"{% if not uploads.gallery_category.value %} hidden{% endif %}>
+        <label class="pe-drop{% if uploads.gallery_images.errors %} has-error{% endif %}" for="{{ uploads.gallery_images.id_for_label }}" data-drop>
+          {% icon "upload" 24 %}
+          <strong>Upload <span data-category-label>selected section</span> images</strong>
+          <span data-upload-hint>JPG, PNG, WebP · max 5MB each. If Cover is empty, the first photo becomes the cover (hero).</span>
+          {{ uploads.gallery_images }}
+        </label>
+        <p class="d-help pe-banner-limit" data-banner-limit-note hidden>Banner: <strong data-banner-slots-text>{{ banner_slots }}</strong> slot{{ banner_slots|pluralize }} left (max {{ banner_max }} total).</p>
+        {% if uploads.gallery_images.errors %}<p class="d-error">{{ uploads.gallery_images.errors|striptags }}</p>{% endif %}
+        <ul class="pe-pending" data-pending hidden aria-live="polite"></ul>
+        <p class="d-help" data-pending-note hidden>Images upload when you click Save Gallery.</p>
+      </div>
+    </div>
+  </section>
+
+  {% elif editor_section == "amenities" %}
+  <section class="d-card pe-card" aria-labelledby="pe-am-title">
+    <header class="pe-card__head"><p class="pe-site-tag">Website → Amenities</p><h2 class="d-card__title" id="pe-am-title">Amenities</h2><p class="d-card__sub">{{ editor_section_meta.hint }}</p></header>
+    <fieldset class="pe-amenities">
+      <legend class="sr-only">Amenities</legend>
+      {% for a in amenities %}
+      <label class="pe-amenity"><input type="checkbox" name="amenities" value="{{ a.key }}" form="{{ form_id }}"{% if a.checked %} checked{% endif %}><span>{{ a.label }}</span></label>
+      {% endfor %}
+    </fieldset>
+  </section>
+
+  {% elif editor_section == "floorplans" %}
+  <section class="d-card pe-card" id="floor-plans" aria-labelledby="pe-fp-title">
+    <header class="pe-card__head"><p class="pe-site-tag">Website → Price &amp; Plans</p><h2 class="d-card__title" id="pe-fp-title">Price &amp; Floor Plans</h2><p class="d-card__sub">{{ editor_section_meta.hint }}</p></header>
+    {% if floor_plans %}
+    <ul class="pe-plans">
+      {% for plan in floor_plans %}
+      <li class="pe-plan">
+        {% if plan.image %}<img src="{{ plan.image|webp:480 }}" alt="{{ plan.title|default:plan.configuration }} floor plan" width="88" height="66" loading="lazy">{% else %}<span class="pe-plan__blank">{% icon "grid" 22 %}</span>{% endif %}
+        <div class="pe-plan__text">
+          <strong>{{ plan.title|default:plan.configuration }}</strong>
+          <small>{{ plan.configuration }}{% if plan.super_area_sqft %} · {{ plan.super_area_sqft|floatformat:"-2" }} Sq.Ft.{% endif %}{% if plan.price %} · {{ plan.price|inr_short }}{% endif %}</small>
+        </div>
+        <form method="post" action="{% url 'crm:floorplan_delete' project.pk plan.pk %}" data-confirm="Remove the {{ plan.title|default:plan.configuration }} floor plan?" data-media-form>
+          {% csrf_token %}<button type="submit" class="pe-iconbtn pe-iconbtn--plain" aria-label="Remove {{ plan.title|default:plan.configuration }}">{% icon "trash" 16 %}</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+      <p class="d-help pe-empty-line">No floor plans yet. The website shows “Floor plan on request”.</p>
+    {% endif %}
+    {% if is_new %}
+      <p class="d-help">To add a floor plan, save <a href="{% url 'crm:project_create' %}?section=basic">Details</a> first.</p>
+    {% else %}
+      <button type="button" class="btn btn-sm pe-btn-soft" data-dialog-open="fp-dialog">{% icon "plus" 14 %} Add Floor Plan</button>
+    {% endif %}
+  </section>
+
+  {% elif editor_section == "map" %}
+  <section class="d-card pe-card" aria-labelledby="pe-map-title">
+    <header class="pe-card__head"><p class="pe-site-tag">Website → Location</p><h2 class="d-card__title" id="pe-map-title">Location map pin</h2><p class="d-card__sub">{{ editor_section_meta.hint }}</p></header>
+    <p class="d-help pe-panel__intro">Sector name comes from Details. Paste a Google Maps embed — the website shows it on the right. Lat/long are an optional OpenStreetMap backup and for the “View on Google Maps” button.</p>
+    <div class="pe-fields pe-fields--one">
+      {% include "crm/partials/field.html" with field=form.maps_embed_url wide=True %}
+    </div>
+    {% if project.google_maps_embed_url %}
+      <div class="pe-map-preview">
+        <iframe src="{{ project.google_maps_embed_url }}" title="Map preview" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+      </div>
+    {% endif %}
+    <div class="pe-fields">
+      {% include "crm/partials/field.html" with field=form.latitude %}
+      {% include "crm/partials/field.html" with field=form.longitude %}
+    </div>
+    <a class="btn btn-sm btn-ghost pe-map-link" href="https://www.google.com/maps" target="_blank" rel="noopener" data-map-link>{% icon "pin" 14 %} Check pin on Google Maps</a>
+  </section>
+
+  <section class="d-card pe-card" aria-labelledby="pe-conn-title">
+    <header class="pe-card__head">
+      <p class="pe-site-tag">Website → Location (left column)</p>
+      <h2 class="d-card__title" id="pe-conn-title">Nearest Connectivity</h2>
+      <p class="d-card__sub">Metro, highway, schools, hospitals — this list appears left of the map on the property page. Places are shared for this sector.</p>
+    </header>
+    {% if project.location_id %}
+      <p class="d-help pe-panel__intro">Editing for <strong>{{ project.location.name }}</strong>{% if project.location.city %}, {{ project.location.city }}{% endif %}. Same places also editable under <a href="{% url 'crm:location_edit' project.location.slug %}">Locations → {{ project.location.name }}</a>.</p>
+      {{ connectivity.management_form }}
+      <div class="pe-connect">
+        {% for cf in connectivity.forms %}
+        <div class="pe-connect__row">
+          {% for hidden in cf.hidden_fields %}{{ hidden }}{% endfor %}
+          {% include "crm/partials/field.html" with field=cf.category %}
+          {% include "crm/partials/field.html" with field=cf.name %}
+          {% include "crm/partials/field.html" with field=cf.distance_note %}
+          <div class="pe-connect__meta">
+            <label class="pe-spec__del pe-connect__pub">{{ cf.is_published }} Show</label>
+            {% if cf.instance.pk %}<label class="pe-spec__del">{{ cf.DELETE }} Remove</label>{% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      <p class="d-help">Save this section to add another blank row.</p>
+    {% else %}
+      <p class="d-help">Set sector/location in <a href="{% if is_new %}{% url 'crm:project_create' %}?section=basic{% else %}{% url 'crm:project_edit' project.slug %}?section=basic{% endif %}">Details</a> first, then you can add nearest places here.</p>
+    {% endif %}
+  </section>
+
+  {% elif editor_section == "builder" %}
+  <section class="d-card pe-card" aria-labelledby="pe-builder-title">
+    <header class="pe-card__head">
+      <p class="pe-site-tag">Website → Builder</p>
+      <h2 class="d-card__title" id="pe-builder-title">About the builder</h2>
+      <p class="d-card__sub">{{ editor_section_meta.hint }}</p>
+    </header>
+    {% if project.builder_id %}
+    <div class="pe-builder-card">
+      {% if project.builder.logo %}
+        <img class="pe-builder-card__logo" src="{{ project.builder.logo.url }}" alt="" width="120" height="48">
+      {% endif %}
+      <p class="pe-builder-card__name">{{ project.builder.name }}</p>
+      {% if project.builder.about %}
+        <div class="pe-builder-card__about">{{ project.builder.about|linebreaksbr }}</div>
+      {% else %}
+        <p class="pd-muted pe-builder-card__empty">About text is empty — the website will show “profile will be added…”.</p>
+      {% endif %}
+      <div class="pe-builder-card__actions">
+        <a class="btn btn-gold" href="{% url 'crm:builder_edit' project.builder.slug %}">{% icon "edit" 14 %} Edit builder profile</a>
+        <a class="btn btn-ghost" href="{% url 'crm:project_edit' project.slug %}?section=basic">{% icon "arrow-left" 14 %} Change builder name (Details)</a>
+      </div>
+    </div>
+    {% else %}
+    <p class="d-help">Set the builder name in <a href="{% if is_new %}{% url 'crm:project_create' %}?section=basic{% else %}{% url 'crm:project_edit' project.slug %}?section=basic{% endif %}">Details</a> first.</p>
+    {% endif %}
+  </section>
+
+  {% elif editor_section == "specs" %}
+  <section class="d-card pe-card" aria-labelledby="pe-spec-title">
+    <header class="pe-card__head"><p class="pe-site-tag">Website → Specifications</p><h2 class="d-card__title" id="pe-spec-title">Specifications</h2><p class="d-card__sub">{{ editor_section_meta.hint }}</p></header>
+    <p class="d-help pe-panel__intro">Add specifications exactly as the developer documents them. Leave a row blank to skip it.</p>
+    {{ specs.management_form }}
+    <div class="pe-specs">
+      {% for sf in specs.forms %}
+      <div class="pe-spec">
+        {% for hidden in sf.hidden_fields %}{{ hidden }}{% endfor %}
+        {% include "crm/partials/field.html" with field=sf.title %}
+        <div class="d-field{% if sf.detail.errors %} has-error{% endif %}"><label class="d-label" for="{{ sf.detail.id_for_label }}">Detail</label>{{ sf.detail }}{% for e in sf.detail.errors %}<p class="d-error">{{ e }}</p>{% endfor %}</div>
+        {% if sf.instance.pk %}<label class="pe-spec__del">{{ sf.DELETE }} Remove</label>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    <p class="d-help">Save this section to add another blank row.</p>
+  </section>
+
+  {% elif editor_section == "media" %}
+  <section class="d-card pe-card" aria-labelledby="pe-vid-title">
+    <header class="pe-card__head"><p class="pe-site-tag">Website → Overview (video + brochure)</p><h2 class="d-card__title" id="pe-vid-title">Video &amp; Brochure</h2><p class="d-card__sub">{{ editor_section_meta.hint }}</p></header>
+    <div class="pe-fields pe-fields--one">
+      {% include "crm/partials/field.html" with field=form.video_url %}
+      {% include "crm/partials/field.html" with field=form.brochure %}
+    </div>
+    {% if project.video_embed_url %}
+      <div class="pe-video"><iframe src="{{ project.video_embed_url }}" title="Walkthrough video preview" loading="lazy" allow="encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+    {% elif project.video_url %}
+      <p class="d-error">This link is not a YouTube or Vimeo video, so it won't play on the website.</p>
+    {% endif %}
+    <p class="d-help">Brochure: PDF only, up to 15 MB. Without a brochure the website shows a “Request Brochure” button instead.</p>
+  </section>
+
+  {% elif editor_section == "seo" %}
+  <section class="d-card pe-card pe-seo" aria-labelledby="pe-seo-title" data-seo-manager>
+    <header class="pe-card__head pe-seo__head">
+      <p class="pe-site-tag">Edit Page → SEO Settings</p>
+      <h2 class="d-card__title" id="pe-seo-title">SEO Manager</h2>
+      <p class="d-card__sub">Fill only the manual fields below. Canonical, sitemap, robots, schema, OG/Twitter fallbacks and redirects stay automatic.</p>
+    </header>
+
+    <div class="pe-seo-panel">
+      <h3 class="pe-seo-panel__title">Manual — search &amp; content</h3>
+      <p class="d-help" style="margin-top:0">Admin fills these. Blank title/description fall back on publish from the property name.</p>
+      <div class="pe-fields pe-fields--one">
+        {% include "crm/partials/field.html" with field=form.seo_title %}
+        {% include "crm/partials/field.html" with field=form.seo_description %}
+        {% include "crm/partials/field.html" with field=form.focus_keyword %}
+        {% include "crm/partials/field.html" with field=form.secondary_keywords %}
+        {% include "crm/partials/field.html" with field=form.slug %}
+        {% if form.auto_redirect_on_slug_change %}
+        <label class="pe-seo-switch">
+          {{ form.auto_redirect_on_slug_change }}
+          <span class="pe-seo-switch__ui" aria-hidden="true"></span>
+          <span class="pe-seo-switch__copy">
+            <strong>Auto-create 301 when slug changes</strong>
+            <small>ON = old URL permanently redirects to the new path.</small>
+          </span>
+        </label>
+        {% endif %}
+        {% include "crm/partials/field.html" with field=form.seo_h1 %}
+        {% include "crm/partials/field.html" with field=form.image_alt %}
+      </div>
+      <p class="d-help">H2/H3 come from Overview content —
+        <a href="{% if is_new %}{% url 'crm:project_create' %}?section=description{% else %}{% url 'crm:project_edit' project.slug %}?section=description{% endif %}">Open Overview</a>.
+      </p>
+    </div>
+
+    <div class="pe-seo-panel">
+      <h3 class="pe-seo-panel__title">Manual — Open Graph (optional)</h3>
+      <p class="d-help" style="margin-top:0">Leave blank to use SEO title, meta description and cover image automatically.</p>
+      <div class="pe-fields pe-fields--one">
+        {% include "crm/partials/field.html" with field=form.og_title %}
+        {% include "crm/partials/field.html" with field=form.og_description %}
+        {% include "crm/partials/field.html" with field=form.og_image %}
+      </div>
+    </div>
+
+    <div class="pe-seo-panel">
+      <h3 class="pe-seo-panel__title">Manual — Twitter Card tags (optional)</h3>
+      <p class="d-help" style="margin-top:0">Blank fields fall back to Open Graph, then SEO title / meta description / cover.</p>
+      <div class="pe-fields pe-fields--one">
+        {% include "crm/partials/field.html" with field=form.twitter_card %}
+        {% include "crm/partials/field.html" with field=form.twitter_title %}
+        {% include "crm/partials/field.html" with field=form.twitter_description %}
+        {% include "crm/partials/field.html" with field=form.twitter_image %}
+      </div>
+    </div>
+
+    <div class="pe-seo-panel">
+      <h3 class="pe-seo-panel__title">Manual — FAQs</h3>
+      <p class="d-help" style="margin-top:0">Published FAQs appear on the property page and in FAQ schema. Add up to 10.</p>
+      {% include "crm/partials/faq_formset.html" with faqs=faqs %}
+    </div>
+
+    <div class="pe-seo-panel">
+      <h3 class="pe-seo-panel__title">Manual — schema override (optional)</h3>
+      {% if form.schema_auto %}
+      <label class="pe-seo-switch">
+        {{ form.schema_auto }}
+        <span class="pe-seo-switch__ui" aria-hidden="true"></span>
+        <span class="pe-seo-switch__copy">
+          <strong>Enable automatic schema</strong>
+          <small>ON = schema type from property type. OFF = choose below.</small>
+        </span>
+      </label>
+      {% endif %}
+      <div class="pe-fields" data-schema-manual{% if form.schema_auto.value %} hidden{% endif %}>
+        {% include "crm/partials/field.html" with field=form.schema_type %}
+      </div>
+      {% if form.custom_schema_json %}
+      <div class="pe-fields pe-fields--one">
+        {% include "crm/partials/field.html" with field=form.custom_schema_json wide=True %}
+      </div>
+      {% endif %}
+    </div>
+
+    {% if not is_new %}
+    <div class="pe-seo-actions">
+      <button type="submit" form="{{ form_id }}" name="save_action" value="save" class="btn btn-gold btn-lg">{% icon "save" 16 %} Save SEO Settings</button>
+    </div>
+    {% endif %}
+
+    <details class="pe-more-fields pe-seo-more">
+      <summary>Automatic overrides (optional — system already handles these)</summary>
+      <p class="d-help">Canonical, robots, breadcrumbs, lastmod and author/publisher generate automatically. Fill only to override.</p>
+      <div class="pe-fields">
+        {% include "crm/partials/field.html" with field=form.canonical_url %}
+        {% include "crm/partials/field.html" with field=form.robots_index %}
+        {% include "crm/partials/field.html" with field=form.robots_follow %}
+        {% include "crm/partials/field.html" with field=form.seo_keywords wide=True %}
+        {% include "crm/partials/field.html" with field=form.seo_excerpt wide=True %}
+        {% include "crm/partials/field.html" with field=form.meta_author %}
+        {% include "crm/partials/field.html" with field=form.meta_publisher %}
+        {% include "crm/partials/field.html" with field=form.meta_language %}
+        {% include "crm/partials/field.html" with field=form.breadcrumb_title %}
+        {% include "crm/partials/field.html" with field=form.breadcrumb_parent %}
+        {% include "crm/partials/field.html" with field=form.max_image_preview %}
+        {% include "crm/partials/field.html" with field=form.max_snippet %}
+        {% include "crm/partials/field.html" with field=form.max_video_preview %}
+        {% include "crm/partials/redirect_field.html" with field=form.redirect_url current_url=public_absolute_url wide=True %}
+        {% include "crm/partials/field.html" with field=form.seo_last_modified %}
+        {% if form.custom_head_scripts %}
+          {% include "crm/partials/field.html" with field=form.custom_head_scripts wide=True %}
+        {% endif %}
+      </div>
+    </details>
+  </section>
+
+  {% elif editor_section == "display" %}
+  <section class="d-card pe-card" id="website-display" aria-labelledby="pe-place-title">
+    <header class="pe-card__head">
+      <p class="pe-site-tag">Admin → Homepage</p>
+      <h2 class="d-card__title" id="pe-place-title">Website Display Settings</h2>
+      <p class="d-card__sub">Tick where this published project should appear. Lower order numbers show first.</p>
+    </header>
+    <div class="pe-place">
+      {% for group in placement_rows %}
+      <div class="pe-place__group">
+        <h3 class="pe-place__group-title">{{ group.title }}</h3>
+        {% for row in group.rows %}
+        <div class="pe-place__row{% if row.is_enabled %} is-on{% endif %}">
+          <label class="pe-place__toggle">
+            <input type="checkbox" name="place_{{ row.key }}" value="1" form="{{ form_id }}"{% if row.is_enabled %} checked{% endif %}>
+            <span class="pe-place__check" aria-hidden="true"></span>
+            <span class="pe-place__copy">
+              <strong>{{ row.label }}</strong>
+              {% if row.hint %}<small>{{ row.hint }}</small>{% endif %}
+            </span>
+          </label>
+          <label class="pe-place__order">
+            <span class="d-label">Order</span>
+            <input class="d-input d-input--sm" type="number" name="place_{{ row.key }}_priority" form="{{ form_id }}" min="0" max="9999" value="{{ row.priority }}" inputmode="numeric" aria-label="Order for {{ row.label }}">
+          </label>
+        </div>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+    <p class="d-help">Draft, pending and archived stay hidden even if checked. Explore by Location cards are set on each Location (Featured + order), not here.</p>
+  </section>
+
+  {% elif editor_section == "publish" %}
+  <section class="d-card pe-card pe-publish" id="publication" aria-labelledby="pe-pub-title">
+    <header class="pe-card__head"><p class="pe-site-tag">Admin → Publish</p><h2 class="d-card__title" id="pe-pub-title">Publish</h2><p class="d-card__sub">When Details, Overview and Gallery are complete, publish from here.</p></header>
+    <ol class="pe-steps">
+      {% for key, label in steps %}
+      <li class="{% if key == project.publication_status %}is-current{% endif %}"><span>{{ forloop.counter }}</span>{{ label }}</li>
+      {% endfor %}
+    </ol>
+    <p class="pe-status-line"><span class="badge tone-{{ project.publication_status|tone }}">{{ project.get_publication_status_display }}</span>
+      {% if project.status_changed_at %}<small>{% if project.status_changed_by %}by {{ project.status_changed_by|display_name }} · {% endif %}{{ project.status_changed_at|date:"d M Y, h:i A" }}</small>{% endif %}</p>
+    {% if editor_problems %}
+    <div class="pe-blockers" role="status">
+      {% icon "alert" 16 %}
+      <div>
+        <strong>Publish / form problems (tab + field)</strong>
+        <ul>
+          {% for item in editor_problems %}
+          <li>
+            <a href="{% url 'crm:project_edit' project.slug %}?section={{ item.section }}"><strong>{{ item.section_label }}</strong></a>
+            {% if item.field_label %} · {{ item.field_label }}{% endif %}
+            — {{ item.message }}
+            <span class="cell-sub">{{ item.where }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+    {% elif blockers and project.publication_status != "published" and project.publication_status != "archived" %}
+    <div class="pe-blockers" role="status">{% icon "alert" 16 %}<div><strong>Needed before publishing</strong><ul>{% for b in blockers %}<li>{{ b }}</li>{% endfor %}</ul></div></div>
+    {% endif %}
+    {% if actions %}
+    <form method="post" action="{% url 'crm:project_status' project.pk %}" class="pe-actions" data-media-form>
+      {% csrf_token %}
+      <label class="sr-only" for="pe-note">Note for the change</label>
+      <input class="d-input d-input--sm" id="pe-note" name="note" maxlength="240" placeholder="Optional note, e.g. what needs fixing">
+      <div class="pe-actions__btns">
+        {% for key, label in actions %}
+        <button type="submit" name="action" value="{{ key }}" class="btn btn-sm {% if key == 'publish' %}btn-gold{% elif key == 'submit' %}btn-primary{% elif key == 'archive' or key == 'unpublish' %}btn-danger{% else %}btn-ghost{% endif %}"
+          {% if key == 'publish' and blockers %} disabled title="Add the missing details first"{% endif %}
+          {% if key == 'archive' %} data-confirm-click="Archive this property? It will be hidden from the website."{% elif key == 'unpublish' %} data-confirm-click="Unpublish this property? It will disappear from the website."{% endif %}>{{ label }}</button>
+        {% endfor %}
+      </div>
+    </form>
+    {% elif project.publication_status == "pending" %}
+      <p class="d-help">Waiting for a reviewer to publish or send it back.</p>
+    {% endif %}
+    {% if history %}
+    <details class="pe-history">
+      <summary>Status history</summary>
+      <ol>{% for h in history %}<li><strong>{{ h.get_to_status_display }}</strong> · {{ h.changed_by|display_name }} · {{ h.created_at|date:"d M Y, h:i A" }}{% if h.note %}<span>“{{ h.note }}”</span>{% endif %}</li>{% endfor %}</ol>
+    </details>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  <div class="pe-navfoot">
+    {% if prev_nav_key %}
+      <a class="btn btn-ghost" href="{% if is_new %}{% url 'crm:project_create' %}?section={{ prev_nav_key }}{% else %}{% url 'crm:project_edit' project.slug %}?section={{ prev_nav_key }}{% endif %}">{% icon "chevron-left" 14 %} {{ prev_nav_label }}</a>
+    {% else %}
+      <span></span>
+    {% endif %}
+    <div class="pe-navfoot__save">
+      <span data-dirty-note hidden>{% icon "info" 14 %} Unsaved changes</span>
+      {% if is_new and editor_section == "basic" %}
+        <button type="submit" form="{{ form_id }}" name="save_action" value="draft" class="btn btn-gold btn-lg">{% icon "save" 16 %} Save Details → continue</button>
+      {% elif not is_new and editor_section != "publish" and editor_section != "floorplans" and editor_section != "builder" %}
+        <button type="submit" form="{{ form_id }}" name="save_action" value="save" class="btn btn-gold btn-lg">{% icon "save" 16 %} Save {{ editor_section_meta.label }}</button>
+      {% elif is_new %}
+        <a class="btn btn-gold btn-lg" href="{% url 'crm:project_create' %}?section=basic">{% icon "save" 16 %} Go to Details to save</a>
+      {% endif %}
+    </div>
+    {% if next_nav_key %}
+      <a class="btn btn-ghost" href="{% if is_new %}{% url 'crm:project_create' %}?section={{ next_nav_key }}{% else %}{% url 'crm:project_edit' project.slug %}?section={{ next_nav_key }}{% endif %}">{{ next_nav_label }} {% icon "chevron-right" 14 %}</a>
+    {% else %}
+      <span></span>
+    {% endif %}
+  </div>
+  </div>
+
+  <aside class="pe-section-side">
+    {% if not is_new %}
+    <section class="d-card pe-card pe-side-status">
+      <header class="pe-card__head"><h2 class="d-card__title">Status</h2></header>
+      <p class="pe-status-line"><span class="badge tone-{{ project.publication_status|tone }}">{{ project.get_publication_status_display }}</span></p>
+      {% if editor_problems %}
+      <p class="d-help pe-side-miss-title">Problems ({{ editor_problems|length }}):</p>
+      <ul class="pe-side-miss">
+        {% for item in editor_problems|slice:":6" %}
+        <li>
+          <a href="{% url 'crm:project_edit' project.slug %}?section={{ item.section }}">{{ item.section_label }}{% if item.field_label %} · {{ item.field_label }}{% endif %}</a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% elif missing_sections %}
+      <p class="d-help pe-side-miss-title">Before publishing:</p>
+      <ul class="pe-side-miss">
+        {% for row in missing_sections %}
+        <li><a href="{% url 'crm:project_edit' project.slug %}?section={{ row.key }}">{{ row.label }}</a></li>
+        {% endfor %}
+      </ul>
+      {% elif blockers and project.publication_status != "published" %}
+      <p class="d-help">Still needed: {{ blockers|join:", " }}.</p>
+      {% else %}
+      <p class="d-help">Required sections ready.</p>
+      {% endif %}
+      <a class="btn btn-sm btn-gold" href="{% url 'crm:project_edit' project.slug %}?section=publish">{% icon "check" 14 %} Go to Publish</a>
+      {% if preview_url or public_url %}
+      <a class="btn btn-sm btn-ghost" href="{% if public_url %}{{ public_url }}{% else %}{{ preview_url }}{% endif %}" target="_blank" rel="noopener">{% icon "eye" 14 %} {% if public_url %}Live page{% else %}Preview{% endif %}</a>
+      {% endif %}
+    </section>
+    {% if recent_leads is not None %}
+    <section class="d-card pe-card">
+      <header class="pe-card__head"><h2 class="d-card__title">Enquiries</h2></header>
+      {% if lead_total %}<p class="d-help">{{ lead_total }} lead{{ lead_total|pluralize }}</p>
+      <a class="pe-link" href="{{ leads_url }}">View leads {% icon "arrow-right" 14 %}</a>
+      {% else %}<p class="d-help">No enquiries yet.</p>{% endif %}
+    </section>
+    {% endif %}
+    {% else %}
+    <section class="d-card pe-card">
+      <header class="pe-card__head"><h2 class="d-card__title">How to fill this in</h2></header>
+      <ol class="pe-howto">
+        <li>Save <strong>Details</strong></li>
+        <li>Fill <strong>Overview / Gallery</strong> from the tabs</li>
+        <li>Other sections are optional</li>
+        <li>Go live from <strong>Publish</strong></li>
+      </ol>
+    </section>
+    {% endif %}
+  </aside>
+</div>
+
+{% if not is_new %}
+<dialog class="pe-dialog" id="fp-dialog" aria-labelledby="fp-title"{% if open_floor_dialog %} data-open{% endif %}>
+  <form method="post" action="{% url 'crm:floorplan_add' project.pk %}" enctype="multipart/form-data" novalidate data-media-form>
+    {% csrf_token %}
+    <header><h2 id="fp-title">Add Floor Plan</h2><button type="button" class="pe-iconbtn pe-iconbtn--plain" data-dialog-close aria-label="Close">{% icon "x" 18 %}</button></header>
+    {% if floor_form.non_field_errors %}<div class="d-form-errors">{% for e in floor_form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+    <div class="pe-fields">
+      {% include "crm/partials/field.html" with field=floor_form.configuration %}
+      {% include "crm/partials/field.html" with field=floor_form.title %}
+      {% include "crm/partials/field.html" with field=floor_form.super_area_sqft %}
+      {% include "crm/partials/field.html" with field=floor_form.carpet_area_sqft %}
+      {% include "crm/partials/field.html" with field=floor_form.price %}
+    </div>
+    <div class="pe-fp-image">
+      {% include "crm/partials/field.html" with field=floor_form.image %}
+      <p class="d-help">JPG, PNG or WebP up to 5 MB. Image optional. Configuration required — fill it before Add Floor Plan so the photo is not lost.</p>
+    </div>
+    <footer><button type="button" class="btn btn-ghost" data-dialog-close>Cancel</button><button type="submit" class="btn btn-gold">{% icon "plus" 16 %} Add Floor Plan</button></footer>
+  </form>
+</dialog>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'crm/js/formset.js' %}?v=20261208a" defer></script>
+<script src="{% static 'crm/js/property_editor.js' %}?v=20261210a" defer></script>
+{% endblock %}

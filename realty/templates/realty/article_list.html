@@ -1,0 +1,42 @@
+{% extends "realty/base.html" %}
+
+{% block title %}Insights, Guides & Stories | HouseThat Realtors{% endblock %}
+{% block meta_description %}Market insights, sector guides and web stories published by HouseThat Realtors.{% endblock %}
+
+{% block content %}
+<section class="inner-hero">
+  <div class="container">
+    <div class="eyebrow light">Know before you move</div>
+    <h1>Insights <em>and Stories</em></h1>
+    <p>Only articles marked published in Admin are listed here.</p>
+  </div>
+</section>
+<main class="section container">
+  <div class="chip-row">
+    <a class="chip {% if not active_category %}is-on{% endif %}" href="{% url 'insights' %}">All</a>
+    {% for value, label in categories %}
+      <a class="chip {% if active_category == value %}is-on{% endif %}" href="{% url 'insights' %}?category={{ value|urlencode }}">{{ label }}</a>
+    {% endfor %}
+  </div>
+  <div class="cards four">
+    {% for article in articles %}
+      <article class="article-card">
+        <a href="{{ article.get_absolute_url }}">
+          {% if article.image %}
+            <img src="{{ article.image.url }}" alt="{{ article.title }}" loading="lazy">
+          {% else %}
+            <div class="article-fallback">HouseThat Insights</div>
+          {% endif %}
+        </a>
+        <div>
+          <small>{{ article.category }}</small>
+          <h3><a href="{{ article.get_absolute_url }}">{{ article.title }}</a></h3>
+          <p>{{ article.excerpt }}</p>
+        </div>
+      </article>
+    {% empty %}
+      <div class="empty-state">No published insights in this category yet.</div>
+    {% endfor %}
+  </div>
+</main>
+{% endblock %}

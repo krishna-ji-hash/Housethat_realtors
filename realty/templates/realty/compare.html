@@ -1,0 +1,401 @@
+{% extends "realty/base.html" %}
+{% load static realty_tags %}
+
+{% block title %}Compare Properties | {{ site_settings.company_name|default:"HouseThat Realtors" }}{% endblock %}
+{% block meta_description %}Compare up to four published properties side by side — price, configuration, amenities and location.{% endblock %}
+{% block canonical %}{{ canonical_url }}{% endblock %}
+{% block og_title %}Compare Properties{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'realty/css/listing.css' %}?v=20261021e">
+  <link rel="stylesheet" href="{% static 'realty/css/compare.css' %}?v=20261211r">
+  {% if places %}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  {% endif %}
+  {{ plans|json_script:"cmp-plans-data" }}
+  {{ places|json_script:"cmp-map-data" }}
+{% endblock %}
+
+{% block extra_js %}
+  {% if places %}<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>{% endif %}
+  <script src="{% static 'realty/js/compare.js' %}?v=20261211r" defer></script>
+{% endblock %}
+{% block footer %}{% include "realty/partials/site_footer.html" %}{% endblock %}
+
+{% block content %}
+<article class="cmp">
+  <section class="cmp-hero" aria-labelledby="cmp-title">
+    <img class="cmp-hero__bg" src="{% if site_sections.compare_hero.image %}{{ site_sections.compare_hero.image.url }}{% else %}{% static 'realty/img/listing-hero.webp' %}{% endif %}" alt="" width="1600" height="900">
+    <div class="cmp-hero__shade" aria-hidden="true"></div>
+    <div class="cmp-wrap cmp-hero__grid">
+      <div>
+        <nav class="cmp-crumbs" aria-label="Breadcrumb">
+          <a href="{% url 'home' %}">Home</a>
+          <span aria-hidden="true">›</span>
+          <a href="{% url 'home' %}#tools">Tools</a>
+          <span aria-hidden="true">›</span>
+          <span aria-current="page">Compare Properties</span>
+        </nav>
+        <h1 id="cmp-title">{{ site_sections.compare_hero.title|default:"Compare Properties" }}</h1>
+        <p class="cmp-hero__lead">{{ site_sections.compare_hero.body|default:"Make a confident decision. Compare price, configuration, amenities, location and more side by side." }}</p>
+      </div>
+      <ul class="cmp-points">
+        {% with points=site_sections.compare_points.body|default:"Compare|Key Features\nEvaluate|Value\nExplore|Connectivity\nChoose|What Fits You"|pipe_pairs %}
+          {% for left, right in points %}
+            <li>{% if forloop.counter == 1 %}{% include "realty/partials/cmp_icon.html" with name="scale" %}{% elif forloop.counter == 2 %}{% include "realty/partials/cmp_icon.html" with name="coin" %}{% elif forloop.counter == 3 %}{% include "realty/partials/cmp_icon.html" with name="route" %}{% else %}{% include "realty/partials/cmp_icon.html" with name="star" %}{% endif %}<span>{{ left }}{% if right %}<br>{{ right }}{% endif %}</span></li>
+          {% endfor %}
+        {% endwith %}
+      </ul>
+    </div>
+  </section>
+
+  <div class="cmp-wrap">
+    <form class="cmp-picker" method="get" action="{% url 'compare' %}" data-search-url="{{ search_url }}" data-max="{{ compare_limit }}" data-count="{{ selected_count }}">
+      <div class="cmp-picker__intro">
+        <h2>{{ site_sections.compare_picker.title|default:"Add Properties to Compare" }}</h2>
+        {% if site_sections.compare_picker.body %}
+          <p>{{ site_sections.compare_picker.body }}</p>
+        {% else %}
+          <p>Search and add up to {{ compare_limit }} properties.</p>
+        {% endif %}
+      </div>
+      <div class="cmp-picker__search">
+        <label class="sr-only" for="cmp-q">Search by project, location, RERA or sector</label>
+        {% include "realty/partials/cmp_icon.html" with name="search" %}
+        <input id="cmp-q" type="search" role="combobox" aria-expanded="false" aria-controls="cmp-suggest" aria-autocomplete="list" placeholder="Search by project name, location, RERA or sector..." autocomplete="off">
+        <ul id="cmp-suggest" class="cmp-suggest" role="listbox" hidden></ul>
+      </div>
+      <input type="hidden" name="p" value="{{ selected_param }}">
+      <input type="hidden" name="add" id="cmp-add" value="">
+      <div class="cmp-picker__actions">
+        <button class="lp-btn lp-btn--gold" type="submit">{% include "realty/partials/cmp_icon.html" with name="plus" %} Add to Compare</button>
+        <div class="cmp-picker__meta">
+          <p>{% include "realty/partials/cmp_icon.html" with name="building" %} <strong>{{ selected_count }} / {{ compare_limit }}</strong> Selected</p>
+          <a href="{% url 'compare' %}?p=">{% include "realty/partials/cmp_icon.html" with name="trash" %} Clear All</a>
+        </div>
+      </div>
+    </form>
+
+    {% if columns %}
+    <div class="cmp-board">
+      <nav class="cmp-nav" aria-label="Comparison sections">
+        <a class="is-current" href="#cmp-overview">{% include "realty/partials/cmp_icon.html" with name="building" %} Overview</a>
+        <a href="#cmp-price">{% include "realty/partials/cmp_icon.html" with name="card" %} Price &amp; Payment</a>
+        <a href="#cmp-configuration">{% include "realty/partials/cmp_icon.html" with name="grid" %} Configuration</a>
+        <a href="#cmp-details">{% include "realty/partials/cmp_icon.html" with name="doc" %} Project Details</a>
+        <a href="#cmp-area">{% include "realty/partials/cmp_icon.html" with name="area" %} Area &amp; Layout</a>
+        <a href="#cmp-amenities">{% include "realty/partials/cmp_icon.html" with name="star" %} Amenities</a>
+        <a href="#cmp-connectivity">{% include "realty/partials/cmp_icon.html" with name="pin" %} Location &amp; Connectivity</a>
+        <a href="#cmp-nearby">{% include "realty/partials/cmp_icon.html" with name="layers" %} Nearby Infrastructure</a>
+        <a href="#cmp-developer">{% include "realty/partials/cmp_icon.html" with name="shield" %} RERA</a>
+        <a href="#cmp-highlights">{% include "realty/partials/cmp_icon.html" with name="plan" %} Highlights</a>
+      </nav>
+    <div class="cmp-scroll" tabindex="0">
+      <table class="cmp-table">
+        <caption class="sr-only">Side-by-side comparison of {{ selected_count }} properties</caption>
+        <thead class="sr-only">
+          <tr>
+            {% for col in columns %}<th scope="col">{{ col.name }}</th>{% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          <tr id="cmp-overview">
+            {% for col in columns %}
+            <td class="cmp-card">
+              <div class="cmp-card__media">
+                {% if col.static_image %}
+                  <img src="{% static col.static_image %}" alt="" width="480" height="260" loading="lazy" decoding="async">
+                {% elif col.image %}
+                  <img src="{{ col.image|webp:640 }}" alt="" width="480" height="260" loading="lazy" decoding="async">
+                {% else %}
+                  <span class="cmp-card__empty">Photo not available</span>
+                {% endif %}
+                {% if col.badge %}<span class="cmp-badge cmp-badge--{{ col.tone }}">{{ col.badge }}</span>{% endif %}
+                <a class="cmp-remove" href="{{ col.remove_url }}" aria-label="Remove {{ col.name }}">{% include "realty/partials/cmp_icon.html" with name="close" %}</a>
+              </div>
+              <div class="cmp-card__row">
+                <div>
+                  <h3>{{ col.name }}</h3>
+                  <p>{% include "realty/partials/cmp_icon.html" with name="pin" %} {{ col.place }}</p>
+                  <p class="cmp-rera">{% include "realty/partials/cmp_icon.html" with name="shield" %} {% if col.rera %}RERA {{ col.rera }}{% else %}RERA not available{% endif %}</p>
+                  <a class="cmp-view" href="{{ col.url }}">View Project {% include "realty/partials/cmp_icon.html" with name="arrow" %}</a>
+                </div>
+                {% if col.pk %}
+                <form method="post" action="{% url 'toggle_favorite' col.pk %}" class="js-ajax-toggle" data-kind="favorite">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                  <button type="submit" class="cmp-heart{% if col.pk in favorite_ids %} is-on{% endif %}" aria-label="Save {{ col.name }} to wishlist" aria-pressed="{% if col.pk in favorite_ids %}true{% else %}false{% endif %}">{% include "realty/partials/cmp_icon.html" with name="heart" %}</button>
+                </form>
+                {% else %}
+                <span class="cmp-heart" aria-hidden="true">{% include "realty/partials/cmp_icon.html" with name="heart" %}</span>
+                {% endif %}
+              </div>
+            </td>
+            {% endfor %}
+          </tr>
+
+          <tr id="cmp-price">
+            {% for col in columns %}
+            <td class="cmp-price">{% if col.price %}{{ col.price }}<sup>*</sup> <small>onwards</small>{% else %}Not available{% endif %}</td>
+            {% endfor %}
+          </tr>
+          <tr>
+            {% for col in columns %}
+            <td class="cmp-rate">
+              {% if col.rate %}{{ col.rate }}{% else %}Not available{% endif %}
+              {% if not design_mode %}
+              <span class="cmp-meta">Payment plan <strong>{{ col.payment|default:"Not available" }}</strong></span>
+              <span class="cmp-meta">Booking amount <strong>{{ col.booking|default:"Not available" }}</strong></span>
+              <span class="cmp-meta">Maintenance <strong>{{ col.maintenance|default:"Not available" }}</strong></span>
+              {% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+
+          <tr id="cmp-configuration">
+            {% for col in columns %}
+            <td>
+              {% if col.bhk %}{{ col.bhk }}{% else %}Not available{% endif %}
+              {% if not design_mode %}
+              <span class="cmp-meta">Type <strong>{{ col.property_type|default:"Not available" }}</strong></span>
+              <span class="cmp-meta">Floors <strong>{{ col.floor|default:"Not available" }}</strong></span>
+              <span class="cmp-meta">Facing <strong>{{ col.facing|default:"Not available" }}</strong></span>
+              {% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+
+          <tr id="cmp-area">
+            {% for col in columns %}<td>{% if col.super %}{{ col.super }}{% else %}Not available{% endif %}</td>{% endfor %}
+          </tr>
+          <tr>
+            {% for col in columns %}<td>{% if col.carpet %}{{ col.carpet }}{% else %}Not available{% endif %}</td>{% endfor %}
+          </tr>
+
+          <tr id="cmp-developer">
+            {% for col in columns %}<td>{% if col.rera %}{{ col.rera }}{% else %}Not available{% endif %}</td>{% endfor %}
+          </tr>
+
+          <tr id="cmp-details">
+            {% for col in columns %}<td>{% if col.status %}{{ col.status }}{% else %}Not available{% endif %}</td>{% endfor %}
+          </tr>
+          <tr>
+            {% for col in columns %}<td>{% if col.possession %}{{ col.possession }}{% else %}Not available{% endif %}</td>{% endfor %}
+          </tr>
+          <tr>
+            {% for col in columns %}
+            <td>
+              {% if not design_mode %}
+              <span class="cmp-meta">Land area <strong>{{ col.land|default:"Not available" }}</strong></span>
+              <span class="cmp-meta">Towers <strong>{{ col.towers|default:"Not available" }}</strong></span>
+              <span class="cmp-meta">Total units <strong>{{ col.units|default:"Not available" }}</strong></span>
+              {% else %}
+              {% if col.rera %}{{ col.rera }}{% else %}Not available{% endif %}
+              {% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+
+          <tr id="cmp-highlights">
+            {% for col in columns %}
+            <td>
+              <div class="cmp-plan">
+                <span class="cmp-plan__thumb" aria-hidden="true">
+                  <svg viewBox="0 0 64 48"><rect x="4" y="4" width="56" height="40" rx="3"/><path d="M4 28h24v16M28 16h16v12M44 16h16M16 4v12M16 16h12"/></svg>
+                </span>
+                <button type="button" class="cmp-view" data-plans="{{ col.slug }}" data-name="{{ col.name }}">View Floor Plans {% include "realty/partials/cmp_icon.html" with name="arrow" %}</button>
+              </div>
+            </td>
+            {% endfor %}
+          </tr>
+
+          <tr id="cmp-amenities">
+            {% for col in columns %}
+            <td>
+              {% if col.amenities %}
+              <ul class="cmp-icons">
+                {% for item in col.amenities %}
+                <li>{% include "realty/partials/cmp_icon.html" with name=item.kind %}<span>{{ item.label }}</span></li>
+                {% endfor %}
+                {% if col.more %}
+                <li>
+                  <details class="cmp-more">
+                    <summary><b>+{{ col.more|length }}</b><span>More</span></summary>
+                    <ul>
+                      {% for item in col.more %}<li>{{ item.label }}</li>{% endfor %}
+                    </ul>
+                  </details>
+                </li>
+                {% endif %}
+              </ul>
+              {% else %}Not available{% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+
+          <tr id="cmp-connectivity">
+            {% for col in columns %}
+            <td>
+              {% if col.links %}
+              <ul class="cmp-icons">
+                {% for item in col.links %}
+                <li>{% include "realty/partials/cmp_icon.html" with name=item.kind %}<span>{{ item.label }}{% if item.note %}<small>{{ item.note }}</small>{% endif %}</span></li>
+                {% endfor %}
+              </ul>
+              {% else %}Not available{% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+
+          {% if not design_mode %}
+          <tr id="cmp-nearby">
+            {% for col in columns %}
+            <td>
+              {% if col.nearby %}
+              <ul class="cmp-icons">
+                {% for item in col.nearby %}
+                <li>{% include "realty/partials/cmp_icon.html" with name=item.kind %}<span>{{ item.label }}{% if item.note %}<small>{{ item.note }}</small>{% endif %}</span></li>
+                {% endfor %}
+              </ul>
+              {% else %}Not available{% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+    </div>
+    <p class="cmp-note">Prices marked * are starting figures recorded for that project and can change. <a href="{% url 'disclaimer' %}">Read the disclaimer</a>.</p>
+    {% else %}
+    <div class="cmp-empty">
+      <h2>No properties selected</h2>
+      <p>Search by project name, sector, city or RERA and add up to {{ compare_limit }} published properties.</p>
+    </div>
+    {% endif %}
+
+    <section class="cmp-lower" aria-label="Location and advice">
+      <div class="cmp-map" id="cmp-map">
+        <div class="cmp-map__head">
+          <h2>Location Comparison</h2>
+          <div class="cmp-tabs" role="tablist" aria-label="Map properties">
+            <button type="button" role="tab" aria-selected="true" data-map-tab="">All Properties</button>
+            {% for col in columns %}
+            <button type="button" role="tab" aria-selected="false" data-map-tab="{{ col.slug }}">{{ col.name }}</button>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="cmp-map__stage">
+          {% if places %}
+          <div class="cmp-map__canvas" data-compare-map></div>
+          {% else %}
+          <div class="cmp-map__fallback">
+            {% if columns %}
+            <p>Saved map coordinates are not available for the selected properties.</p>
+            <ul>
+              {% for col in columns %}
+              <li><a href="https://www.google.com/maps/search/?api=1&amp;query={{ col.name|urlencode }}%20{{ col.place|urlencode }}" target="_blank" rel="noopener noreferrer">{{ col.name }} — {{ col.place }}</a></li>
+              {% endfor %}
+            </ul>
+            {% else %}
+            <p>Add properties to compare their locations.</p>
+            {% endif %}
+          </div>
+          {% endif %}
+          <a class="cmp-gmaps" href="{{ maps_url }}" target="_blank" rel="noopener noreferrer">View on Google Maps {% include "realty/partials/cmp_icon.html" with name="arrow" %}</a>
+        </div>
+        <ul class="cmp-legend">
+          <li><i class="is-project"></i> Project Location</li>
+          <li><i class="is-metro"></i> Metro Station</li>
+          <li><i class="is-road"></i> Expressway</li>
+          <li><i class="is-school"></i> School</li>
+          <li><i class="is-hospital"></i> Hospital</li>
+          <li><i class="is-mall"></i> Mall</li>
+        </ul>
+      </div>
+
+      <div class="cmp-highlights">
+        <h2>{{ site_sections.compare_highlights.title|default:"Key Highlights" }}</h2>
+        <ul>
+          {% with highlights=site_sections.compare_highlights.body|default:"Price Comparison|Compare starting prices and price per sq.ft.\nConfiguration|Find the right size and layout for your needs.\nAmenities|Compare lifestyle and recreational facilities.\nLocation|See connectivity and nearby infrastructure."|pipe_pairs %}
+            {% for title, text in highlights %}
+              <li>{% if forloop.counter == 1 %}{% include "realty/partials/cmp_icon.html" with name="card" %}{% elif forloop.counter == 2 %}{% include "realty/partials/cmp_icon.html" with name="grid" %}{% elif forloop.counter == 3 %}{% include "realty/partials/cmp_icon.html" with name="star" %}{% else %}{% include "realty/partials/cmp_icon.html" with name="pin" %}{% endif %}<div><strong>{{ title }}</strong>{% if text %}<span>{{ text }}</span>{% endif %}</div></li>
+            {% endfor %}
+          {% endwith %}
+        </ul>
+      </div>
+
+      <aside class="cmp-advice" id="cmp-advice">
+        <span class="cmp-advice__mark" aria-hidden="true">{% include "realty/partials/cmp_icon.html" with name="building" %}</span>
+        <h2>{{ site_sections.compare_advice.title|default:"Still deciding?" }}</h2>
+        <p>{{ site_sections.compare_advice.body|default:"Our experts can help you compare these properties and suggest the best option based on your needs and budget." }}</p>
+        <button type="button" class="lp-btn lp-btn--gold" data-open-advice data-intent="callback">{{ site_sections.compare_advice.link_label|default:"Get Expert Advice" }} {% include "realty/partials/cmp_icon.html" with name="arrow" %}</button>
+        <ul>
+          <li>{% include "realty/partials/cmp_icon.html" with name="scale" %}<span>Personalized<br>Comparison</span></li>
+          <li>{% include "realty/partials/cmp_icon.html" with name="coin" %}<span>Best Units<br>&amp; Pricing</span></li>
+          <li><button type="button" data-open-advice data-intent="site_visit">{% include "realty/partials/cmp_icon.html" with name="pin" %}<span>Site Visit<br>Assistance</span></button></li>
+        </ul>
+      </aside>
+    </section>
+
+    <section class="lp-cta cmp-cta" aria-labelledby="cmp-cta-title">
+      <img class="lp-cta__bg" src="{% if site_sections.compare_cta.image %}{{ site_sections.compare_cta.image.url }}{% else %}{% static 'realty/img/cta-architecture.webp' %}{% endif %}" alt="" width="1600" height="640" loading="lazy" decoding="async">
+      <div class="cmp-cta__copy">
+        <h2 id="cmp-cta-title">{{ site_sections.compare_cta.title|default:"Need Help Choosing the Right Property?" }}</h2>
+        <p>{{ site_sections.compare_cta.body|default:"Our experts will help you compare properties, understand pricing and schedule site visits." }}</p>
+      </div>
+      <button type="button" class="lp-btn lp-btn--gold" data-open-advice data-intent="callback">{{ site_sections.compare_cta.link_label|default:"Talk to a HouseThat Expert" }} {% include "realty/partials/cmp_icon.html" with name="arrow" %}</button>
+    </section>
+  </div>
+
+  <dialog class="lp-dialog" id="cmp-advice-dialog" aria-labelledby="cmp-advice-title">
+    <form method="post" action="{% url 'inquiry' %}" class="lp-dialog__form">
+      {% csrf_token %}
+      <div class="lp-dialog__head">
+        <div>
+          <p class="lp-dialog__eyebrow">HouseThat</p>
+          <h2 id="cmp-advice-title">Get Expert Advice</h2>
+        </div>
+        <button class="lp-dialog__x" type="button" data-close aria-label="Close">{% include "realty/partials/cmp_icon.html" with name="close" %}</button>
+      </div>
+      <div class="lp-dialog__body">
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <input type="hidden" name="source" value="Property comparison">
+        <input type="hidden" name="intent" value="callback" data-intent-field>
+        <input type="hidden" name="interest" value="{{ compare_interest }}">
+        <input type="hidden" name="message" value="{% if compare_names %}Comparing: {{ compare_names }}{% endif %}">
+        {% if lead_project_id %}<input type="hidden" name="project" value="{{ lead_project_id }}">{% endif %}
+        <p class="cmp-hp" aria-hidden="true"><label>Website <input type="text" name="company_website" tabindex="-1" autocomplete="off"></label></p>
+        <div class="lp-dialog__row">
+          <label for="cmp-name">Full name <span>*</span></label>
+          <input id="cmp-name" name="name" required autocomplete="name" placeholder="Your name">
+        </div>
+        <div class="lp-dialog__row">
+          <label for="cmp-phone">Mobile number <span>*</span></label>
+          <input id="cmp-phone" name="phone" required inputmode="numeric" autocomplete="tel" placeholder="10-digit mobile number">
+        </div>
+        <div class="lp-dialog__row">
+          <label for="cmp-email">Email</label>
+          <input id="cmp-email" name="email" type="email" autocomplete="email" placeholder="Email (optional)">
+        </div>
+        <label class="lp-dialog__consent">
+          <input type="checkbox" name="consent" required>
+          <span>I agree to be contacted by HouseThat about this comparison.</span>
+        </label>
+        <button class="lp-btn lp-btn--gold lp-btn--block" type="submit">Request a Call Back</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="lp-dialog" id="cmp-plans" aria-labelledby="cmp-plans-title">
+    <div class="lp-dialog__head">
+      <div>
+        <p class="lp-dialog__eyebrow">Floor plans</p>
+        <h2 id="cmp-plans-title">Floor plans</h2>
+      </div>
+      <button class="lp-dialog__x" type="button" data-close aria-label="Close">{% include "realty/partials/cmp_icon.html" with name="close" %}</button>
+    </div>
+    <div class="lp-dialog__body" id="cmp-plans-body"></div>
+  </dialog>
+</article>
+{% endblock %}

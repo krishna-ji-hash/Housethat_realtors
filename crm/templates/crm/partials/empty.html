@@ -1,0 +1,7 @@
+{% load crm_tags %}
+<div class="d-empty{% if small %} d-empty--sm{% endif %}">
+  <span class="d-empty__icon">{% icon icon_name|default:"inbox" 22 %}</span>
+  <p class="d-empty__title">{{ title }}</p>
+  {% if text %}<p class="d-empty__text">{{ text }}</p>{% endif %}
+  {% if action_url %}<a class="btn btn-sm btn-primary" href="{{ action_url }}">{% icon "plus" 16 %} {{ action_label }}</a>{% endif %}
+</div>

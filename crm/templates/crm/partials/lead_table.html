@@ -1,0 +1,48 @@
+{% load crm_tags %}
+{% if page.object_list %}
+<div class="d-card__table">
+  <div class="d-table-wrap">
+    <table class="d-table d-table--stack">
+      <thead><tr>
+        <th scope="col">Name</th>
+        <th scope="col">Phone</th>
+        <th scope="col">Email</th>
+        <th scope="col">Source</th>
+        <th scope="col">Interest</th>
+        <th scope="col">Assigned To</th>
+        <th scope="col">Status</th>
+        <th scope="col">Created On</th>
+        <th scope="col">Actions</th>
+      </tr></thead>
+      <tbody>
+      {% for lead in page.object_list %}
+        <tr>
+          <td data-label="Name"><a class="cell-person" href="{% url 'crm:lead_detail' lead.pk %}"><span class="avatar avatar--sm" aria-hidden="true">{{ lead.name|initials }}</span><span class="cell-main">{{ lead.name }}</span></a></td>
+          <td data-label="Phone">{{ lead.phone|default:"—" }}</td>
+          <td data-label="Email">{{ lead.email|default:"—" }}</td>
+          <td data-label="Source">{{ lead.source }}</td>
+          <td data-label="Interest">{{ lead.project.name|default:"—" }}{% if lead.interested_configuration %}<span class="cell-sub">{{ lead.interested_configuration }}</span>{% endif %}</td>
+          <td data-label="Assigned To">{% if lead.assigned_to %}{{ lead.assigned_to|display_name }}{% else %}<span class="badge tone-amber">Unassigned</span>{% endif %}</td>
+          <td data-label="Status"><span class="badge tone-{{ lead.stage|tone }}">{{ lead.get_stage_display }}</span></td>
+          <td data-label="Created On"><time datetime="{{ lead.created_at|date:'c' }}">{{ lead.created_at|date:"d M Y" }}</time></td>
+          <td data-label="Actions" class="actions">
+            {% if lead.phone %}<a class="d-iconbtn d-iconbtn--sm" href="tel:{{ lead.phone }}" aria-label="Call {{ lead.name }}">{% icon "phone" 14 %}</a>
+            <a class="d-iconbtn d-iconbtn--sm" href="https://wa.me/{{ lead.phone|cut:' '|cut:'+'|cut:'-' }}" target="_blank" rel="noopener" aria-label="WhatsApp {{ lead.name }}">{% icon "whatsapp" 14 %}</a>{% endif %}
+            {% if lead.email %}<a class="d-iconbtn d-iconbtn--sm" href="mailto:{{ lead.email }}" aria-label="Email {{ lead.name }}">{% icon "mail" 14 %}</a>{% endif %}
+            <a class="btn btn-sm btn-ghost" href="{% url 'crm:lead_detail' lead.pk %}">Open</a>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "crm/partials/pagination.html" %}
+{% else %}
+  {% if filters %}
+    {% include "crm/partials/empty.html" with icon_name="search" title="No leads match these filters" text="Try clearing a filter or searching by phone number." %}
+  {% else %}
+    {% if perms.realty.add_lead %}{% url 'crm:lead_create' as add_lead_url %}{% endif %}
+    {% include "crm/partials/empty.html" with icon_name="users" title="No leads yet" text="Website inquiries and callback requests are added here automatically." action_url=add_lead_url action_label="Add lead" %}
+  {% endif %}
+{% endif %}

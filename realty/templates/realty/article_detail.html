@@ -1,0 +1,222 @@
+{% extends "realty/base.html" %}
+{% load static realty_tags %}
+
+{% block title %}{{ card.seo_title|default:card.title }} | {{ site_settings.company_name|default:"HouseThat Realtors" }}{% endblock %}
+{% block meta_description %}{{ card.seo_description|default:card.excerpt }}{% endblock %}
+{% block canonical %}{{ canonical_url }}{% endblock %}
+{% block og_type %}article{% endblock %}
+{% block og_title %}{{ card.og_title|default:card.seo_title|default:card.title }}{% endblock %}
+{% block og_description %}{{ card.og_description|default:card.seo_description|default:card.excerpt }}{% endblock %}
+{% block og_url %}{{ canonical_url }}{% endblock %}
+{% block twitter_title %}{{ card.og_title|default:card.seo_title|default:card.title }}{% endblock %}
+{% block twitter_description %}{{ card.og_description|default:card.seo_description|default:card.excerpt }}{% endblock %}
+{% block og_image_meta %}
+  {% if card.og_image %}
+  <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ card.og_image.url }}">
+  <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{{ card.og_image.url }}">
+  {% elif card.image %}
+  <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ card.image.url }}">
+  <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{{ card.image.url }}">
+  {% elif default_og_image_url %}
+  <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ default_og_image_url }}">
+  <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{{ default_og_image_url }}">
+  {% endif %}
+{% endblock %}
+
+{% block robots_meta %}{% if noindex or preview %}<meta name="robots" content="noindex, nofollow">{% endif %}{% endblock %}
+{% block preload_assets %}
+  {% if card.banner_image %}
+  <link rel="preload" as="image" href="{{ card.banner_image.url }}" fetchpriority="high">
+  {% elif card.image %}
+  <link rel="preload" as="image" href="{{ card.image|webp:480 }}" imagesrcset="{{ card.image|webp_srcset:'480,640,960,1280' }}" imagesizes="100vw" fetchpriority="high">
+  {% elif site_sections.insights_hero.image %}
+  <link rel="preload" as="image" href="{{ site_sections.insights_hero.image|webp:480 }}" imagesrcset="{{ site_sections.insights_hero.image|webp_srcset:'480,640,960,1280' }}" imagesizes="100vw" fetchpriority="high">
+  {% else %}
+  <link rel="preload" as="image" href="{% static 'realty/img/listing-hero-sm.webp' %}" fetchpriority="high">
+  {% endif %}
+{% endblock %}
+{% block head_css %}
+  {% include "realty/partials/critical_insights_css.html" %}
+  {# mobile.css is tiny and locks LCP geometry — keep blocking to avoid CLS flicker #}
+  <link rel="stylesheet" href="{% static 'realty/css/mobile.css' %}?v=20261210e">
+  <link rel="preload" as="style" href="{% static 'realty/css/site.css' %}?v=20261210i" onload="this.onload=null;this.rel='stylesheet'">
+  <link rel="preload" as="style" href="{% static 'realty/css/insights.css' %}?v=20261210d" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript>
+    <link rel="stylesheet" href="{% static 'realty/css/site.css' %}?v=20261210i">
+    <link rel="stylesheet" href="{% static 'realty/css/insights.css' %}?v=20261210d">
+  </noscript>
+  {% if json_ld %}<script type="application/ld+json">{{ json_ld|safe }}</script>{% endif %}
+{% endblock %}
+{% block extra_js %}
+  <script src="{% static 'realty/js/insights.js' %}?v=20261210i" defer></script>
+{% endblock %}
+{% block footer %}{% include "realty/partials/site_footer.html" %}{% endblock %}
+
+{% block content %}
+<article class="ins ins-detail">
+  <section class="ins-hero ins-hero--article">
+    {% if card.banner_image %}
+    <img class="ins-hero__bg" src="{{ card.banner_image.url }}" alt="{{ card.image_alt|default:card.title }}" width="1600" height="900" fetchpriority="high" decoding="async">
+    {% elif card.image %}
+    <img class="ins-hero__bg" src="{{ card.image|webp:480 }}" srcset="{{ card.image|webp_srcset:'480,640,960,1280' }}" sizes="100vw" alt="{{ card.image_alt|default:card.title }}" width="480" height="270" fetchpriority="high" decoding="async">
+    {% elif site_sections.insights_hero.image %}
+    <img class="ins-hero__bg" src="{{ site_sections.insights_hero.image|webp:480 }}" srcset="{{ site_sections.insights_hero.image|webp_srcset:'480,640,960,1280' }}" sizes="100vw" alt="{{ card.image_alt|default:card.title }}" width="480" height="270" fetchpriority="high" decoding="async">
+    {% else %}
+    <img class="ins-hero__bg" src="{% static 'realty/img/listing-hero-sm.webp' %}" alt="{{ card.image_alt|default:card.title }}" width="480" height="270" fetchpriority="high" decoding="async">
+    {% endif %}
+    <div class="ins-hero__shade" aria-hidden="true"></div>
+    <div class="ins-wrap ins-hero__copy">
+      <nav class="ins-crumbs" aria-label="Breadcrumb">
+        <a href="{% url 'home' %}">Home</a> <span>›</span>
+        <a href="{% url 'insights' %}">Insights</a> <span>›</span>
+        <span>{{ card.category }}</span> <span>›</span>
+        <span aria-current="page">{{ card.title|truncatechars:42 }}</span>
+      </nav>
+      <p class="ins-kicker">{{ card.category }}</p>
+      <h1>{{ card.seo_h1|default:card.title }}</h1>
+      <p>{{ card.excerpt|truncatewords:40 }}</p>
+      <div class="ins-byline">
+        <span class="ins-author">
+          <i aria-hidden="true">{{ card.author|make_list|first }}</i>
+          <span><b>{{ card.author }}</b><small>{{ card.author_role }}</small></span>
+        </span>
+        <span>{% if card.date_label %}{{ card.date_label }} · {% endif %}{{ card.minutes }} min read</span>
+        <span class="ins-share">Share:
+          <a href="https://www.facebook.com/sharer/sharer.php?u={{ canonical_url|urlencode }}" target="_blank" rel="noopener noreferrer" aria-label="Facebook">f</a>
+          <a href="https://twitter.com/intent/tweet?url={{ canonical_url|urlencode }}&amp;text={{ card.title|urlencode }}" target="_blank" rel="noopener noreferrer" aria-label="X">X</a>
+          <a href="https://www.linkedin.com/sharing/share-offsite/?url={{ canonical_url|urlencode }}" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">in</a>
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <div class="ins-wrap ins-split">
+    <div class="ins-prose">
+      {% if card.static_image %}<img class="ins-cover" src="{% static card.static_image %}" alt="{{ card.image_alt|default:card.title }}" loading="lazy" decoding="async" width="1200" height="675">{% elif card.image %}<img class="ins-cover" src="{{ card.image|webp:960 }}" srcset="{{ card.image|webp_srcset:'640,960,1200' }}" sizes="(max-width:800px) 100vw, 720px" alt="{{ card.image_alt|default:card.title }}" loading="lazy" decoding="async" width="960" height="540">{% endif %}
+      {% if ai_block %}
+      <section class="ins-ai" aria-label="Key answers">
+        {% if ai_block.short_answer %}<p class="ins-ai__short"><strong>Short answer:</strong> {{ ai_block.short_answer }}</p>{% endif %}
+        {% if ai_block.summary %}<p class="ins-ai__summary">{{ ai_block.summary }}</p>{% endif %}
+        {% if ai_block.takeaways %}
+        <h2>Key takeaways</h2>
+        <ul>{% for item in ai_block.takeaways %}<li>{{ item }}</li>{% endfor %}</ul>
+        {% endif %}
+        {% if ai_block.questions %}
+        <h2>Important questions</h2>
+        <ul>{% for item in ai_block.questions %}<li>{{ item }}</li>{% endfor %}</ul>
+        {% endif %}
+        {% if ai_block.faqs %}
+        <h2>FAQs</h2>
+        <dl>{% for faq in ai_block.faqs %}<dt>{{ faq.question }}</dt><dd>{{ faq.answer }}</dd>{% endfor %}</dl>
+        {% endif %}
+      </section>
+      {% endif %}
+      <div class="prose" data-article-body>{{ card.body|safe }}</div>
+      {% if card.author_bio %}<p class="ins-author-bio">{{ card.author_bio }}</p>{% endif %}
+      {% if card.verified_at or article.last_reviewed_at %}<p class="ins-verified">
+        {% if card.verified_at %}Information last verified {{ card.verified_at|date:"d M Y" }}{% elif article.last_reviewed_at %}Last reviewed {{ article.last_reviewed_at|date:"d M Y" }}{% endif %}
+        {% if article.reviewer_name %} · Reviewed by {{ article.reviewer_name }}{% if article.reviewer_role %}, {{ article.reviewer_role }}{% endif %}{% endif %}.
+        <span>Updated {{ article.updated_at|date:"d M Y" }}</span>
+      </p>{% endif %}
+      {% if source_links %}
+      <section class="ins-sources">
+        <h2>Sources</h2>
+        <ul>{% for link in source_links %}<li>{% if link|slice:":4" == "http" %}<a href="{{ link }}" rel="noopener noreferrer">{{ link }}</a>{% else %}{{ link }}{% endif %}</li>{% endfor %}</ul>
+      </section>
+      {% endif %}
+      {% if related_projects or related_locations or related_builders %}
+      <section class="ins-related-entities">
+        {% if related_projects %}
+        <h2>Related projects</h2>
+        <ul>{% for project in related_projects %}<li><a href="{{ project.get_absolute_url }}">{{ project.name }}</a></li>{% endfor %}</ul>
+        {% endif %}
+        {% if related_locations %}
+        <h2>Related locations</h2>
+        <ul>{% for location in related_locations %}<li><a href="{{ location.get_absolute_url }}">{{ location.name }}</a></li>{% endfor %}</ul>
+        {% endif %}
+        {% if related_builders %}
+        <h2>Related builders</h2>
+        <ul>{% for builder in related_builders %}<li><a href="{{ builder.get_absolute_url }}">{{ builder.name }}</a></li>{% endfor %}</ul>
+        {% endif %}
+      </section>
+      {% endif %}
+      {% if article.cta_kind %}
+      <div class="ins-cta-mod">
+        {% if article.cta_kind == "projects" %}
+          <a class="lp-btn lp-btn--gold" href="{% if related_projects %}{{ related_projects.0.get_absolute_url }}{% else %}{% url 'listing' %}{% endif %}">Explore Related Projects</a>
+        {% elif article.cta_kind == "visit" %}
+          <a class="lp-btn lp-btn--gold" href="{% url 'contact_us' %}">Book a Site Visit</a>
+        {% elif article.cta_kind == "expert" %}
+          <button type="button" class="lp-btn lp-btn--gold" data-open-advice>Talk to a Property Expert</button>
+        {% elif article.cta_kind == "location" %}
+          <a class="lp-btn lp-btn--gold" href="{% if related_locations %}{{ related_locations.0.get_absolute_url }}{% else %}{% url 'listing' %}{% endif %}">View Location Guide</a>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+    <aside class="ins-aside">
+      {% if card.toc %}
+      <nav class="ins-toc" aria-label="Table of Contents">
+        <h2>Table of Contents</h2>
+        <ol>
+          {% for item in card.toc %}
+          <li><a href="#{{ item.id }}"{% if forloop.first %} class="is-on"{% endif %}>{{ forloop.counter }}. {{ item.label }}</a></li>
+          {% endfor %}
+        </ol>
+      </nav>
+      {% endif %}
+      <div class="ins-expert">
+        <h2>Talk to Our Experts</h2>
+        <p>Get personalised advice on published inventory, pricing and site visits related to this article.</p>
+        <button type="button" class="lp-btn lp-btn--gold" data-open-advice>Schedule a Consultation</button>
+      </div>
+    </aside>
+  </div>
+
+  {% if related %}
+  <section class="ins-wrap ins-related" aria-labelledby="ins-related-title">
+    <div class="ins-latest__head">
+      <h2 id="ins-related-title">Related Articles</h2>
+      <a href="{% url 'insights' %}">View All {% include "realty/partials/ins_icon.html" with name="arrow" %}</a>
+    </div>
+    <div class="ins-grid ins-grid--3">
+      {% for item in related %}
+      <article class="ins-card">
+        <a href="{{ item.url }}">
+          <span class="ins-card__media">{% if item.static_image %}<img src="{% static item.static_image %}" alt="">{% elif item.image %}<img src="{{ item.image|webp:640 }}" alt="">{% endif %}</span>
+          <span class="ins-card__cat">{{ item.category }}</span>
+          <h3>{{ item.title }}</h3>
+          <small>{{ item.date_label }}{% if item.minutes %} · {{ item.minutes }} min read{% endif %}</small>
+        </a>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</article>
+
+<dialog class="lp-dialog" id="ins-advice" aria-labelledby="ins-advice-title">
+  <form method="post" action="{% url 'inquiry' %}" class="lp-dialog__form">
+    {% csrf_token %}
+    <div class="lp-dialog__head">
+      <div>
+        <p class="lp-dialog__eyebrow">HouseThat</p>
+        <h2 id="ins-advice-title">Schedule a Consultation</h2>
+      </div>
+      <button class="lp-dialog__x" type="button" data-close aria-label="Close">{% include "realty/partials/ins_icon.html" with name="x" %}</button>
+    </div>
+    <div class="lp-dialog__body">
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <input type="hidden" name="source" value="Insight article">
+      <input type="hidden" name="intent" value="callback">
+      <input type="hidden" name="interest" value="{{ card.title|truncatechars:80 }}">
+      <input type="hidden" name="message" value="Consultation from article: {{ card.title }}">
+      <p class="ins-hp" aria-hidden="true"><label>Website <input type="text" name="company_website" tabindex="-1" autocomplete="off"></label></p>
+      <div class="lp-dialog__row"><label for="ins-name">Full name <span>*</span></label><input id="ins-name" name="name" required autocomplete="name"></div>
+      <div class="lp-dialog__row"><label for="ins-phone">Mobile number <span>*</span></label><input id="ins-phone" name="phone" required inputmode="numeric" autocomplete="tel"></div>
+      <label class="lp-dialog__consent"><input type="checkbox" name="consent" required> I agree to be contacted about this article.</label>
+      <button class="lp-btn lp-btn--gold lp-btn--block" type="submit">Request a Call Back</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}

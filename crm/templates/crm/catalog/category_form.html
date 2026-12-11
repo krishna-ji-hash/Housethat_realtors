@@ -1,0 +1,115 @@
+{% extends "crm/base.html" %}
+{% load crm_tags %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<a class="d-back" href="{% url back_url %}">{% icon "arrow-left" 16 %} Back to categories</a>
+<div class="d-page-head">
+  <div>
+    <h1 class="d-page-title">{{ title }}</h1>
+    {% if subtitle %}<p class="d-page-sub">{{ subtitle }}</p>{% endif %}
+  </div>
+  <div class="d-page-actions">
+    {% if public_url %}
+      <a class="btn btn-ghost" href="{{ public_url }}" target="_blank" rel="noopener">{% icon "external" 16 %} View on website</a>
+    {% endif %}
+    {% if crm_url %}
+      <button type="button" class="btn btn-ghost" data-copy-url="{{ crm_url }}">{% icon "file" 16 %} Copy CRM URL</button>
+    {% endif %}
+    {% if not is_new %}
+      <a class="btn btn-ghost" href="{% url 'crm:article_create' %}">{% icon "plus" 16 %} Add blog in this category</a>
+      {% if can_delete and object and not object.is_system_category %}
+      <form method="post" action="{% url 'crm:insight_category_delete' object.slug %}" class="d-inline" data-confirm="Delete “{{ object.name }}”? Linked homepage cards for this category will be removed. Articles stay published but lose this category.">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">{% icon "trash" 16 %} Delete</button>
+      </form>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+{% if object and object.slug %}
+<p class="d-help" style="margin-top:-8px;margin-bottom:18px">
+  CRM edit URL: <code>/dashboard/content/categories/{{ object.slug }}/</code>
+  · Public: <code>{{ public_url }}</code>
+</p>
+{% endif %}
+
+<form method="post" enctype="multipart/form-data" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors or form.errors %}
+  <div class="d-form-errors" role="alert">
+    {% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}
+    {% for field in form %}{% for e in field.errors %}<p>{{ field.label }}: {{ e }}</p>{% endfor %}{% endfor %}
+  </div>
+  {% endif %}
+
+  <section class="d-card">
+    <header class="d-card__head">
+      <div>
+        <h2 class="d-card__title">1. Category basics</h2>
+        <p class="d-card__sub">Name, URL, icon and whether it shows in Insights navigation.</p>
+      </div>
+    </header>
+    <div class="d-form-grid">
+      {% include "crm/partials/field.html" with field=form.name %}
+      {% include "crm/partials/field.html" with field=form.slug %}
+      {% include "crm/partials/field.html" with field=form.kind %}
+      {% include "crm/partials/field.html" with field=form.nav_icon %}
+      {% include "crm/partials/field.html" with field=form.display_order %}
+      {% include "crm/partials/field.html" with field=form.is_enabled %}
+      {% include "crm/partials/field.html" with field=form.show_in_nav %}
+      {% include "crm/partials/field.html" with field=form.add_homepage_card %}
+      {% include "crm/partials/field.html" with field=form.legacy_names %}
+    </div>
+  </section>
+
+  <section class="d-card">
+    <header class="d-card__head">
+      <div>
+        <h2 class="d-card__title">2. Category page marketing</h2>
+        <p class="d-card__sub">Banner and intro for this category only — independent of Home and other categories.</p>
+      </div>
+    </header>
+    <div class="d-form-grid">
+      {% include "crm/partials/field.html" with field=form.hero_title %}
+      {% include "crm/partials/field.html" with field=form.hero_subtitle %}
+      {% include "crm/partials/field.html" with field=form.hero_image %}
+    </div>
+  </section>
+
+  <section class="d-card">
+    <header class="d-card__head">
+      <div>
+        <h2 class="d-card__title">3. Empty state</h2>
+        <p class="d-card__sub">Shown when no published blog is assigned to this category yet.</p>
+      </div>
+    </header>
+    <div class="d-form-grid">
+      {% include "crm/partials/field.html" with field=form.empty_title %}
+      {% include "crm/partials/field.html" with field=form.empty_body %}
+      {% include "crm/partials/field.html" with field=form.cta_label %}
+      {% include "crm/partials/field.html" with field=form.cta_url %}
+    </div>
+  </section>
+
+  <section class="d-card">
+    <header class="d-card__head">
+      <div>
+        <h2 class="d-card__title">4. SEO</h2>
+        <p class="d-card__sub">Optional browser title and meta description for this category listing.</p>
+      </div>
+    </header>
+    <div class="d-form-grid">
+      {% include "crm/partials/field.html" with field=form.seo_title %}
+      {% include "crm/partials/field.html" with field=form.seo_description %}
+      {% if form.auto_redirect_on_slug_change %}
+        {% include "crm/partials/field.html" with field=form.auto_redirect_on_slug_change %}
+      {% endif %}
+    </div>
+  </section>
+
+  <div class="d-form-actions">
+    <button class="btn btn-primary" type="submit">{% icon "check" 16 %} {{ submit|default:"Save category" }}</button>
+    <a class="btn btn-ghost" href="{% url back_url %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,712 @@
+{% extends "realty/base.html" %}
+{% load static realty_tags %}
+
+{% block title %}{{ site_settings.seo_title|default:"HouseThat Realtors | Find a Home That Moves You" }}{% endblock %}
+{% block meta_description %}{{ site_settings.seo_description|default:site_settings.hero_subtitle }}{% endblock %}
+
+{% block extra_head %}
+<style>
+  {% if site_settings.hero_image %}.hero { --hero-image: url("{{ site_settings.hero_image.url }}"); }{% endif %}
+  {% if site_sections.home_launches.image %}.launches-bg { background-image: url("{{ site_sections.home_launches.image.url }}"); }{% endif %}
+  {% if site_sections.home_cta.image %}.cta-visual { background-image: url("{{ site_sections.home_cta.image.url }}"); }{% endif %}
+</style>
+{% if not site_settings.hero_image %}
+<link rel="preload" as="image" type="image/webp"
+      href="{% static 'realty/img/hero-family-balcony.webp' %}"
+      imagesrcset="{% static 'realty/img/hero-family-balcony-sm.webp' %} 960w, {% static 'realty/img/hero-family-balcony.webp' %} 1832w"
+      imagesizes="100vw">
+{% endif %}
+{# Organization + WebSite + Service schema come from base.html global_json_ld (@id coordinated). #}
+{% endblock %}
+
+{% block content %}
+<section class="hero" data-parallax-scope data-parallax-origin="top">
+  {% if site_settings.hero_image %}
+  <img class="hero-photo" src="{{ site_settings.hero_image.url }}" alt="">
+  {% else %}
+  <img class="hero-photo" src="{% static 'realty/img/hero-family-balcony-sm.webp' %}" srcset="{% static 'realty/img/hero-family-balcony-sm.webp' %} 960w, {% static 'realty/img/hero-family-balcony.webp' %} 1832w" sizes="100vw" alt="">
+  {% endif %}
+  <div class="hero-bg" data-parallax="0.35" aria-hidden="true"></div>
+  <div class="hero-glow" data-parallax="0.18" aria-hidden="true"></div>
+  <div class="hero-shade">
+    <div class="container hero-copy reveal" data-anim="fade-up">
+      <div data-parallax="0.12" data-parallax-fade>
+        <p class="eyebrow light">{{ site_settings.hero_eyebrow|default:"Premium properties · Trusted guidance · Smarter decisions" }}</p>
+        <h1 class="hero-title">{{ site_settings.hero_title|default:"Find a Home That Moves You." }}</h1>
+        <p class="hero-lead">{{ site_settings.hero_subtitle|default:"Discover verified property models across Noida, Greater Noida, Gurgaon and Yamuna Expressway — with expert guidance at every step." }}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="search-wrap">
+  <div class="container">
+    <form class="search reveal" data-anim="rise" action="{% url 'listing' %}" method="get">
+      <div class="search-tabs" role="radiogroup" aria-label="Property category">
+        {% for value, label in site_settings.search_tab_items %}
+          <label><input type="radio" name="category" value="{{ value }}"{% if forloop.first %} checked{% endif %}><span>{{ label }}</span></label>
+        {% empty %}
+          <label><input type="radio" name="category" value="buy" checked><span>Buy</span></label>
+          <label><input type="radio" name="category" value="commercial"><span>Commercial</span></label>
+          <label><input type="radio" name="category" value="new"><span>New Launch</span></label>
+        {% endfor %}
+      </div>
+      <div class="search-fields">
+        <label>{{ site_settings.search_location_label|default:"Location" }}
+          <input name="location" placeholder="{{ site_settings.search_location_placeholder|default:'City, sector or project' }}" autocomplete="off">
+        </label>
+        <label>{{ site_settings.search_bhk_label|default:"BHK" }}
+          <select name="bhk">
+            {% for value, label in site_settings.search_bhk_items %}
+              <option value="{{ value }}">{{ label }}</option>
+            {% empty %}
+              <option value="">Any BHK</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>{{ site_settings.search_budget_label|default:"Budget" }}
+          <select name="max_price">
+            {% for value, label in site_settings.search_budget_items %}
+              <option value="{{ value }}">{{ label }}</option>
+            {% empty %}
+              <option value="">Any Budget</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>{{ site_settings.search_type_label|default:"Type" }}
+          <select name="property_type">
+            {% for value, label in site_settings.search_type_items %}
+              <option value="{{ value }}">{{ label }}</option>
+            {% empty %}
+              <option value="">Any Type</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>{{ site_settings.search_possession_label|default:"Possession" }}
+          <select name="possession">
+            {% for value, label in site_settings.search_possession_items %}
+              <option value="{{ value }}">{{ label }}</option>
+            {% empty %}
+              <option value="">Any</option>
+            {% endfor %}
+          </select>
+        </label>
+        <button class="btn btn-navy search-submit" type="submit">{{ site_settings.search_button_label|default:"Search" }}</button>
+      </div>
+    </form>
+    <div class="popular">
+      <span>{{ site_settings.search_popular_label|default:"Popular searches" }}</span>
+      {% for label, query in site_settings.search_popular_items %}
+        <a href="{% url 'listing' %}?{{ query }}">{{ label }}</a>
+      {% empty %}
+        <a href="{% url 'listing' %}?location=Noida">Noida</a>
+        <a href="{% url 'listing' %}?location=Greater+Noida">Greater Noida</a>
+        <a href="{% url 'listing' %}?location=Gurgaon">Gurgaon</a>
+        <a href="{% url 'listing' %}?location=Yamuna+Expressway">Yamuna Expressway</a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{% if show_home_trust %}
+<section class="trust-strip" id="trust" aria-label="Trust highlights">
+  <div class="container trust-grid">
+    {% with t1=site_sections.home_trust_1 t2=site_sections.home_trust_2 t3=site_sections.home_trust_3 t4=site_sections.home_trust_4 %}
+    {% if t1.is_enabled %}
+    <div class="reveal" data-anim="fade-up" style="--delay:0">
+      {% if t1.image %}<img src="{{ t1.image.url }}" alt="" width="48" height="48">{% else %}<span class="trust-icon" aria-hidden="true">◇</span>{% endif %}
+      <div>
+        <strong>{{ t1.title|default:"RERA-aware listings" }}</strong>
+        <small>{{ t1.body|default:"Registration numbers shown when recorded" }}</small>
+      </div>
+    </div>
+    {% endif %}
+    {% if t2.is_enabled %}
+    <div class="reveal" data-anim="fade-up" style="--delay:1">
+      {% if t2.image %}<img src="{{ t2.image.url }}" alt="" width="48" height="48">{% else %}<span class="trust-icon" aria-hidden="true">✓</span>{% endif %}
+      <div>
+        <strong>{{ t2.title|default:"Documented verification" }}</strong>
+        <small>{{ t2.body|default:"A checked date appears only after review" }}</small>
+      </div>
+    </div>
+    {% endif %}
+    {% if t3.is_enabled %}
+    <div class="reveal" data-anim="fade-up" style="--delay:2">
+      {% if t3.image %}<img src="{{ t3.image.url }}" alt="" width="48" height="48">{% else %}<span class="trust-icon" aria-hidden="true">⌂</span>{% endif %}
+      <div>
+        <strong>{{ t3.title|default:"Local market expertise" }}</strong>
+        <small>{{ t3.body|default:"Noida, Greater Noida, Gurgaon and YEIDA" }}</small>
+      </div>
+    </div>
+    {% endif %}
+    {% if t4.is_enabled %}
+    <div class="reveal" data-anim="fade-up" style="--delay:3">
+      {% if t4.image %}<img src="{{ t4.image.url }}" alt="" width="48" height="48">{% else %}<span class="trust-icon" aria-hidden="true">✧</span>{% endif %}
+      <div>
+        <strong>{{ t4.title|default:"End-to-end guidance" }}</strong>
+        <small>{{ t4.body|default:"From shortlist to scheduled site visit" }}</small>
+      </div>
+    </div>
+    {% endif %}
+    {% endwith %}
+  </div>
+</section>
+{% endif %}
+
+{% if show_home_featured and featured %}
+<section class="section" id="projects">
+  <div class="container">
+    <div class="section-head reveal" data-anim="fade-up">
+      <div>
+        <p class="eyebrow">{{ site_sections.home_featured.eyebrow|default:"The edited collection" }}</p>
+        <h2 class="section-title">{{ site_sections.home_featured.title|default:"Featured Projects" }}</h2>
+        <p>{{ site_sections.home_featured.body|default:"Projects published in our catalog — not invented inventory." }}</p>
+      </div>
+      <a class="text-link" href="{% url 'listing' %}">{{ site_sections.home_featured.link_label|default:"Explore all properties ↗" }}</a>
+    </div>
+    <div class="cards four">
+      {% for project in featured %}
+        {% include "realty/partials/property_card.html" %}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if show_home_locations %}
+<section class="section section-soft" id="locations">
+  <div class="container">
+    <div class="section-head reveal" data-anim="fade-up">
+      <div>
+        <p class="eyebrow">{{ site_sections.home_locations.eyebrow|default:"Where life happens" }}</p>
+        <h2 class="section-title">{{ site_sections.home_locations.title|default:"Explore by Location" }}</h2>
+        <p>{{ site_sections.home_locations.body|default:"Start with the NCR corridors we actively cover." }}</p>
+      </div>
+      <a class="text-link" href="{% url 'listing' %}">{{ site_sections.home_locations.link_label|default:"All locations ↗" }}</a>
+    </div>
+    <div class="cards four">
+      {% for loc in locations %}
+        <a class="location-card reveal" data-anim="zoom-in" href="{{ loc.get_absolute_url }}">
+          {% if loc.image %}
+            <img src="{{ loc.image.url }}" alt="{{ loc.name }}, {{ loc.city }}" width="480" height="320" loading="lazy">
+          {% endif %}
+          <span>
+            <strong>{{ loc.name }}</strong>
+            <small>{{ loc.city }} · Explore projects ↗</small>
+          </span>
+        </a>
+      {% empty %}
+        <div class="empty-state reveal" data-anim="fade-in">Locations appear here after they are recorded in the catalog.</div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if show_home_why %}
+<section class="section" id="why">
+  <div class="container">
+    <div class="section-head reveal" data-anim="fade-up">
+      <div>
+        <p class="eyebrow">{{ site_sections.home_why.eyebrow|default:"Our difference" }}</p>
+        <h2 class="section-title">{{ site_sections.home_why.title|default:"Why Choose HouseThat" }}</h2>
+      </div>
+      <p class="head-copy">{% if site_sections.home_why.body %}{{ site_sections.home_why.body }}{% elif company_page.who_we_are %}{{ company_page.who_we_are }}{% else %}Neighborhood insight, clear project information and personal support — without unverified claims.{% endif %}</p>
+    </div>
+    <div class="why-layout">
+    <figure class="why-visual reveal" data-anim="fade-right">
+      {% if site_sections.home_why.image %}
+      <img src="{{ site_sections.home_why.image.url }}" alt="" width="1200" height="800" loading="lazy">
+      {% elif company_page.who_image %}
+      <img src="{{ company_page.who_image.url }}" alt="" width="1200" height="800" loading="lazy">
+      {% else %}
+      <img src="{% static 'realty/img/why-consultation.webp' %}"
+           srcset="{% static 'realty/img/why-consultation-sm.webp' %} 720w, {% static 'realty/img/why-consultation.webp' %} 1200w"
+           sizes="(max-width: 980px) 100vw, 45vw"
+           alt="A HouseThat advisor walks a family through a residential project model" width="1200" height="800" loading="lazy">
+      {% endif %}
+    </figure>
+    <div class="cards why-grid">
+      {% for item in why_features %}
+      <article class="why-card reveal" data-anim="fade-up">
+        {% if item.image %}
+        <img src="{{ item.image.url }}" alt="" width="72" height="72" loading="lazy">
+        {% else %}
+        <span class="why-icon" aria-hidden="true">{% cycle "⌖" "✓" "◎" "◈" %}</span>
+        {% endif %}
+        <h3>{{ item.title }}</h3>
+        {% if item.text %}<p>{{ item.text }}</p>{% endif %}
+      </article>
+      {% endfor %}
+    </div>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if show_home_brief %}
+<section class="section section-soft brief" id="brief">
+  <div class="container">
+    <div class="section-head reveal" data-anim="fade-up">
+      <div>
+        <p class="eyebrow">{{ site_sections.home_brief.eyebrow|default:"Build your brief" }}</p>
+        <h2 class="section-title">{{ site_sections.home_brief.title|default:"Shortlist, Rank and Set a Budget" }}</h2>
+        <p>{{ site_sections.home_brief.body|default:"Swipe to shortlist, drag to rank what matters, then slide to your budget." }}</p>
+      </div>
+    </div>
+
+    <div class="brief-grid">
+      <div class="brief-card reveal" data-anim="fade-up" style="--delay:0">
+        <div class="brief-card-head">
+          <span class="brief-step">01</span>
+          <div>
+            <h3>{{ site_sections.home_brief_swipe.title|default:"Swipe to shortlist" }}</h3>
+            <p>{% if site_sections.home_brief_swipe.body %}{{ site_sections.home_brief_swipe.body }}{% elif swipe_projects %}Projects with Catalog &amp; shortlist swipe checked. Right to save, left to skip.{% else %}Tick Catalog &amp; shortlist swipe on a published project to show it here.{% endif %}</p>
+          </div>
+        </div>
+        <div class="swipe" data-swipe data-mode="{% if swipe_projects %}projects{% else %}types{% endif %}" data-listing-url="{% url 'listing' %}" data-favorites-url="{% url 'favorites' %}">
+          {% csrf_token %}
+          <div class="swipe-stack" data-swipe-stack>
+            {% if swipe_projects %}
+              {% for project in swipe_projects %}
+                <article
+                  class="swipe-card"
+                  data-swipe-card
+                  data-label="{{ project.name }}"
+                  data-id="{{ project.pk }}"
+                  data-price="{{ project.price_from }}"
+                  data-city="{{ project.location.city }}"
+                  data-location="{{ project.location.name }}"
+                  data-status="{{ project.status }}"
+                  data-builder="{{ project.builder.name }}"
+                  data-featured="{% if project.featured %}1{% else %}0{% endif %}"
+                  data-save-url="{% url 'toggle_favorite' project.id %}"
+                  data-saved="{% if project.id in request.session.favorites %}1{% endif %}"
+                >
+                  <div class="swipe-media{% if not project.image %} ph-{% cycle 'a' 'b' 'c' 'd' %} lazy-bg{% endif %}">
+                    {% if project.image %}<img src="{{ project.image.url }}" alt="{{ project.name }}" width="480" height="320" loading="lazy" draggable="false">{% endif %}
+                  </div>
+                  <div class="swipe-body">
+                    <small>{{ project.location.name }}, {{ project.location.city }}</small>
+                    <h4>{{ project.name }}</h4>
+                    <div class="swipe-meta">
+                      <strong class="property-price">{{ project.price_from|inr_short }}</strong>
+                      <span>{{ project.bhk }}</span>
+                    </div>
+                  </div>
+                  <span class="swipe-stamp swipe-stamp-like" aria-hidden="true">Save</span>
+                  <span class="swipe-stamp swipe-stamp-nope" aria-hidden="true">Skip</span>
+                </article>
+              {% endfor %}
+            {% else %}
+              {% for value, label in property_types %}
+                <article class="swipe-card" data-swipe-card data-label="{{ label }}" data-value="{{ value }}">
+                  <div class="swipe-media ph-{% cycle 'a' 'b' 'c' 'd' %} lazy-bg"></div>
+                  <div class="swipe-body">
+                    <small>Property type</small>
+                    <h4>{{ label }}</h4>
+                    <div class="swipe-meta"><span>Swipe right if this suits you</span></div>
+                  </div>
+                  <span class="swipe-stamp swipe-stamp-like" aria-hidden="true">Yes</span>
+                  <span class="swipe-stamp swipe-stamp-nope" aria-hidden="true">Skip</span>
+                </article>
+              {% endfor %}
+            {% endif %}
+            <div class="swipe-done" data-swipe-done hidden>
+              <span class="swipe-done-icon" aria-hidden="true">✓</span>
+              <p data-swipe-summary></p>
+              <div class="swipe-links" data-swipe-links></div>
+              <button type="button" class="btn btn-outline" data-swipe-reset>Start over</button>
+            </div>
+          </div>
+          <div class="swipe-actions">
+            <button type="button" class="swipe-btn swipe-btn-nope" data-swipe-act="left" aria-label="Skip">✕</button>
+            <span class="swipe-progress" data-swipe-progress></span>
+            <button type="button" class="swipe-btn swipe-btn-like" data-swipe-act="right" aria-label="{% if swipe_projects %}Save to favorites{% else %}This suits me{% endif %}">♥</button>
+          </div>
+          <p class="brief-sync" data-brief-sync aria-live="polite"></p>
+          <p class="sr-only" aria-live="polite" data-swipe-live></p>
+        </div>
+      </div>
+
+      <div class="brief-card reveal" data-anim="fade-up" style="--delay:1">
+        <div class="brief-card-head">
+          <span class="brief-step">02</span>
+          <div>
+            <h3>{{ site_sections.home_brief_rank.title|default:"Rank what matters" }}</h3>
+            <p>{{ site_sections.home_brief_rank.body|default:"Drag to reorder — top rank sorts the swipe deck." }}</p>
+          </div>
+        </div>
+        <ol class="rank-list" data-rank>
+          <li class="rank-item" data-rank-item data-value="Budget"><span class="rank-num"></span><span class="rank-grip" aria-hidden="true">⠿</span><span class="rank-label">Budget</span><span class="rank-move"><button type="button" data-rank-up aria-label="Move Budget up">↑</button><button type="button" data-rank-down aria-label="Move Budget down">↓</button></span></li>
+          <li class="rank-item" data-rank-item data-value="Location and commute"><span class="rank-num"></span><span class="rank-grip" aria-hidden="true">⠿</span><span class="rank-label">Location and commute</span><span class="rank-move"><button type="button" data-rank-up aria-label="Move Location and commute up">↑</button><button type="button" data-rank-down aria-label="Move Location and commute down">↓</button></span></li>
+          <li class="rank-item" data-rank-item data-value="Possession timeline"><span class="rank-num"></span><span class="rank-grip" aria-hidden="true">⠿</span><span class="rank-label">Possession timeline</span><span class="rank-move"><button type="button" data-rank-up aria-label="Move Possession timeline up">↑</button><button type="button" data-rank-down aria-label="Move Possession timeline down">↓</button></span></li>
+          <li class="rank-item" data-rank-item data-value="Amenities and lifestyle"><span class="rank-num"></span><span class="rank-grip" aria-hidden="true">⠿</span><span class="rank-label">Amenities and lifestyle</span><span class="rank-move"><button type="button" data-rank-up aria-label="Move Amenities and lifestyle up">↑</button><button type="button" data-rank-down aria-label="Move Amenities and lifestyle down">↓</button></span></li>
+          <li class="rank-item" data-rank-item data-value="Builder track record"><span class="rank-num"></span><span class="rank-grip" aria-hidden="true">⠿</span><span class="rank-label">Builder track record</span><span class="rank-move"><button type="button" data-rank-up aria-label="Move Builder track record up">↑</button><button type="button" data-rank-down aria-label="Move Builder track record down">↓</button></span></li>
+          <li class="rank-item" data-rank-item data-value="Investment potential"><span class="rank-num"></span><span class="rank-grip" aria-hidden="true">⠿</span><span class="rank-label">Investment potential</span><span class="rank-move"><button type="button" data-rank-up aria-label="Move Investment potential up">↑</button><button type="button" data-rank-down aria-label="Move Investment potential down">↓</button></span></li>
+        </ol>
+        <p class="sr-only" aria-live="polite" data-rank-live></p>
+        <button type="button" class="btn btn-navy brief-cta" data-rank-send>{{ site_sections.home_brief_rank.link_label|default:"Add to my enquiry ↗" }}</button>
+      </div>
+
+      <div class="brief-card reveal" data-anim="fade-up" style="--delay:2">
+        <div class="brief-card-head">
+          <span class="brief-step">03</span>
+          <div>
+            <h3>{{ site_sections.home_brief_budget.title|default:"Set your budget" }}</h3>
+            <p>{{ site_sections.home_brief_budget.body|default:"Drag both handles — the swipe deck filters to this range." }}</p>
+          </div>
+        </div>
+        <form class="budget" action="{% url 'listing' %}" method="get" data-budget>
+          <div class="budget-values">
+            <div><small>From</small><output class="property-price" data-budget-min-out>₹50 L</output></div>
+            <span class="budget-dash" aria-hidden="true">—</span>
+            <div><small>Up to</small><output class="property-price" data-budget-max-out>₹2 Cr</output></div>
+          </div>
+          <div class="budget-slider" data-budget-slider>
+            <div class="budget-track"><div class="budget-fill" data-budget-fill></div></div>
+            <input type="range" class="budget-range" min="0" max="20" step="1" value="4" data-budget-min aria-label="Minimum budget">
+            <input type="range" class="budget-range" min="0" max="20" step="1" value="12" data-budget-max aria-label="Maximum budget">
+            <span class="budget-bubble" data-bubble="min" aria-hidden="true"></span>
+            <span class="budget-bubble" data-bubble="max" aria-hidden="true"></span>
+          </div>
+          <div class="budget-scale" aria-hidden="true"><span style="--at:0">₹10 L</span><span style="--at:0.4">₹1 Cr</span><span style="--at:1">₹10 Cr+</span></div>
+          <input type="hidden" name="min_price" data-budget-min-field>
+          <input type="hidden" name="max_price" data-budget-max-field>
+          <button class="btn btn-gold brief-cta" type="submit">{{ site_sections.home_brief_budget.link_label|default:"Show homes in this budget ↗" }}</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if show_home_tools %}
+<section class="section section-soft" id="tools">
+  <div class="container tools-layout">
+    {% if site_sections.home_tools.is_enabled %}
+    <div class="map-card reveal" data-anim="fade-left">
+      <p class="eyebrow">{{ site_sections.home_tools.eyebrow|default:"Nearby essentials" }}</p>
+      <h2 class="section-title">{{ site_sections.home_tools.title|default:"Connectivity and Maps" }}</h2>
+      <p>{{ site_sections.home_tools.body|default:"Metro, schools, hospitals and highways are listed only when recorded for a location." }}</p>
+      {% if site_settings.maps_embed_url %}
+        <div class="map-frame">
+          <iframe title="HouseThat coverage map" src="{{ site_settings.maps_embed_url }}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+        </div>
+      {% else %}
+        <div class="map-empty">
+          <span aria-hidden="true">⌖</span>
+          <p>Add a map embed in Site Settings to show this panel live.</p>
+        </div>
+      {% endif %}
+      {% if amenities %}
+        <ul class="amenity-list">
+          {% for item in amenities %}
+            <li><strong>{{ item.get_category_display }}</strong><span>{{ item.name }}{% if item.distance_note %} · {{ item.distance_note }}{% endif %}</span></li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </div>
+    {% endif %}
+    {% if site_sections.home_tools_panel.is_enabled %}
+    <div class="tools-panel reveal" data-anim="fade-right">
+      <p class="eyebrow light">{{ site_sections.home_tools_panel.eyebrow|default:"Your smarter property journey" }}</p>
+      <h2 class="section-title">{{ site_sections.home_tools_panel.title|default:"Tools to Plan Smarter Investments" }}</h2>
+      <div class="tool-grid">
+        {% if site_sections.home_tool_emi.is_enabled %}
+        <div class="tool">
+          <span aria-hidden="true">▦</span>
+          <h3>{{ site_sections.home_tool_emi.title|default:"EMI Calculator" }}</h3>
+          <p>{{ site_sections.home_tool_emi.body|default:"Illustrative monthly payment — not a loan offer." }}</p>
+          <div class="emi-form">
+            <label>Loan amount (₹)<input id="emi-principal" type="number" min="1" value="5000000"></label>
+            <label>Interest %<input id="emi-rate" type="number" min="0" max="50" step="0.1" value="8.5"></label>
+            <label>Years<input id="emi-years" type="number" min="1" max="40" value="20"></label>
+            <strong id="emi-result" aria-live="polite">Calculating…</strong>
+          </div>
+        </div>
+        {% endif %}
+        {% if site_sections.home_tool_trends.is_enabled %}
+        <div class="tool">
+          <span aria-hidden="true">↗</span>
+          <h3>{{ site_sections.home_tool_trends.title|default:"Price Trends" }}</h3>
+          {% if price_trends %}
+            <ul class="trend-list">
+              {% for trend in price_trends %}
+                <li><strong>{{ trend.location.name }}</strong><span>{{ trend.period_label }} · {{ trend.change_percent }}%</span></li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p>{{ site_sections.home_tool_trends.body|default:"Sourced trend notes appear here after they are published." }}</p>
+          {% endif %}
+        </div>
+        {% endif %}
+        {% if site_sections.home_tool_compare.is_enabled %}
+        <a class="tool" href="{% url 'compare' %}">
+          <span aria-hidden="true">⇄</span>
+          <h3>{{ site_sections.home_tool_compare.title|default:"Property Comparison" }}</h3>
+          <p>{{ site_sections.home_tool_compare.body|default:"Compare up to three catalog projects side by side." }}</p>
+          <b>{{ site_sections.home_tool_compare.link_label|default:"Open comparer ↗" }}</b>
+        </a>
+        {% endif %}
+        {% if site_sections.home_tool_roi.is_enabled %}
+        <div class="tool">
+          <span aria-hidden="true">%</span>
+          <h3>{{ site_sections.home_tool_roi.title|default:"ROI Snapshot" }}</h3>
+          <p>{{ site_sections.home_tool_roi.body|default:"A simple sketch — not a return guarantee." }}</p>
+          <div class="emi-form">
+            <label>Investment (₹)<input id="roi-principal" type="number" min="1" value="10000000"></label>
+            <label>Appreciation %<input id="roi-rate" type="number" min="0" max="30" step="0.1" value="6"></label>
+            <label>Years<input id="roi-years" type="number" min="1" max="30" value="5"></label>
+            <strong id="roi-result" aria-live="polite">Calculating…</strong>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
+{% if show_home_launches %}
+<section class="launches" id="launches" data-parallax-scope>
+  <div class="launches-bg" data-parallax="0.2" aria-hidden="true"></div>
+  <div class="container launches-layout reveal" data-anim="fade-up">
+    <p class="eyebrow light">{{ site_sections.home_launches.eyebrow|default:"Just released" }}</p>
+    <h2 class="luxury-heading">{{ site_sections.home_launches.title|default:"New Launches and New Opportunities" }}</h2>
+    <p>{{ site_sections.home_launches.body|default:"Only projects marked as a new launch in the catalog." }}</p>
+    <a class="btn btn-gold" href="{% url 'listing' %}?category=new">{{ site_sections.home_launches.link_label|default:"Explore new launches ↗" }}</a>
+  </div>
+</section>
+
+{% if show_home_all_projects and new_launches %}
+<section class="section" id="all-projects">
+  <div class="container">
+    <div class="section-head reveal" data-anim="fade-up">
+      <div>
+        <p class="eyebrow">{{ site_sections.home_all_projects.eyebrow|default:"Handpicked for you" }}</p>
+        <h2 class="section-title">{{ site_sections.home_all_projects.title|default:"All Projects" }}</h2>
+        <p>{{ site_sections.home_all_projects.body|default:"Browse every new launch we are actively covering — compare configuration, price and possession before you shortlist a site visit." }}</p>
+      </div>
+      <a class="text-link" href="{% url 'listing' %}">{{ site_sections.home_all_projects.link_label|default:"View all properties ↗" }}</a>
+    </div>
+    <div class="cards four">
+      {% for project in new_launches %}
+        {% include "realty/partials/property_card.html" %}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endif %}
+
+{% if show_home_catalog %}
+<section class="section catalog" id="catalog">
+  <div class="container">
+    <div class="section-head reveal" data-anim="fade-up">
+      <div>
+        <p class="eyebrow">{{ site_sections.home_catalog.eyebrow|default:"Keep exploring" }}</p>
+        <h2 class="section-title">{{ site_sections.home_catalog.title|default:"Browse the Catalog" }}</h2>
+        <p>{% if catalog_total %}{{ catalog_total }} published project{{ catalog_total|pluralize }}. {{ site_sections.home_catalog.body|default:"Four at a time — scroll or wait for auto-scroll, then tap More for the next set." }}{% else %}{{ site_sections.home_catalog.body|default:"Published projects appear here once they are live in the Catalog." }}{% endif %}</p>
+      </div>
+      <a class="text-link" href="{% url 'listing' %}">{{ site_sections.home_catalog.link_label|default:"Filter all properties ↗" }}</a>
+    </div>
+    {% if catalog_projects %}
+      <div
+        class="carousel catalog-carousel"
+        data-carousel
+        data-carousel-autoplay="4500"
+        data-catalog-feed
+        data-feed-url="{% url 'projects_feed' %}"
+        data-next-page="{% if catalog_has_more %}2{% endif %}"
+        aria-roledescription="carousel"
+      >
+        <div class="carousel-track catalog-cards" data-carousel-track tabindex="0" aria-label="Catalog projects, auto-scrolls — pause on hover">
+          {% for project in catalog_projects %}
+            {% include "realty/partials/property_card.html" with extra_class="carousel-slide" %}
+          {% endfor %}
+        </div>
+        <div class="carousel-controls" hidden>
+          <button type="button" class="carousel-btn" data-carousel-prev aria-label="Previous catalog projects">←</button>
+          <div class="carousel-dots" data-carousel-dots></div>
+          <button type="button" class="carousel-btn" data-carousel-next aria-label="Next catalog projects">→</button>
+        </div>
+        <div class="catalog-more">
+          <button type="button" class="btn btn-outline" data-catalog-more{% if not catalog_has_more %} hidden{% endif %}>More projects</button>
+          <a class="btn btn-outline" href="{% url 'listing' %}" data-catalog-all{% if catalog_has_more %} hidden{% endif %}>Open full Catalog ↗</a>
+          <p class="catalog-more__status" data-catalog-status hidden role="status"></p>
+        </div>
+      </div>
+    {% else %}
+      <div class="empty-state reveal" data-anim="fade-in">No published projects yet. New listings will appear here as soon as they are published.</div>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
+{% if show_home_metrics %}
+<section class="metrics" id="credibility">
+  <div class="container reveal" data-anim="fade-in">
+    <p class="eyebrow light">{{ site_sections.home_metrics.eyebrow|default:"Real guidance. Real people." }}</p>
+    <h2 class="section-title">{{ site_sections.home_metrics.title|default:"HouseThat, in numbers we stand behind" }}</h2>
+    <div class="metrics-grid">
+      <div>
+        <strong class="stat-number">{% if site_settings.years_experience %}{{ site_settings.years_experience }}+{% else %}—{% endif %}</strong>
+        <span>{{ site_settings.metric_label_years|default:"Years of practice" }}</span>
+      </div>
+      <div>
+        <strong class="stat-number">{% if site_settings.families_guided %}{{ site_settings.families_guided|floatformat:"0" }}+{% else %}—{% endif %}</strong>
+        <span>{{ site_settings.metric_label_families|default:"Families guided" }}</span>
+      </div>
+      <div>
+        <strong class="stat-number">{% if site_settings.projects_covered %}{{ site_settings.projects_covered|floatformat:"0" }}+{% else %}—{% endif %}</strong>
+        <span>{{ site_settings.metric_label_projects|default:"Projects covered" }}</span>
+      </div>
+      <div>
+        <strong class="stat-number">{% if site_settings.sectors_covered %}{{ site_settings.sectors_covered|floatformat:"0" }}+{% else %}—{% endif %}</strong>
+        <span>{{ site_settings.metric_label_sectors|default:"Sectors covered" }}</span>
+      </div>
+    </div>
+    <p class="metrics-note">{% if site_settings.metrics_disclaimer %}{{ site_settings.metrics_disclaimer }}{% else %}Figures appear only after the team publishes them in Site Settings. Dashes are not claims.{% endif %}</p>
+  </div>
+</section>
+{% endif %}
+
+{% if show_home_testimonials %}
+<section class="section" id="testimonials">
+  <div class="container">
+    <div class="section-head reveal" data-anim="fade-up">
+      <div>
+        <p class="eyebrow">{{ site_sections.home_testimonials.eyebrow|default:"Client voices" }}</p>
+        <h2 class="section-title">{{ site_sections.home_testimonials.title|default:"What Our Clients Are Saying" }}</h2>
+        <p>{{ site_sections.home_testimonials.body|default:"Only reviews approved in Admin are published." }}</p>
+      </div>
+    </div>
+    <div class="carousel" data-carousel>
+    <div class="carousel-track" data-carousel-track tabindex="0" aria-label="Client reviews, swipe or use arrow keys">
+      {% for item in testimonials %}
+        <article class="quote-card carousel-slide reveal" data-anim="fade-up">
+          {{ item.rating|stars }}
+          <p>“{{ item.quote }}”</p>
+          <div class="quote-meta">
+            {% if item.photo %}
+              <img src="{{ item.photo.url }}" alt="" width="48" height="48">
+            {% else %}
+              <span class="avatar" aria-hidden="true">{{ item.name|make_list|first }}</span>
+            {% endif %}
+            <div>
+              <strong>{{ item.name }}</strong>
+              <small>{% if item.role %}{{ item.role }}{% endif %}{% if item.project %} · {{ item.project.name }}{% endif %}</small>
+            </div>
+          </div>
+        </article>
+      {% empty %}
+        <article class="quote-card carousel-slide is-placeholder reveal" data-anim="fade-up"><p>Approved client stories will appear in this first card.</p><div class="quote-meta"><span class="avatar">H</span><div><strong>Awaiting review</strong><small>Not a live testimonial</small></div></div></article>
+        <article class="quote-card carousel-slide is-placeholder reveal" data-anim="fade-up"><p>A second approved review will sit here after Admin sign-off.</p><div class="quote-meta"><span class="avatar">H</span><div><strong>Awaiting review</strong><small>Not a live testimonial</small></div></div></article>
+        <article class="quote-card carousel-slide is-placeholder reveal" data-anim="fade-up"><p>We do not invent ratings or client quotes.</p><div class="quote-meta"><span class="avatar">H</span><div><strong>Awaiting review</strong><small>Not a live testimonial</small></div></div></article>
+      {% endfor %}
+    </div>
+    <div class="carousel-controls">
+      <button type="button" class="carousel-btn" data-carousel-prev aria-label="Previous review">←</button>
+      <div class="carousel-dots" data-carousel-dots></div>
+      <button type="button" class="carousel-btn" data-carousel-next aria-label="Next review">→</button>
+    </div>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if show_home_insights %}
+<section class="section section-soft" id="insights">
+  <div class="container">
+    <div class="section-head reveal" data-anim="fade-up">
+      <div>
+        <p class="eyebrow">{{ site_sections.home_insights.eyebrow|default:"Know before you move" }}</p>
+        <h2 class="section-title">{{ site_sections.home_insights.title|default:"Insights, Guides and Stories" }}</h2>
+        <p>{{ site_sections.home_insights.body|default:"Market notes, sector guides and web stories published by the team." }}</p>
+      </div>
+      <a class="text-link" href="{% url 'insights' %}">{{ site_sections.home_insights.link_label|default:"All insights ↗" }}</a>
+    </div>
+    <div class="carousel insights-carousel" data-carousel data-carousel-autoplay="4500" aria-roledescription="carousel">
+      <div class="carousel-track insights-cards" data-carousel-track tabindex="0" aria-label="Insight categories, auto-scrolls — pause on hover">
+        {% for card in insight_cards %}
+          <article class="article-card carousel-slide reveal" data-anim="rise">
+            <a href="{{ card.url }}" class="article-card__link">
+              <span class="article-card__media tone-{{ card.tone }}">
+                {% if card.image %}
+                  <img src="{{ card.image.url }}" alt="{{ card.image_alt }}" width="480" height="280" loading="lazy" decoding="async">
+                {% elif card.static_image %}
+                  <img src="{% static card.static_image %}" alt="{{ card.image_alt }}" width="480" height="280" loading="lazy" decoding="async">
+                {% else %}
+                  <span class="article-fallback" aria-hidden="true">{{ card.label }}</span>
+                {% endif %}
+              </span>
+              <div class="article-card__body">
+                <small>{{ card.label }}</small>
+                <h3>{{ card.title }}</h3>
+                <p>{{ card.description }}</p>
+                <span class="text-link article-card__cta">{{ card.cta_label }}</span>
+              </div>
+            </a>
+          </article>
+        {% empty %}
+          <article class="article-card carousel-slide reveal" data-anim="rise">
+            <a href="{% url 'insights' %}" class="article-card__link">
+              <span class="article-card__media tone-0">
+                <img src="{% static 'realty/img/listing-hero.webp' %}" alt="HouseThat Insights" width="480" height="280" loading="lazy" decoding="async">
+              </span>
+              <div class="article-card__body">
+                <small>Insights</small>
+                <h3>Explore HouseThat Insights</h3>
+                <p>Market notes, sector guides and stories from the HouseThat desk.</p>
+                <span class="text-link article-card__cta">All insights ↗</span>
+              </div>
+            </a>
+          </article>
+        {% endfor %}
+      </div>
+      <div class="carousel-controls"{% if insight_cards|length <= 4 %} hidden{% endif %}>
+        <button type="button" class="carousel-btn" data-carousel-prev aria-label="Previous insight categories">←</button>
+        <div class="carousel-dots" data-carousel-dots></div>
+        <button type="button" class="carousel-btn" data-carousel-next aria-label="Next insight categories">→</button>
+      </div>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if show_home_cta %}
+<section class="cta" id="visit">
+  <div class="container cta-layout">
+    <div class="cta-copy cta-visual reveal" data-anim="fade-left">
+      <p class="eyebrow light">{{ site_sections.home_cta.eyebrow|default:"Your next chapter starts here" }}</p>
+      <h2 class="section-title">{{ site_sections.home_cta.title|default:"Let's Find Your Perfect Home" }}</h2>
+      <p>{{ site_sections.home_cta.body|default:"Share your requirements or book a site visit. Your details stay private with our team." }}</p>
+      <div class="cta-actions">
+        <a class="btn btn-navy" href="#visit-form">{{ site_sections.home_cta.link_label|default:"Schedule a Visit ↗" }}</a>
+        {% if site_settings.whatsapp_url %}
+          <a class="btn btn-gold" href="{{ site_settings.whatsapp_url }}" target="_blank" rel="noopener noreferrer">Chat on WhatsApp ↗</a>
+        {% else %}
+          <a class="btn btn-gold" href="#visit-form">Request a Callback ↗</a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="cta-forms reveal" data-anim="fade-right" id="visit-form">
+      <div class="form-tabs" role="tablist">
+        <button type="button" class="is-active" data-tab="callback">Request a callback</button>
+        <button type="button" data-tab="visit">Schedule a visit</button>
+      </div>
+      <div data-panel="callback">
+        {% include "realty/partials/lead_form.html" with form=lead_form intent="callback" source="Homepage callback" show_project_select=True submit_label="Request a Callback ↗" next_url="/" %}
+      </div>
+      <div data-panel="visit" hidden>
+        {% with visit_submit=site_sections.home_cta.link_label|default:"Schedule a Visit ↗" %}
+        {% include "realty/partials/lead_form.html" with form=visit_form intent="site_visit" source="Homepage site visit" show_project_select=True show_visit_fields=False hide_message=True submit_label=visit_submit next_url="/" %}
+        {% endwith %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

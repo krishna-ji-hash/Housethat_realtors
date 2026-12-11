@@ -1,0 +1,272 @@
+{% extends "crm/base.html" %}
+{% load static crm_tags %}
+{% block title %}{{ lead.name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'crm/css/modules.css' %}?v=20261023d">{% endblock %}
+{% block content %}
+<div class="crm-mod">
+<a class="d-back" href="{% url 'crm:lead_list' %}">{% icon "arrow-left" 16 %} All leads</a>
+<div class="d-page-head">
+  <div style="display:flex;gap:16px;align-items:center">
+    <span class="avatar" style="width:52px;height:52px;font-size:16px" aria-hidden="true">{{ lead.name|initials }}</span>
+    <div>
+      <h1 class="d-page-title">{{ lead.name }}</h1>
+      <p class="d-page-sub">
+        <span class="badge tone-{{ lead.stage|tone }}">{{ lead.get_stage_display }}</span>
+        {% if lead.project %} · Interested in {{ lead.interested_configuration|default:lead.project.name }}{% endif %}
+        {% if lead.project.location %} in {{ lead.project.location.name }}{% endif %}
+      </p>
+    </div>
+  </div>
+  <div class="d-page-actions">
+    {% if assign_form and not lead.archived_at %}<a class="btn btn-ghost" href="#assign">Assign agent</a>{% endif %}
+    {% if perms.crm.add_sitevisit and not lead.archived_at %}<a class="btn btn-ghost" href="{% url 'crm:visit_create' %}?lead={{ lead.pk }}">{% icon "calendar" 16 %} Schedule visit</a>{% endif %}
+    {% if editable and not lead.archived_at and lead.stage != 'won' %}
+    <form method="post" action="{% url 'crm:lead_stage' lead.pk %}" data-confirm="Mark this lead as converted?">
+      {% csrf_token %}<input type="hidden" name="stage" value="won">
+      <button class="btn btn-primary" type="submit">Convert to client</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+{% if lead.archived_at %}<div class="d-banner d-banner--warning">{% icon "archive" 18 %} Archived on {{ lead.archived_at|date:"d M Y" }}. Archived leads are excluded from metrics and alerts.</div>{% endif %}
+
+<nav class="d-tabs" aria-label="Lead sections" style="padding-left:0;margin-bottom:var(--s4)">
+  <a href="?section=overview" class="{% if section == 'overview' %}is-active{% endif %}">Overview</a>
+  <a href="?section=property" class="{% if section == 'property' %}is-active{% endif %}">Interested properties</a>
+  <a href="?section=followups" class="{% if section == 'followups' %}is-active{% endif %}">Follow-ups</a>
+  <a href="?section=visits" class="{% if section == 'visits' %}is-active{% endif %}">Site visits</a>
+  <a href="?section=documents" class="{% if section == 'documents' %}is-active{% endif %}">Documents</a>
+  <a href="?section=timeline" class="{% if section == 'timeline' %}is-active{% endif %}">Activity timeline</a>
+</nav>
+
+{% if section == 'overview' %}
+<div class="crm-mod-3">
+  <article class="d-card">
+    <header class="d-card__head"><h2 class="d-card__title">Lead information</h2></header>
+    <dl class="d-dl">
+      <dt>Full name</dt><dd>{{ lead.name }}</dd>
+      <dt>Phone number</dt><dd><a href="tel:{{ lead.phone }}">{{ lead.phone }}</a></dd>
+      <dt>Email</dt><dd>{% if lead.email %}<a href="mailto:{{ lead.email }}">{{ lead.email }}</a>{% else %}—{% endif %}</dd>
+      <dt>Source</dt><dd>{{ lead.source }}</dd>
+      <dt>Interested property</dt><dd>{{ lead.project.name|default:"Not specified" }}</dd>
+      <dt>Configuration</dt><dd>{{ lead.interested_configuration|default:"Not specified" }}</dd>
+      {% if lead.project.location %}<dt>Preferred location</dt><dd>{{ lead.project.location.name }}</dd>{% endif %}
+      <dt>Assigned agent</dt><dd>{{ lead.assigned_to|display_name }}</dd>
+      <dt>Lead status</dt><dd><span class="badge tone-{{ lead.stage|tone }}">{{ lead.get_stage_display }}</span></dd>
+    </dl>
+  </article>
+  <article class="d-card">
+    <header class="d-card__head"><h2 class="d-card__title">Recent activity</h2></header>
+    {% if notes %}
+    <ol class="d-notes">
+      {% for note in notes|slice:":6" %}
+      <li><span class="badge badge--sm tone-{% if note.kind == 'enquiry' %}amber{% elif note.kind == 'call' %}blue{% else %}slate{% endif %}">{{ note.get_kind_display }}</span>
+        <p class="d-note">{{ note.body }}</p>
+        <small>{% if note.author %}{{ note.author|display_name }}{% else %}Website{% endif %} · {{ note.created_at|date:"d M Y, h:i A" }}</small></li>
+      {% endfor %}
+    </ol>
+    {% else %}
+      {% include "crm/partials/empty.html" with icon_name="activity" title="No activity yet" text="Notes and calls will appear here." small=True %}
+    {% endif %}
+  </article>
+  <div class="d-stack">
+    <article class="d-card">
+      <header class="d-card__head"><h2 class="d-card__title">Next follow-up</h2></header>
+      {% if next_task %}
+      <p class="d-note"><strong>{{ next_task.title }}</strong></p>
+      <p class="d-help">{{ next_task.due_at|date:"d M Y, h:i A" }} · {{ next_task.get_priority_display }}</p>
+      {% if perms.crm.change_followuptask %}
+      <form method="post" action="{% url 'crm:task_status' next_task.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button class="btn btn-sm btn-ghost" name="status" value="done">Mark as completed</button></form>
+      {% endif %}
+      {% elif lead.follow_up_at %}
+      <p class="d-note">{{ lead.follow_up_at|date:"d M Y, h:i A" }}</p>
+      {% else %}
+      <p class="d-help">No follow-up is scheduled.</p>
+      {% endif %}
+    </article>
+    <article class="d-card">
+      <header class="d-card__head"><h2 class="d-card__title">Quick actions</h2></header>
+      <div class="d-page-actions" style="margin:0;flex-direction:column;align-items:stretch">
+        {% if note_form %}<a class="btn btn-ghost" href="?section=timeline#notes">Add note</a>{% endif %}
+        {% if task_form %}<a class="btn btn-ghost" href="?section=followups">Schedule follow-up</a>{% endif %}
+        {% if perms.crm.add_sitevisit and not lead.archived_at %}<a class="btn btn-ghost" href="{% url 'crm:visit_create' %}?lead={{ lead.pk }}">Schedule site visit</a>{% endif %}
+        {% if lead.project %}<a class="btn btn-ghost" href="{% if perms.realty.change_project %}{% url 'crm:project_edit' lead.project.slug %}{% else %}{{ lead.project.get_absolute_url }}{% endif %}">Open property</a>{% endif %}
+      </div>
+    </article>
+  </div>
+</div>
+{% endif %}
+
+{% if section == 'property' %}
+<article class="d-card">
+  <header class="d-card__head"><h2 class="d-card__title">Interested properties</h2></header>
+  {% if lead.project %}
+  <dl class="d-dl">
+    <dt>Project</dt><dd>{% if perms.realty.change_project %}<a href="{% url 'crm:project_edit' lead.project.slug %}">{{ lead.project.name }}</a>{% else %}{{ lead.project.name }}{% endif %}</dd>
+    <dt>Location</dt><dd>{{ lead.project.location.name|default:"—" }}</dd>
+    <dt>Configuration</dt><dd>{{ lead.interested_configuration|default:"Not specified" }}</dd>
+  </dl>
+  {% else %}
+    {% include "crm/partials/empty.html" with icon_name="home" title="No property linked" text="Edit the lead to attach a published project." small=True %}
+  {% endif %}
+</article>
+{% endif %}
+
+{% if section == 'followups' %}
+<article class="d-card" id="tasks">
+  <header class="d-card__head"><div><h2 class="d-card__title">Follow-up schedule</h2><p class="d-card__sub">Open tasks, due dates and completion history for this lead.</p></div>{% if perms.crm.view_followuptask %}<a class="d-card__link" href="{% url 'crm:task_list' %}">All tasks</a>{% endif %}</header>
+  {% if task_form %}
+  <form class="d-note-form" method="post" action="{% url 'crm:task_create' lead.pk %}">
+    {% csrf_token %}
+    {% include "crm/partials/field.html" with field=task_form.title %}
+    {% include "crm/partials/field.html" with field=task_form.due_at %}
+    {% include "crm/partials/field.html" with field=task_form.priority %}
+    {% if task_form.assigned_to %}{% include "crm/partials/field.html" with field=task_form.assigned_to %}{% endif %}
+    {% include "crm/partials/field.html" with field=task_form.notes %}
+    <button type="submit" class="btn btn-sm btn-gold">{% icon "plus" 14 %} Add follow-up</button>
+  </form>
+  {% endif %}
+  {% if tasks %}
+  <div class="d-table-wrap"><table class="d-table d-table--stack">
+    <thead><tr><th scope="col">Task</th><th scope="col">Due</th><th scope="col">Priority</th><th scope="col">Assigned</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>{% for task in tasks %}
+      <tr>
+        <td data-label="Task">{{ task.title }}</td>
+        <td data-label="Due"><span class="{% if task.is_overdue %}text-danger{% endif %}">{{ task.due_at|date:"d M Y, h:i A" }}</span></td>
+        <td data-label="Priority"><span class="badge tone-{{ task.priority|tone }}">{{ task.get_priority_display }}</span></td>
+        <td data-label="Assigned">{{ task.assigned_to|display_name }}</td>
+        <td data-label="Status"><span class="badge tone-{{ task.status|tone }}">{{ task.get_status_display }}</span></td>
+        <td data-label="" class="actions">{% if perms.crm.change_followuptask and task.is_open %}
+          <form method="post" action="{% url 'crm:task_status' task.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}?section=followups"><button class="btn btn-sm btn-ghost" name="status" value="done">Complete</button></form>
+        {% endif %}</td>
+      </tr>{% endfor %}
+    </tbody></table></div>
+  {% else %}
+    {% include "crm/partials/empty.html" with icon_name="clock" title="No follow-ups yet" text="Add a follow-up from this page or change the lead stage." small=True %}
+  {% endif %}
+</article>
+{% endif %}
+
+{% if section == 'visits' %}
+<article class="d-card">
+  <header class="d-card__head"><h2 class="d-card__title">Site visits</h2>{% if perms.crm.add_sitevisit and not lead.archived_at %}<a class="d-card__link" href="{% url 'crm:visit_create' %}?lead={{ lead.pk }}">Schedule</a>{% endif %}</header>
+  {% if visits %}
+  <div class="d-table-wrap"><table class="d-table d-table--stack">
+    <thead><tr><th scope="col">When</th><th scope="col">Project</th><th scope="col">Agent</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>{% for v in visits %}
+      <tr>
+        <td data-label="When">{{ v.scheduled_at|date:"d M Y, h:i A" }}</td>
+        <td data-label="Project">{{ v.project.name|default:"—" }}</td>
+        <td data-label="Agent">{{ v.agent|display_name }}</td>
+        <td data-label="Status"><span class="badge tone-{{ v.status|tone }}">{{ v.get_status_display }}</span></td>
+        <td data-label="" class="actions"><a class="btn btn-sm btn-ghost" href="{% url 'crm:visit_detail' v.pk %}">Open</a></td>
+      </tr>{% endfor %}
+    </tbody></table></div>
+  {% else %}
+    {% include "crm/partials/empty.html" with icon_name="calendar" title="No visits yet" text="Schedule a site visit when the buyer is ready to see a project." small=True %}
+  {% endif %}
+</article>
+{% endif %}
+
+{% if section == 'documents' %}
+<article class="d-card">
+  <header class="d-card__head"><h2 class="d-card__title">Documents</h2></header>
+  {% if lead.project and lead.project.brochure %}
+  <p><a class="btn btn-ghost" href="{{ lead.project.brochure.url }}">Download project brochure</a></p>
+  {% else %}
+    {% include "crm/partials/empty.html" with icon_name="file" title="No documents on file" text="A brochure appears here when the linked project has one." small=True %}
+  {% endif %}
+</article>
+{% endif %}
+
+{% if section == 'timeline' %}
+<div class="d-row d-row--two-one">
+  <div class="d-stack">
+    <article class="d-card" id="notes">
+      <header class="d-card__head"><div><h2 class="d-card__title">Notes and call log</h2><p class="d-card__sub">Choose Call when logging a phone conversation.</p></div></header>
+      {% if note_form %}
+      <form class="d-note-form" method="post" action="{% url 'crm:lead_note' lead.pk %}">
+        {% csrf_token %}
+        {% include "crm/partials/field.html" with field=note_form.body %}
+        <div class="d-note-form__row">
+          <label class="sr-only" for="{{ note_form.kind.id_for_label }}">Note type</label>{{ note_form.kind }}
+          <button type="submit" class="btn btn-sm btn-gold">{% icon "plus" 14 %} Add note</button>
+        </div>
+      </form>
+      {% endif %}
+      {% if notes %}
+      <ol class="d-notes">
+        {% for note in notes %}
+        <li><span class="badge badge--sm tone-{% if note.kind == 'enquiry' %}amber{% elif note.kind == 'call' %}blue{% else %}slate{% endif %}">{{ note.get_kind_display }}</span>
+          <p class="d-note">{{ note.body }}</p>
+          <small>{% if note.author %}{{ note.author|display_name }}{% else %}Website{% endif %} · {{ note.created_at|date:"d M Y, h:i A" }}</small></li>
+        {% endfor %}
+      </ol>
+      {% elif not note_form %}
+        {% include "crm/partials/empty.html" with icon_name="file" title="No notes yet" text="Notes added by the owner appear here." small=True %}
+      {% endif %}
+    </article>
+    <article class="d-card">
+      <header class="d-card__head"><h2 class="d-card__title">History</h2></header>
+      {% if history %}
+      <ol class="timeline">
+        {% for entry in history %}
+        <li class="timeline__item">
+          <span class="timeline__dot tone-{{ entry.action|action_tone }}">{% icon entry.action|action_icon 16 %}</span>
+          <div>
+            <p class="timeline__text">{{ entry.summary }}</p>
+            {% if entry.changes %}<div class="change-list">{% for field, change in entry.changes.items %}{% if change.from is not None or change.to is not None %}<span><b>{{ field|field_label }}</b>: {{ change.from|default:"—" }} → {{ change.to|default:"—" }}</span>{% endif %}{% endfor %}</div>{% endif %}
+            <p class="timeline__meta">{{ entry.actor_label|default:"System" }} · {{ entry.created_at|date:"d M Y, h:i A" }}</p>
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}
+        {% include "crm/partials/empty.html" with icon_name="activity" title="No history yet" text="Changes to this lead will be recorded here." small=True %}
+      {% endif %}
+    </article>
+  </div>
+  <div class="d-stack">
+    {% if stage_form and not lead.archived_at %}
+    <form class="d-card d-inline-form" method="post" action="{% url 'crm:lead_stage' lead.pk %}">
+      {% csrf_token %}
+      <h2 class="d-card__title">Progress</h2>
+      {% include "crm/partials/field.html" with field=stage_form.stage %}
+      {% include "crm/partials/field.html" with field=stage_form.follow_up_at %}
+      <button type="submit" class="btn btn-primary">Save progress</button>
+    </form>
+    {% endif %}
+    {% if assign_form and not lead.archived_at %}
+    <form class="d-card d-inline-form" method="post" action="{% url 'crm:lead_assign' lead.pk %}" id="assign">
+      {% csrf_token %}
+      <h2 class="d-card__title">Assignment</h2>
+      {% include "crm/partials/field.html" with field=assign_form.assigned_to %}
+      <p class="d-help">Only active staff with lead access can be selected. The new owner is notified.</p>
+      <button type="submit" class="btn btn-ghost">Update owner</button>
+    </form>
+    {% endif %}
+    {% if editable %}
+    <form class="d-card d-inline-form" method="post" action="{% url 'crm:lead_archive' lead.pk %}" data-confirm="{% if lead.archived_at %}Restore this lead?{% else %}Archive this lead? It will be hidden from lists and metrics.{% endif %}">
+      {% csrf_token %}
+      <h2 class="d-card__title">{% if lead.archived_at %}Restore lead{% else %}Archive lead{% endif %}</h2>
+      <p class="d-help">{% if lead.archived_at %}Bring this lead back into active lists.{% else %}Use for duplicates, spam or closed conversations. Records are kept for history.{% endif %}</p>
+      <button type="submit" class="btn {% if lead.archived_at %}btn-ghost{% else %}btn-danger{% endif %}">{% icon "archive" 16 %} {% if lead.archived_at %}Restore{% else %}Archive{% endif %}</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+{% if section != 'timeline' %}
+  {% if assign_form and not lead.archived_at and section == 'overview' %}
+  <form class="d-card d-inline-form" method="post" action="{% url 'crm:lead_assign' lead.pk %}" id="assign" style="margin-top:var(--s5)">
+    {% csrf_token %}
+    <h2 class="d-card__title">Assignment</h2>
+    {% include "crm/partials/field.html" with field=assign_form.assigned_to %}
+    <button type="submit" class="btn btn-ghost">Update owner</button>
+  </form>
+  {% endif %}
+{% endif %}
+</div>
+{% endblock %}

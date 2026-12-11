@@ -1,0 +1,29 @@
+{# Shows current public URL + redirect target preview. Expects field + current_url. #}
+{% if field %}
+<div class="pe-redirect" data-redirect-box>
+  <div class="d-field{% if field.errors %} has-error{% endif %}{% if wide %} d-field--wide{% endif %}">
+    <label class="d-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="req" aria-hidden="true">*</span>{% endif %}</label>
+    {{ field }}
+    {% for e in field.errors %}<p class="d-error">{{ e }}</p>{% endfor %}
+    {% if field.help_text %}<p class="d-help">{{ field.help_text }}</p>{% endif %}
+  </div>
+
+  <div class="pe-redirect__map" aria-live="polite">
+    <div class="pe-redirect__card">
+      <span class="pe-redirect__label">Current URL</span>
+      {% if current_url %}
+      <a class="pe-redirect__url" href="{{ current_url }}" target="_blank" rel="noopener">{{ current_url }}</a>
+      {% else %}
+      <span class="pe-redirect__url pe-redirect__url--muted">Save the page first to get a public URL.</span>
+      {% endif %}
+    </div>
+    <div class="pe-redirect__arrow" aria-hidden="true">→</div>
+    <div class="pe-redirect__card">
+      <span class="pe-redirect__label">Redirects to</span>
+      <a class="pe-redirect__url" href="#" data-redirect-target aria-disabled="true">—</a>
+      <p class="d-help" data-redirect-empty>Blank = no redirect. Visitors stay on the current URL.</p>
+      <p class="d-help" data-redirect-flow hidden>Working flow: open Current URL → site sends 301 → browser opens Redirects to (https only).</p>
+    </div>
+  </div>
+</div>
+{% endif %}

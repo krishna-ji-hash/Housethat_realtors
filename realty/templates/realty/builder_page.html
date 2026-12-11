@@ -1,0 +1,287 @@
+{% extends "realty/base.html" %}
+{% load static realty_tags %}
+
+{% block title %}{% if builder.seo_title %}{{ builder.seo_title }}{% else %}{{ builder.name }}{% endif %} | {{ site_settings.company_name|default:"HouseThat Realtors" }}{% endblock %}
+{% block meta_description %}{% if builder.seo_description %}{{ builder.seo_description }}{% elif builder.about %}{{ builder.about|striptags|truncatechars:158 }}{% else %}Published projects and locations for {{ builder.name }} on HouseThat.{% endif %}{% endblock %}
+{% block canonical %}{{ canonical_url }}{% endblock %}
+{% block og_title %}{{ builder.name }}{% endblock %}
+
+{% block robots_meta %}{% if preview %}<meta name="robots" content="noindex, nofollow">{% endif %}{% endblock %}
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'realty/css/listing.css' %}?v=20261021e">
+  <link rel="stylesheet" href="{% static 'realty/css/builders.css' %}?v=20261210e">
+  {% if places %}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  {% endif %}
+{% endblock %}
+{% block extra_js %}
+  {% if places %}<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>{% endif %}
+  <script src="{% static 'realty/js/builders.js' %}?v=20261022e" defer></script>
+{% endblock %}
+{% block footer %}{% include "realty/partials/site_footer.html" %}{% endblock %}
+
+{% block content %}
+<article class="bp">
+  {% if preview %}<p class="bp-preview" role="status">Staff preview. This builder is not on the public site.</p>{% endif %}
+
+  <section class="bp-hero" aria-labelledby="bp-title">
+    <img class="bp-hero__bg" src="{% if builder.cover %}{{ builder.cover|webp:1600 }}{% else %}{% static 'realty/img/sector/video.webp' %}{% endif %}" alt="" width="1600" height="900">
+    <div class="bp-hero__shade" aria-hidden="true"></div>
+    <div class="bd-wrap bp-hero__grid">
+      <div class="bp-hero__copy">
+        <nav class="bd-crumbs" aria-label="Breadcrumb">
+          <a href="{% url 'home' %}">Home</a>
+          <span aria-hidden="true">›</span>
+          <a href="{% url 'builders' %}">Builders</a>
+          <span aria-hidden="true">›</span>
+          <span aria-current="page">{{ builder.name }}</span>
+        </nav>
+        <div class="bp-ident">
+          <div class="bp-logo">
+            {% if builder.logo %}
+              <img src="{{ builder.logo|webp:240 }}" alt="" width="88" height="88">
+            {% else %}
+              <span aria-hidden="true">{{ builder.monogram }}</span>
+            {% endif %}
+          </div>
+          <div>
+            <h1 id="bp-title">{{ builder.name }}</h1>
+            {% if builder.tagline %}<p class="bp-tagline">{{ builder.tagline }}</p>{% endif %}
+            {% if cities %}
+              <p class="bp-cities">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.2"/></svg>
+                {{ cities|join:", " }}
+              </p>
+            {% endif %}
+          </div>
+        </div>
+        {% if builder.about %}<p class="bp-hero__lead">{{ builder.about|truncatewords:42 }}</p>{% endif %}
+      </div>
+
+      <form class="bp-enquiry" id="enquire" method="post" action="{% url 'inquiry' %}" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.path }}">
+        <input type="hidden" name="intent" value="callback">
+        <input type="hidden" name="source" value="Builder: {{ builder.name|truncatechars:50 }}">
+        <label class="bd-hp">Company website<input name="company_website" tabindex="-1" autocomplete="off"></label>
+        <h2>Get in Touch with {{ builder.name }}</h2>
+        <p>Request a call back on your property search.</p>
+        <label>Full Name *
+          <span class="bp-field">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.2"/><path d="M5 19c.6-3 3-4.8 7-4.8s6.4 1.8 7 4.8"/></svg>
+            <input name="name" required maxlength="120" autocomplete="name" placeholder="Full Name">
+          </span>
+        </label>
+        <label>Phone Number *
+          <span class="bp-field bp-field--phone">
+            <span class="bp-cc">+91</span>
+            <input name="phone" required inputmode="numeric" autocomplete="tel" placeholder="Phone Number">
+          </span>
+        </label>
+        <label>Email (Optional)
+          <span class="bp-field">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/></svg>
+            <input name="email" type="email" autocomplete="email" placeholder="Email (Optional)">
+          </span>
+        </label>
+        <label>I am interested in
+          <span class="bp-field">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6"/></svg>
+            <select name="interest">
+              <option value="">Select an interest</option>
+              {% for item in configurations %}
+                <option value="{{ item }}">{{ item }}</option>
+              {% endfor %}
+              <option value="Not sure yet">Not sure yet</option>
+            </select>
+          </span>
+        </label>
+        <label class="bp-consent">
+          <input type="checkbox" name="consent" required>
+          <span>I agree to be contacted by HouseThat Realtors about this builder.</span>
+        </label>
+        <button class="bd-btn bd-btn--gold" type="submit">Request Call Back →</button>
+        <p class="bp-legal">By submitting you agree to our <a href="{% url 'privacy' %}">Privacy Policy</a>.</p>
+      </form>
+    </div>
+  </section>
+
+  {% if stats %}
+  <section class="bd-wrap bp-stats" aria-label="Builder figures">
+    {% for value, label in stats %}
+    <div>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M7 19V9m5 10V5m5 14v-7"/></svg>
+      <span><strong>{{ value }}</strong>{{ label }}</span>
+    </div>
+    {% endfor %}
+    {% if builder.stats_source %}<p class="bp-source">{{ builder.stats_source }}</p>{% endif %}
+  </section>
+  {% endif %}
+
+  <nav class="bp-jump" aria-label="On this page">
+    <div class="bd-wrap">
+      <a href="#overview">Overview</a>
+      <a href="#projects">Projects ({{ counts.total }})</a>
+      <a href="#projects" data-jump="construction">Ongoing Projects ({{ counts.ongoing }})</a>
+      <a href="#projects" data-jump="ready">Completed Projects ({{ counts.completed }})</a>
+      {% if places %}<a href="#locations">Locations</a>{% endif %}
+      {% if highlights %}<a href="#why">Why Choose</a>{% endif %}
+      {% if articles %}<a href="#insights">Insights</a>{% endif %}
+      {% if faqs %}<a href="#faqs">FAQs</a>{% endif %}
+    </div>
+  </nav>
+
+  <section class="bd-wrap bp-block bp-about" id="overview" aria-labelledby="bp-about">
+    <div>
+      <h2 id="bp-about">About {{ builder.name }}</h2>
+      {% if builder.about %}
+        {% for paragraph in builder.about.splitlines %}
+          {% if paragraph.strip %}<p>{{ paragraph }}</p>{% endif %}
+        {% endfor %}
+      {% else %}
+        <p class="bd-muted">A builder description has not been added yet.</p>
+      {% endif %}
+      {% if highlights %}
+      <ul class="bp-pills">
+        {% for title, body in highlights|slice:":4" %}
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+          <span>{{ title }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      {% if builder.brochure %}
+        <a class="bd-btn bd-btn--line" href="{{ builder.brochure.url }}">Download Company Brochure</a>
+      {% endif %}
+      {% if builder.website %}
+        <a class="bd-btn bd-btn--line" href="{{ builder.website }}" target="_blank" rel="noopener noreferrer">Visit website</a>
+      {% endif %}
+    </div>
+    <div class="bp-video"{% if builder.video_embed_url %} data-builder-video data-src="{{ builder.video_embed_url }}"{% endif %}>
+      <img src="{% if builder.cover %}{{ builder.cover|webp:960 }}{% elif projects and projects.0.image %}{{ projects.0.image|webp:960 }}{% else %}{% static 'realty/img/sector/home-6.webp' %}{% endif %}" alt="" width="960" height="640">
+      {% if builder.video_embed_url %}
+        <button class="bp-play" type="button" data-play data-title="{{ builder.name }} video" aria-label="Play {{ builder.name }} video">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7.5v9l8-4.5z"/></svg>
+        </button>
+      {% endif %}
+      <p>{{ builder.name }}{% if builder.video_embed_url %}<small>Watch video</small>{% endif %}</p>
+    </div>
+  </section>
+
+  <section class="bd-wrap bp-block" id="projects" aria-labelledby="bp-projects">
+    <div class="bd-head">
+      <h2 id="bp-projects">Featured Projects</h2>
+      <a class="bd-more" href="{% url 'listing' %}?builder={{ builder.pk }}">View All Projects →</a>
+    </div>
+    <div class="bp-filters" role="toolbar" aria-label="Filter projects">
+      <button type="button" data-filter="all" aria-pressed="true">All Projects ({{ counts.total }})</button>
+      <button type="button" data-filter="construction" aria-pressed="false">Ongoing ({{ counts.ongoing }})</button>
+      <button type="button" data-filter="ready" aria-pressed="false">Completed ({{ counts.completed }})</button>
+      <button type="button" data-filter="new" aria-pressed="false">New Launches ({{ counts.launches }})</button>
+    </div>
+    <div class="bp-split">
+      <div>
+        {% if projects %}
+          <div class="bp-pgrid">
+            {% for project in projects %}
+              {% include "realty/partials/builder_project_card.html" with project=project %}
+            {% endfor %}
+          </div>
+          <p class="bd-empty bp-filter-empty" hidden>No published projects in this group.</p>
+        {% else %}
+          <p class="bd-empty">No published projects for this builder yet.</p>
+        {% endif %}
+      </div>
+      <aside class="bp-map" id="locations" aria-labelledby="bp-map-title">
+        <h3 id="bp-map-title">Project Locations</h3>
+        {% if cities %}
+        <div class="bp-cities-tab" role="toolbar" aria-label="Cities">
+          <button type="button" data-city="" aria-pressed="true">All</button>
+          {% for city in cities %}
+            <button type="button" data-city="{{ city }}" aria-pressed="false">{{ city }}</button>
+          {% endfor %}
+        </div>
+        {% endif %}
+        {% if places %}
+          {{ places|json_script:"bp-map-data" }}
+          <div class="bp-map__canvas" data-builder-map></div>
+          <ul class="sr-only">
+            {% for place in places %}
+              <li><a href="{{ place.url }}">{{ place.name }}</a></li>
+            {% endfor %}
+          </ul>
+          {% if maps_url %}<a class="bd-btn bd-btn--line" href="{{ maps_url }}" target="_blank" rel="noopener noreferrer">View on Google Maps →</a>{% endif %}
+        {% else %}
+          <p class="bd-empty">Map pins appear when a published project has coordinates.</p>
+        {% endif %}
+      </aside>
+    </div>
+  </section>
+
+  {% if highlights %}
+  <section class="bd-wrap bp-block" id="why" aria-labelledby="bp-why">
+    <h2 id="bp-why">Why Choose {{ builder.name }}?</h2>
+    <ul class="bp-why">
+      {% for title, body in highlights %}
+      <li>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/></svg>
+        <div>
+          <strong>{{ title }}</strong>
+          {% if body %}<small>{{ body }}</small>{% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if articles %}
+  <section class="bd-wrap bp-block" id="insights" aria-labelledby="bp-insights">
+    <div class="bd-head">
+      <h2 id="bp-insights">Recent Insights</h2>
+      <a class="bd-more" href="{% url 'insights' %}">View All Insights →</a>
+    </div>
+    <div class="bp-insights">
+      {% for article in articles %}
+      <article class="bp-story">
+        <a href="{{ article.get_absolute_url }}">
+          {% if article.image %}
+            <img src="{{ article.image|webp:640 }}" alt="" width="480" height="280" loading="lazy" decoding="async">
+          {% else %}
+            <span class="bp-pcard__fallback">Photo not uploaded</span>
+          {% endif %}
+          <h3>{{ article.title }}</h3>
+          {% if article.published_at %}<time datetime="{{ article.published_at|date:'Y-m-d' }}">{{ article.published_at|date:"M j, Y" }}</time>{% endif %}
+        </a>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if faqs %}
+  <section class="bd-wrap bp-block" id="faqs" aria-labelledby="bp-faq">
+    <h2 id="bp-faq">Frequently Asked Questions</h2>
+    <div class="bp-faqs">
+      {% for faq in faqs %}
+      <details>
+        <summary>{{ faq.question }}</summary>
+        <p>{{ faq.answer }}</p>
+      </details>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="bd-wrap bd-cta" aria-labelledby="bp-cta">
+    <img class="bd-cta__bg" src="{% if site_sections.builders_cta.image %}{{ site_sections.builders_cta.image.url }}{% else %}{% static 'realty/img/why-consultation.webp' %}{% endif %}" alt="" width="1600" height="640" loading="lazy" decoding="async">
+    <div class="bd-cta__shade" aria-hidden="true"></div>
+    <div class="bd-cta__copy">
+      <h2 id="bp-cta">Need Help with {{ builder.name }} Projects?</h2>
+      <p>Our experts will help you compare the published projects and schedule a callback.</p>
+      <a class="bd-btn bd-btn--gold" href="#enquire">Talk to a HouseThat Expert →</a>
+    </div>
+  </section>
+</article>
+{% endblock %}

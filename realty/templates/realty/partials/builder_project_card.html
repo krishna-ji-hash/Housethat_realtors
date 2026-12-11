@@ -1,0 +1,29 @@
+{% load realty_tags %}
+<article class="bp-pcard" data-status="{{ project.status }}" data-city="{{ project.location.city }}">
+  <div class="bp-pcard__media">
+    <a href="{% url 'project_page' project.slug %}" tabindex="-1" aria-hidden="true">
+      {% if project.image %}
+        <img src="{{ project.image|webp:640 }}" alt="" width="480" height="300" loading="lazy" decoding="async">
+      {% else %}
+        <span class="bp-pcard__fallback">Photo not uploaded</span>
+      {% endif %}
+    </a>
+    <span class="bp-pill bp-pill--{{ project.status }}">
+      {% if project.status == "construction" %}Ongoing{% elif project.status == "new" %}New Launch{% elif project.status == "ready" %}Completed{% else %}{{ project.get_status_display }}{% endif %}
+    </span>
+    <form method="post" action="{% url 'toggle_favorite' project.id %}" class="js-ajax-toggle" data-kind="favorite">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button type="submit" class="bp-heart{% if project.id in favorite_ids %} is-on{% endif %}" aria-label="Save {{ project.name }} to wishlist" aria-pressed="{% if project.id in favorite_ids %}true{% else %}false{% endif %}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.8 3.6 4.5 7 4.5c2.1 0 3.6 1.2 5 3 1.4-1.8 2.9-3 5-3 3.4 0 5.6 3.3 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg>
+      </button>
+    </form>
+  </div>
+  <div class="bp-pcard__body">
+    <h3><a href="{% url 'project_page' project.slug %}">{{ project.name }}</a></h3>
+    <p>{{ project.location.name }}, {{ project.location.city }}</p>
+    <p class="bp-pcard__config">{{ project.bhk|default:"Configuration on request" }}{% if project.property_type %} · {{ project.get_property_type_display }}{% endif %}</p>
+    <p class="bp-pcard__price">{% if project.price_from %}{{ project.price_from|inr_short }} <small>Onwards</small>{% else %}On request{% endif %}</p>
+    <a class="bd-btn bd-btn--gold" href="{% url 'project_page' project.slug %}">View Details →</a>
+  </div>
+</article>

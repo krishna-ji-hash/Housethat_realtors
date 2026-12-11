@@ -1,0 +1,101 @@
+{% extends "crm/base.html" %}
+{% load static crm_tags %}
+{% block title %}CRM Automation{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'crm/css/modules.css' %}?v=20261023d">{% endblock %}
+{% block content %}
+<div class="crm-mod">
+<div class="d-page-head">
+  <div>
+    <h1 class="d-page-title">CRM Automation Rules</h1>
+    <p class="d-page-sub">Preset in-app actions only. Unsafe trigger and action mixes are blocked. No SMS, email or WhatsApp is sent.</p>
+  </div>
+  {% if can_toggle %}
+  <div class="d-page-actions">
+    <a class="btn btn-primary" href="{% url 'crm:automation_log' %}?tab=templates">Use a template</a>
+  </div>
+  {% endif %}
+</div>
+<section class="d-card d-card--flush">
+  <nav class="d-tabs" aria-label="Automation views">
+    <a href="?tab=active" class="{% if tab == 'active' %}is-active{% endif %}">Active rules</a>
+    <a href="?tab=templates" class="{% if tab == 'templates' %}is-active{% endif %}">Rule templates</a>
+    <a href="?tab=history" class="{% if tab == 'history' %}is-active{% endif %}">Execution history</a>
+  </nav>
+
+  {% if tab == 'history' %}
+  <form class="d-toolbar" method="get">
+    <input type="hidden" name="tab" value="history">
+    <div class="d-field"><label class="d-label" for="a-status">Status</label>
+      <select id="a-status" class="d-input d-input--sm d-select" name="status" data-autosubmit>
+        <option value="">Any</option>{% for key, label in statuses %}<option value="{{ key }}"{% if filters.status == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select></div>
+    <div class="d-field"><label class="d-label" for="a-rule">Rule</label>
+      <select id="a-rule" class="d-input d-input--sm d-select" name="rule" data-autosubmit>
+        <option value="">Any rule</option>{% for rule in event_rules %}<option value="{{ rule }}"{% if filters.rule == rule %} selected{% endif %}>{{ rule }}</option>{% endfor %}
+      </select></div>
+    <div class="d-toolbar__actions"><button class="btn btn-sm btn-primary" type="submit">Filter</button></div>
+  </form>
+  {% if page.object_list %}
+  <div class="d-card__table"><div class="d-table-wrap">
+    <table class="d-table d-table--stack">
+      <thead><tr><th scope="col">When</th><th scope="col">Rule</th><th scope="col">Summary</th><th scope="col">Status</th><th scope="col">Attempts</th></tr></thead>
+      <tbody>{% for event in page.object_list %}
+        <tr>
+          <td data-label="When">{{ event.created_at|date:"d M Y, h:i A" }}</td>
+          <td data-label="Rule">{{ event.rule }}</td>
+          <td data-label="Summary">{{ event.summary }}{% if event.last_error %}<span class="cell-sub">{{ event.last_error }}</span>{% endif %}</td>
+          <td data-label="Status"><span class="badge tone-{% if event.status == 'ok' %}green{% elif event.status == 'retry' %}amber{% else %}red{% endif %}">{{ event.get_status_display }}</span></td>
+          <td data-label="Attempts">{{ event.attempts }}</td>
+        </tr>{% endfor %}
+      </tbody>
+    </table>
+  </div></div>
+  {% else %}
+    {% include "crm/partials/empty.html" with icon_name="activity" title="No automation events yet" text="Events appear when leads are assigned, staff are notified, or follow-ups are created." %}
+  {% endif %}
+  {% include "crm/partials/pagination.html" %}
+  {% elif tab == 'templates' %}
+  <div class="d-card__table"><div class="d-table-wrap">
+    <table class="d-table d-table--stack">
+      <thead><tr><th scope="col">Template</th><th scope="col">Trigger</th><th scope="col">Condition</th><th scope="col">Action</th><th scope="col">Status</th>{% if can_toggle %}<th scope="col">Activate</th>{% endif %}</tr></thead>
+      <tbody>{% for rule in templates %}
+        <tr>
+          <td data-label="Template">{{ rule.name }}</td>
+          <td data-label="Trigger">{{ rule.get_trigger_display }}</td>
+          <td data-label="Condition">{{ rule.condition }}</td>
+          <td data-label="Action">{{ rule.get_action_display }}</td>
+          <td data-label="Status"><span class="badge tone-{% if rule.is_active %}green{% else %}slate{% endif %}">{% if rule.is_active %}Active{% else %}Inactive{% endif %}</span></td>
+          {% if can_toggle %}<td data-label="Activate">
+            <form method="post" action="{% url 'crm:automation_activate' %}">{% csrf_token %}<input type="hidden" name="code" value="{{ rule.code }}"><button class="btn btn-sm btn-ghost" type="submit">Use template</button></form>
+          </td>{% endif %}
+        </tr>{% endfor %}
+      </tbody>
+    </table>
+  </div></div>
+  {% else %}
+  <div class="d-card__table"><div class="d-table-wrap">
+    <table class="d-table d-table--stack">
+      <thead><tr><th scope="col">Rule name</th><th scope="col">Trigger</th><th scope="col">Condition</th><th scope="col">Action</th><th scope="col">Status</th><th scope="col">Updated</th>{% if can_toggle %}<th scope="col">Toggle</th>{% endif %}</tr></thead>
+      <tbody>{% for rule in rules %}
+        <tr>
+          <td data-label="Rule name">{{ rule.name }}</td>
+          <td data-label="Trigger">{{ rule.get_trigger_display }}</td>
+          <td data-label="Condition">{{ rule.condition }}</td>
+          <td data-label="Action">{{ rule.get_action_display }}</td>
+          <td data-label="Status"><span class="badge tone-{% if rule.is_active %}green{% else %}slate{% endif %}">{% if rule.is_active %}Active{% else %}Inactive{% endif %}</span></td>
+          <td data-label="Updated">{{ rule.updated_at|date:"d M Y" }}</td>
+          {% if can_toggle %}<td data-label="Toggle">
+            <form method="post" action="{% url 'crm:automation_toggle' rule.pk %}">{% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <input type="hidden" name="active" value="{% if rule.is_active %}0{% else %}1{% endif %}">
+              <button class="btn btn-sm btn-ghost" type="submit">{% if rule.is_active %}Turn off{% else %}Turn on{% endif %}</button>
+            </form>
+          </td>{% endif %}
+        </tr>{% endfor %}
+      </tbody>
+    </table>
+  </div></div>
+  {% endif %}
+</section>
+</div>
+{% endblock %}

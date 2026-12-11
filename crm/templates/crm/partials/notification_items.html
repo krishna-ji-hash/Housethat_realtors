@@ -1,0 +1,31 @@
+{% load crm_tags %}
+{% if items %}
+<ul class="notif-list{% if compact %} notif-list--compact{% endif %}">
+  {% for n in items %}
+  <li class="notif notif--{{ n.level }}{% if not n.is_read %} is-unread{% endif %}" data-notif="{{ n.pk }}">
+    <span class="notif__icon">{% icon n.level|level_icon 18 %}</span>
+    <div class="notif__body">
+      <a class="notif__title" href="{% url 'crm:notification_open' n.pk %}">
+        {% if not n.is_read %}<span class="sr-only">Unread: </span>{% endif %}{{ n.title }}
+      </a>
+      {% if n.body %}<p class="notif__text">{{ n.body }}</p>{% endif %}
+      <p class="notif__meta"><span class="badge badge--sm tone-{{ n.level|tone }}">{{ n.get_level_display }}</span> <time datetime="{{ n.created_at|date:'c' }}">{{ n.created_at|timesince }} ago</time></p>
+    </div>
+    <div class="notif__actions">
+      {% if not n.is_read %}
+      <form method="post" action="{% url 'crm:notification_read' n.pk %}" data-ajax-form="read">
+        {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit" class="d-iconbtn d-iconbtn--sm" aria-label="Mark “{{ n.title }}” as read" title="Mark as read">{% icon "check" 16 %}</button>
+      </form>
+      {% endif %}
+      <form method="post" action="{% url 'crm:notification_dismiss' n.pk %}" data-ajax-form="dismiss">
+        {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit" class="d-iconbtn d-iconbtn--sm" aria-label="Dismiss “{{ n.title }}”" title="Dismiss">{% icon "x" 16 %}</button>
+      </form>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+  {% include "crm/partials/empty.html" with icon_name="bell" title="You're all caught up" text="New inquiries, assignments and follow-up reminders will appear here." small=compact %}
+{% endif %}

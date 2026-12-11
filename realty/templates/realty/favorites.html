@@ -1,0 +1,23 @@
+{% extends "realty/base.html" %}
+
+{% block title %}Saved Homes | HouseThat Realtors{% endblock %}
+{% block meta_description %}Projects you have saved on this device while browsing HouseThat Realtors.{% endblock %}
+
+{% block content %}
+<section class="inner-hero">
+  <div class="container">
+    <div class="eyebrow light">Your shortlist</div>
+    <h1>Saved <em>Homes</em></h1>
+    <p>Favorites are stored in this browser session so you can continue privately.</p>
+  </div>
+</section>
+<main class="section container">
+  <div class="cards four">
+    {% for project in projects %}
+      {% include "realty/partials/property_card.html" %}
+    {% empty %}
+      <div class="empty-state">No saved homes yet. Use the heart on any project card to build a shortlist.</div>
+    {% endfor %}
+  </div>
+</main>
+{% endblock %}

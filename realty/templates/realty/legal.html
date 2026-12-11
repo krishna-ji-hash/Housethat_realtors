@@ -1,0 +1,27 @@
+{% extends "realty/base.html" %}
+
+{% block title %}{% if page == "privacy" %}Privacy Policy{% elif page == "disclaimer" %}Disclaimer{% else %}Terms of Use{% endif %} | HouseThat Realtors{% endblock %}
+
+{% block content %}
+<section class="inner-hero">
+  <div class="container">
+    <div class="eyebrow light">HouseThat Realtors</div>
+    <h1>{% if page == "privacy" %}Privacy <em>Policy</em>{% elif page == "disclaimer" %}<em>Disclaimer</em>{% else %}Terms of <em>Use</em>{% endif %}</h1>
+  </div>
+</section>
+<article class="section container prose legal">
+  {% if page == "privacy" %}
+    <p>HouseThat Realtors collects inquiry details that you submit — name, mobile number, optional email, project interest, visit preferences and consent — so our team can respond. These leads are stored in our Django database and visible only in the private Admin.</p>
+    <p>We do not sell personal data. Session favorites and comparison lists stay on your device session. Newsletter emails are stored only after you give consent.</p>
+    <p>You may request correction or deletion of a lead by writing to the email published in Site Settings. This page is an operational notice for the website and should be reviewed by counsel before public launch.</p>
+  {% elif page == "disclaimer" %}
+    <p>Listings on this website describe projects as recorded in our catalog. Prices, configurations, areas, possession timelines, RERA numbers and images are indicative and may change without notice. Please confirm every detail with the developer and the relevant RERA authority before making a decision.</p>
+    <p>Images may be artistic impressions and are not an offer, contract or guarantee. EMI, comparison and ROI tools give illustrations only and are not financial advice.</p>
+    <p>HouseThat Realtors is not responsible for decisions made solely on the basis of website content. Have counsel review this disclaimer before public launch.</p>
+  {% else %}
+    <p>Project information, prices, RERA numbers and verification dates are published only when recorded in our catalog. They can change and should be reconfirmed before any transaction. EMI and ROI tools are illustrations, not loan offers or return guarantees.</p>
+    <p>Testimonials appear only after Admin approval. We do not invent occupancy, inventory counts or client reviews. Maps and WhatsApp links appear only when configured.</p>
+    <p>Use of this website does not create a brokerage mandate until it is agreed separately in writing. Have counsel review these terms before public launch.</p>
+  {% endif %}
+</article>
+{% endblock %}

@@ -1,0 +1,22 @@
+<div class="d-photo" data-photo>
+  {% if widget.slot_label %}
+  <div class="d-photo__meta">
+    <span class="d-photo__slot">{{ widget.slot_label }}</span>
+    {% if widget.slot_where %}<span class="d-photo__where">{{ widget.slot_where }}</span>{% endif %}
+  </div>
+  {% endif %}
+  <img class="d-img-preview" data-photo-preview {% if widget.is_initial and widget.value.url %}src="{{ widget.value.url }}"{% else %}hidden{% endif %} alt="" width="320" height="180">
+  <div class="d-photo__side">
+    <p class="d-photo__now" data-photo-status>{% if widget.is_initial and widget.value.url %}This photo is on the website now.{% else %}No photo yet. Click Upload photo to add one.{% endif %}</p>
+    <div class="d-photo__actions">
+      <label class="btn btn-primary d-photo__pick" data-photo-btn{% if widget.attrs.id %} for="{{ widget.attrs.id }}"{% endif %}>{% if widget.is_initial %}Replace photo{% else %}Upload photo{% endif %}</label>
+      <input type="{{ widget.type }}" name="{{ widget.name }}"{% include "django/forms/widgets/attrs.html" %} class="sr-only" data-photo-input tabindex="-1">
+      {% if not widget.required and widget.is_initial %}
+        <label class="d-photo__remove" for="{{ widget.checkbox_id }}" data-photo-remove>
+          <input type="checkbox" name="{{ widget.checkbox_name }}" id="{{ widget.checkbox_id }}"{% if widget.attrs.disabled %} disabled{% endif %}>
+          <span>Remove photo</span>
+        </label>
+      {% endif %}
+    </div>
+  </div>
+</div>

@@ -1,0 +1,16 @@
+# HouseThat CRM — proposed 15-minute scheduler (NOT ACTIVE).
+# Do not install until a Super Admin approves. Requires a prior database backup.
+# The management command already skips overlapping runs via backups/.crm_run_automation.lock
+#
+# Linux / systemd cron (project path must be replaced):
+# */15 * * * *  /var/www/housethat/.venv/bin/python /var/www/housethat/manage.py crm_run_automation >> /var/www/housethat/backups/crm_automation.log 2>&1
+#
+# Windows Task Scheduler (not created by this repo):
+#   Program:  D:\Housethat-Realtors\.venv\Scripts\python.exe
+#   Arguments: manage.py crm_run_automation
+#   Start in: D:\Housethat-Realtors
+#   Trigger: repeat every 15 minutes indefinitely
+#   Redirect: append stdout/stderr to D:\Housethat-Realtors\backups\crm_automation.log
+#
+# This job only writes in-app Notification and AutomationEvent rows.
+# It does not send SMS, WhatsApp or email.

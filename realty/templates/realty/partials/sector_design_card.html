@@ -1,0 +1,18 @@
+{% load static %}
+<article class="sc-card">
+  <div class="sc-card__media">
+    <a href="{% url 'listing' %}?q={{ name|urlencode }}&amp;sector={{ location.pk }}" tabindex="-1" aria-hidden="true">
+      <img src="{% static image %}" alt="" width="640" height="420" loading="lazy" decoding="async">
+    </a>
+    {% if featured %}<span class="sc-pill sc-pill--featured">Featured</span>{% endif %}
+    {% if badge %}<span class="sc-pill sc-pill--{{ badge|slugify }}">{{ badge }}</span>{% endif %}
+    <span class="sc-heart" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.8 3.6 4.5 7 4.5c2.1 0 3.6 1.2 5 3 1.4-1.8 2.9-3 5-3 3.4 0 5.6 3.3 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg></span>
+  </div>
+  <div class="sc-card__body">
+    <h3><a href="{% url 'listing' %}?q={{ name|urlencode }}&amp;sector={{ location.pk }}">{{ name }}</a></h3>
+    <p>{{ location.name }}, {{ location.city }}</p>
+    <p class="sc-card__config">{{ meta }}</p>
+    <p class="sc-card__price">{{ price }} <small>Onwards</small></p>
+    <a class="sc-btn sc-btn--gold" href="{% url 'listing' %}?q={{ name|urlencode }}&amp;sector={{ location.pk }}">View Details →</a>
+  </div>
+</article>

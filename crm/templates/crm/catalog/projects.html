@@ -1,0 +1,117 @@
+{% extends "crm/base.html" %}
+{% load crm_tags humanize realty_tags %}
+{% block title %}Properties{% endblock %}
+{% block content %}
+<div class="d-page-head">
+  <div>
+    <h1 class="d-page-title">Properties Management</h1>
+    <p class="d-page-sub">{% if status == "pending" %}Submitted listings waiting for an authorised reviewer.{% elif status == "published" %}Published projects currently live on the website.{% else %}Manage property listings, availability, pricing and media.{% endif %}</p>
+  </div>
+  {% if can_add %}<div class="d-page-actions"><a class="btn btn-gold" href="{% url 'crm:project_create' %}">{% icon "plus" 16 %} Add Property</a></div>{% endif %}
+</div>
+<section class="d-card d-card--flush">
+  {% include "crm/partials/catalog_tabs.html" %}
+  <nav class="d-tabs" aria-label="Publication status">
+    <a href="?status=active" class="{% if status == 'active' %}is-active{% endif %}">All active <span class="count">{{ active_count }}</span></a>
+    <a href="?status=draft" class="{% if status == 'draft' %}is-active{% endif %}">Drafts <span class="count">{{ counts.draft|default:0 }}</span></a>
+    <a href="?status=pending" class="{% if status == 'pending' %}is-active{% endif %}">Pending review <span class="count">{{ counts.pending|default:0 }}</span></a>
+    <a href="?status=published" class="{% if status == 'published' %}is-active{% endif %}">Published <span class="count">{{ counts.published|default:0 }}</span></a>
+    <a href="?status=archived" class="{% if status == 'archived' %}is-active{% endif %}">Archived <span class="count">{{ counts.archived|default:0 }}</span></a>
+  </nav>
+  <form class="d-toolbar" method="get" role="search" aria-label="Filter properties">
+    <input type="hidden" name="status" value="{{ status }}">
+    <div class="d-field d-field--grow"><label class="d-label" for="p-q">Search</label><input id="p-q" class="d-input d-input--sm" type="search" name="q" value="{{ filters.q }}" placeholder="Property, builder, location or RERA"></div>
+    <div class="d-field"><label class="d-label" for="p-loc">Location</label>
+      <select id="p-loc" class="d-input d-input--sm d-select" name="location" data-autosubmit>
+        <option value="">All locations</option>{% for l in locations %}<option value="{{ l.pk }}"{% if filters.location == l.pk|stringformat:'s' %} selected{% endif %}>{{ l.name }}{% if l.city %} · {{ l.city }}{% endif %}</option>{% endfor %}
+      </select></div>
+    <div class="d-field"><label class="d-label" for="p-builder">Builder</label>
+      <select id="p-builder" class="d-input d-input--sm d-select" name="builder" data-autosubmit>
+        <option value="">All builders</option>{% for b in builders %}<option value="{{ b.pk }}"{% if filters.builder == b.pk|stringformat:'s' %} selected{% endif %}>{{ b.name }}</option>{% endfor %}
+      </select></div>
+    <div class="d-field"><label class="d-label" for="p-type">Property type</label>
+      <select id="p-type" class="d-input d-input--sm d-select" name="type" data-autosubmit>
+        <option value="">All types</option>{% for key, label in property_types %}<option value="{{ key }}"{% if filters.type == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select></div>
+    <div class="d-field"><label class="d-label" for="p-construction">Construction</label>
+      <select id="p-construction" class="d-input d-input--sm d-select" name="construction" data-autosubmit>
+        <option value="">All statuses</option>{% for key, label in construction_statuses %}<option value="{{ key }}"{% if filters.construction == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select></div>
+    <div class="d-field"><label class="d-label" for="p-placement">Website slot</label>
+      <select id="p-placement" class="d-input d-input--sm d-select" name="placement" data-autosubmit>
+        <option value="">Any / all</option>{% for key, label in placement_sections %}<option value="{{ key }}"{% if filters.placement == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select></div>
+    <div class="d-field"><label class="d-label" for="p-featured">Featured</label>
+      <select id="p-featured" class="d-input d-input--sm d-select" name="featured" data-autosubmit>
+        <option value="">Any</option>
+        <option value="1"{% if filters.featured == '1' %} selected{% endif %}>Featured only</option>
+        <option value="0"{% if filters.featured == '0' %} selected{% endif %}>Not featured</option>
+      </select></div>
+    <div class="d-field d-field--check" style="align-self:center;margin-top:20px"><input class="d-check" type="checkbox" id="p-missing" name="missing" value="1"{% if filters.missing == '1' %} checked{% endif %} data-autosubmit><label class="d-label" for="p-missing">Missing RERA, image or description</label></div>
+    <div class="d-toolbar__actions"><button class="btn btn-sm btn-primary" type="submit">{% icon "filter" 16 %} Apply</button></div>
+  </form>
+  {% if page.object_list %}
+  {% if can_change and not seo_only %}
+  <form id="project-bulk" method="post" action="{% url 'crm:project_bulk' %}">
+    {% csrf_token %}
+    <input type="hidden" name="next_status" value="{{ status }}">
+    <div class="d-toolbar">
+      <div class="d-field"><label class="d-label" for="bulk-action">Bulk action</label>
+        <select id="bulk-action" class="d-input d-input--sm d-select" name="action">
+          <option value="submit">Submit for review</option>
+          {% if can_publish %}<option value="publish">Publish</option><option value="reject">Send back to draft</option><option value="unpublish">Unpublish</option>{% endif %}
+          <option value="archive">Archive</option>
+          <option value="restore">Restore as draft</option>
+          {% if can_delete %}<option value="delete">Delete permanently</option>{% endif %}
+        </select>
+      </div>
+      <div class="d-toolbar__actions"><button class="btn btn-sm btn-primary" type="submit" data-bulk-confirm>Apply to selected</button></div>
+    </div>
+  </form>
+  {% endif %}
+  <div class="d-card__table"><div class="d-table-wrap">
+    <table class="d-table d-table--stack">
+      <thead><tr>{% if can_change and not seo_only %}<th scope="col"><input class="d-check" type="checkbox" data-check-all aria-label="Select all properties on this page"></th>{% endif %}<th scope="col">Property</th><th scope="col">Project</th><th scope="col">Location</th><th scope="col">Type</th><th scope="col">Price</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>{% for p in page.object_list %}
+        <tr>
+          {% if can_change and not seo_only %}<td data-label="Select"><input class="d-check" type="checkbox" form="project-bulk" name="ids" value="{{ p.pk }}" aria-label="Select {{ p.name }}"></td>{% endif %}
+          <td data-label="Property"><span class="pl-cell">{% if p.image %}<img class="pl-thumb" src="{{ p.image|webp:480 }}" alt="" width="56" height="42" loading="lazy">{% else %}<span class="pl-thumb">{% icon "image" 18 %}</span>{% endif %}
+            <span><span class="cell-main">{{ p.name }}</span><span class="cell-sub">{{ p.get_property_type_display }}{% if p.bhk %} · {{ p.bhk }}{% endif %}{% if not p.rera_number %} · <span class="text-danger">No RERA</span>{% endif %}</span></span></span></td>
+          <td data-label="Project">{{ p.project_name|default:p.builder.name }}</td>
+          <td data-label="Location">{{ p.location.name }}</td>
+          <td data-label="Type">{{ p.get_property_type_display }}</td>
+          <td data-label="Price">{{ p.price_from|inr_short }}</td>
+          <td data-label="Status"><span class="badge tone-{{ p.publication_status|tone }}">{{ p.get_publication_status_display }}</span></td>
+          <td data-label="" class="actions">
+            {% if p.publication_status == "published" %}<a class="btn btn-sm btn-ghost" href="{{ p.get_absolute_url }}" target="_blank" rel="noopener" aria-label="View {{ p.name }} on website">{% icon "external" 14 %}</a>{% endif %}
+            <a class="btn btn-sm btn-ghost" href="{% url 'crm:project_history' p.slug %}">History</a>
+            {% if can_change %}<a class="btn btn-sm btn-ghost" href="{% url 'crm:project_edit' p.slug %}">{% if seo_only %}Edit SEO{% else %}Edit{% endif %}</a>{% endif %}
+            {% if can_delete and not seo_only %}
+            <form method="post" action="{% url 'crm:project_delete' p.pk %}" class="d-inline" data-confirm="Delete “{{ p.name }}”? It will be removed from the website and this list. This cannot be undone.">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>{% endfor %}
+      </tbody>
+    </table>
+  </div></div>
+  <script>
+    document.querySelector("[data-check-all]")?.addEventListener("change", function (event) {
+      document.querySelectorAll('input[name="ids"]').forEach(function (box) { box.checked = event.target.checked; });
+    });
+    document.getElementById("project-bulk")?.addEventListener("submit", function (event) {
+      var action = document.getElementById("bulk-action");
+      if (action && action.value === "delete" && !window.confirm("Delete the selected properties permanently? They will be removed from the website and this list. This cannot be undone.")) {
+        event.preventDefault();
+      }
+    });
+  </script>
+  {% else %}
+    {% if can_add %}{% url 'crm:project_create' as add_url %}{% endif %}
+    {% include "crm/partials/empty.html" with icon_name="building" title="No properties here yet" text="Add properties with their builder, location, price and photos. New listings stay hidden until a reviewer publishes them." action_url=add_url action_label="Add Property" %}
+  {% endif %}
+  {% include "crm/partials/pagination.html" %}
+</section>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% if slug == "ace-group" %}
+<svg class="bd-mark" viewBox="0 0 132 40" role="img" aria-label="ACE"><path fill="#E23B2F" d="M4 32 16 6l12 26h-6l-1.6-4H11.6L10 32zM13.2 23h5.6L16 15z"/><text x="34" y="28" fill="#E23B2F" font-family="Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="1">ACE</text></svg>
+{% elif slug == "ats-group" %}
+<svg class="bd-mark" viewBox="0 0 120 40" role="img" aria-label="ATS"><path fill="#5B6472" d="M4 30 14 8l6 12 6-12 10 22h-7l-3.2-8-2.8 6h-6l-2.8-6L16 30z"/><text x="42" y="28" fill="#3E4654" font-family="Arial, sans-serif" font-size="20" font-weight="800">ATS</text></svg>
+{% elif slug == "godrej-properties" %}
+<svg class="bd-mark" viewBox="0 0 150 44" role="img" aria-label="Godrej Properties"><text x="0" y="24" fill="#1F7A3A" font-family="Georgia, serif" font-size="22" font-style="italic">Godrej</text><text x="0" y="38" fill="#1F7A3A" font-family="Arial, sans-serif" font-size="8" font-weight="700" letter-spacing="1.4">PROPERTIES</text></svg>
+{% elif slug == "mahagun-group" %}
+<svg class="bd-mark" viewBox="0 0 150 36" role="img" aria-label="Mahagun"><text x="0" y="26" fill="#0B1F33" font-family="Arial, sans-serif" font-size="18" font-weight="800" letter-spacing="1.5">MAHAGUN</text></svg>
+{% elif slug == "county-group" %}
+<svg class="bd-mark" viewBox="0 0 150 40" role="img" aria-label="County Group"><text x="0" y="18" fill="#8A6A3B" font-family="Georgia, serif" font-size="16" font-weight="700">County</text><text x="0" y="34" fill="#8A6A3B" font-family="Arial, sans-serif" font-size="9" letter-spacing="2">GROUP</text></svg>
+{% elif slug == "gaurs-group" %}
+<svg class="bd-mark" viewBox="0 0 130 36" role="img" aria-label="Gaurs"><text x="0" y="26" fill="#6D28D9" font-family="Arial, sans-serif" font-size="20" font-weight="800" letter-spacing="1">GAURS</text></svg>
+{% elif slug == "experion-developers" %}
+<svg class="bd-mark" viewBox="0 0 160 36" role="img" aria-label="Experion"><text x="0" y="26" fill="#1D4E89" font-family="Arial, sans-serif" font-size="18" font-weight="800" letter-spacing="1">EXPERION</text></svg>
+{% elif slug == "purvanchal-group" %}
+<svg class="bd-mark" viewBox="0 0 170 36" role="img" aria-label="Purvanchal"><text x="0" y="26" fill="#7C2D12" font-family="Arial, sans-serif" font-size="16" font-weight="800" letter-spacing=".6">PURVANCHAL</text></svg>
+{% else %}
+<span class="bd-mark bd-mark--text">{{ slug|slice:":3"|upper }}</span>
+{% endif %}

@@ -1,0 +1,345 @@
+{% extends "crm/base.html" %}
+{% load static crm_tags %}
+{% block title %}{{ title }}{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{% static 'crm/css/article-editor.css' %}?v=20261211a">
+{% endblock %}
+{% block content %}
+<a class="d-back" href="{{ list_url|default:'/dashboard/content/articles/?kind=blogs' }}">{% icon "arrow-left" 16 %} Back</a>
+<div class="d-page-head">
+  <div>
+    <h1 class="d-page-title">{{ title }}</h1>
+    <p class="d-page-sub">{% if is_story %}Web stories stay private until a publisher makes them live.{% else %}Whatever you format here is what readers see on Insights after publish.{% endif %}</p>
+  </div>
+  <div class="d-page-actions">
+    <p class="ae-save-status" data-save-status>Drafts stay unpublished until you choose Publish.</p>
+    {% if can_delete and object and object.slug %}
+    <form method="post" action="{% url 'crm:article_delete' object.slug %}" class="d-inline" data-confirm="Delete “{{ object.title }}”? It will be removed from the website permanently.">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ list_url }}">
+      <button type="submit" class="btn btn-danger">{% icon "trash" 16 %} Delete</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% if seo_only %}<div class="d-banner d-banner--info">{% icon "info" 18 %} Your role can edit SEO fields only.</div>{% endif %}
+<form class="ae" method="post" enctype="multipart/form-data" novalidate
+      data-editor-form
+      data-article-id="{{ object.pk|default:'' }}"
+      data-updated-at="{% if object %}{{ object.updated_at.isoformat }}{% endif %}"
+      data-autosave-url="{% if object %}{% url 'crm:article_autosave' object.slug %}{% else %}{% url 'crm:article_autosave_create' %}{% endif %}"
+      data-media-url="{% url 'crm:article_media_upload' %}"
+      data-preview-url="{% url 'crm:article_preview_render' %}"
+      data-edit-url-template="{% url 'crm:article_create' %}"
+      data-story="{% if is_story %}1{% endif %}">
+  {% csrf_token %}
+  {% if form.format %}{{ form.format }}{% endif %}
+  {% if form.non_field_errors or form.errors %}
+  <div class="d-form-errors" role="alert">
+    {% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}
+    {% for field in form %}{% for e in field.errors %}<p>{{ field.label }}: {{ e }}</p>{% endfor %}{% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="ae-layout">
+    <div class="ae-main">
+      {% if form.insight_category %}
+      <div class="ae-category">
+        {% include "crm/partials/field.html" with field=form.insight_category %}
+      </div>
+      {% endif %}
+      {% if form.title %}{% include "crm/partials/field.html" with field=form.title %}{% endif %}
+      {% if form.slug %}
+      <div class="ae-slug">
+        {% include "crm/partials/field.html" with field=form.slug %}
+        <button type="button" class="btn btn-ghost" data-slug-from="id_title" data-slug-to="id_slug">Generate</button>
+      </div>
+      {% endif %}
+      {% if form.excerpt %}{% include "crm/partials/field.html" with field=form.excerpt %}{% endif %}
+      {% if formset %}
+      <div class="ae-slides">
+        <div class="ae-slides__head">
+          <h2>Story slides</h2>
+          <p class="d-help">Each slide is one full-screen card in the viewer. Aim for 4–8 slides: heading, short line, and image or video.</p>
+        </div>
+        {{ formset.management_form }}
+        <div class="ae-slides__list">
+          {% for item in formset %}
+          <div class="ae-slide{% if item.DELETE.value %} is-deleted{% endif %}">
+            <div class="ae-slide__bar">
+              <strong>Slide {{ forloop.counter }}</strong>
+              {% if item.DELETE %}<label class="ae-slide__delete">{{ item.DELETE }} Remove</label>{% endif %}
+            </div>
+            {% for hidden in item.hidden_fields %}{{ hidden }}{% endfor %}
+            <div class="ae-slide__fields">
+              {% for field in item.visible_fields %}
+                {% if field.name != "DELETE" %}{% include "crm/partials/field.html" with field=field %}{% endif %}
+              {% endfor %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+      {% if form.body and not is_story %}
+      <div class="d-field ae-editor{% if form.body.errors %} has-error{% endif %}">
+        <label class="d-label" for="{{ form.body.id_for_label }}">{{ form.body.label }}</label>
+        <div class="ae-toolbar" data-editor-toolbar hidden>
+          <button type="button" data-wrap="strong" title="Bold">B</button>
+          <button type="button" data-wrap="em" title="Italic">I</button>
+          <button type="button" data-wrap="u" title="Underline">U</button>
+          <button type="button" data-wrap="h2" title="Heading">H2</button>
+          <button type="button" data-wrap="blockquote" title="Quote">“</button>
+          <button type="button" data-wrap="ul" title="List">•</button>
+        </div>
+        {{ form.body }}
+        <p class="d-help">Headings, lists, tables, links and images are stored as filtered HTML. Scripts and unsafe embeds are stripped on save.</p>
+        {% for error in form.body.errors %}<p class="d-error">{{ error }}</p>{% endfor %}
+      </div>
+      {% endif %}
+
+      {% if form.banner_image or form.image or form.og_image %}
+      <details class="ae-fold" open>
+        <summary>{% if is_story %}Story cover &amp; share image{% else %}Images by category{% endif %}</summary>
+        {% if is_story %}
+        <div class="ae-img-guide" role="note">
+          <p><strong>Story cover</strong> → <code>/web-stories/</code> listing cards (portrait 9:16 preferred).</p>
+          <p><strong>SEO · OG image</strong> → WhatsApp / Facebook share. Blank → cover.</p>
+          <p class="d-help" style="margin:0">Slide images below are for the full-screen viewer, not the listing cover.</p>
+        </div>
+        {% else %}
+        <div class="ae-img-guide" role="note">
+          <p><strong>1. Banner (WebP only)</strong> → article page ke top hero banner pe.</p>
+          <p><strong>2. Article image</strong> → Insights listing cards + article body ke upar.</p>
+          <p><strong>3. SEO · OG image</strong> → WhatsApp / Facebook / Twitter share. Blank → Article image.</p>
+          <p class="d-help" style="margin:0">Body ke andar extra images editor toolbar se insert karein. Remove photo tick karke Save dabayein.</p>
+        </div>
+        {% endif %}
+        <div class="ae-img-slots{% if is_story %} ae-img-slots--story{% endif %}">
+          {% if form.banner_image and not is_story %}
+          <div class="ae-img-slot">
+            <p class="ae-img-slot__cat">1 · Banner · WebP only</p>
+            <p class="d-help">Article page top hero banner. JPG/PNG allowed nahi.</p>
+            {% include "crm/partials/field.html" with field=form.banner_image %}
+          </div>
+          {% endif %}
+          {% if form.image %}
+          <div class="ae-img-slot">
+            <p class="ae-img-slot__cat">{% if is_story %}Story cover{% else %}2 · Article image{% endif %}</p>
+            <p class="d-help">{% if is_story %}Listing card cover. Portrait crop works best.{% else %}Listing cards + content ke upar wali image.{% endif %}</p>
+            {% include "crm/partials/field.html" with field=form.image %}
+          </div>
+          {% endif %}
+          {% if form.og_image %}
+          <div class="ae-img-slot">
+            <p class="ae-img-slot__cat">{% if is_story %}SEO · OG image{% else %}3 · SEO · OG image{% endif %}</p>
+            <p class="d-help">Social share. Blank → {% if is_story %}cover{% else %}Article image{% endif %}.</p>
+            {% include "crm/partials/field.html" with field=form.og_image %}
+          </div>
+          {% endif %}
+        </div>
+      </details>
+      {% endif %}
+
+      {% if form.related_project or form.related_projects or form.related_locations or form.related_builders %}
+      <details class="ae-fold">
+        <summary>Related Projects / Locations / Builders</summary>
+        <p class="d-help">Public pages only show published inventory. Nothing is invented from these links.</p>
+        {% if form.related_project %}{% include "crm/partials/field.html" with field=form.related_project %}{% endif %}
+        {% if form.related_projects %}{% include "crm/partials/field.html" with field=form.related_projects %}{% endif %}
+        {% if form.related_locations %}{% include "crm/partials/field.html" with field=form.related_locations %}{% endif %}
+        {% if form.related_builders %}{% include "crm/partials/field.html" with field=form.related_builders %}{% endif %}
+      </details>
+      {% endif %}
+
+      {% if form.ai_summary or form.short_answer or form.key_takeaways %}
+      <details class="ae-fold" open>
+        <summary>AI Content · manual + automatic</summary>
+        <p class="d-help">
+          Auto drafts are suggestions only. AI answers stay hidden on the website until you tick
+          <strong>Human reviewed AI answers</strong>.
+        </p>
+        {% if object and object.pk and not seo_only %}
+        <div class="ae-ai-toolbar">
+          <button class="btn btn-ghost" type="submit" name="editor_action" value="generate_ai">Generate AI draft suggestions</button>
+          <label class="ae-ai-overwrite">
+            <input type="checkbox" name="ai_overwrite" value="1" class="d-check">
+            <span>Overwrite existing AI fields</span>
+          </label>
+        </div>
+        {% endif %}
+        {% if object %}
+        <p class="d-help">
+          Last reviewed:
+          {% if object.last_reviewed_at %}{{ object.last_reviewed_at|date:"d M Y, H:i" }}{% else %}—{% endif %}
+          · Content updated: {{ object.updated_at|date:"d M Y, H:i" }}
+          {% if object.ai_content_reviewed %} · <span class="badge tone-green">AI reviewed</span>{% else %} · <span class="badge tone-amber">AI needs review</span>{% endif %}
+        </p>
+        {% endif %}
+        {% if form.ai_summary %}{% include "crm/partials/field.html" with field=form.ai_summary %}{% endif %}
+        {% if form.short_answer %}{% include "crm/partials/field.html" with field=form.short_answer %}{% endif %}
+        {% if form.key_takeaways %}{% include "crm/partials/field.html" with field=form.key_takeaways %}{% endif %}
+        {% if form.important_questions %}{% include "crm/partials/field.html" with field=form.important_questions %}{% endif %}
+        {% if form.content_faqs %}{% include "crm/partials/field.html" with field=form.content_faqs %}{% endif %}
+        {% if form.reviewer_name %}{% include "crm/partials/field.html" with field=form.reviewer_name %}{% endif %}
+        {% if form.reviewer_role %}{% include "crm/partials/field.html" with field=form.reviewer_role %}{% endif %}
+        {% if form.source_references %}{% include "crm/partials/field.html" with field=form.source_references %}{% endif %}
+        {% if form.verified_at %}{% include "crm/partials/field.html" with field=form.verified_at %}{% endif %}
+        {% if form.internal_references %}{% include "crm/partials/field.html" with field=form.internal_references %}{% endif %}
+        {% if form.ai_visibility_notes %}{% include "crm/partials/field.html" with field=form.ai_visibility_notes %}{% endif %}
+        {% if form.ai_content_reviewed %}{% include "crm/partials/field.html" with field=form.ai_content_reviewed %}{% endif %}
+        {% if ai_suggestions %}
+        <div class="d-help" style="margin-top:12px">
+          <p><strong>Live suggestion preview</strong> (not saved until you click Generate)</p>
+          {% if ai_suggestions.ai_summary %}<p>Summary: {{ ai_suggestions.ai_summary|truncatechars:160 }}</p>{% endif %}
+          {% if ai_suggestions.key_takeaways %}<p>Takeaways ready: {{ ai_suggestions.key_takeaways|linebreaksbr }}</p>{% endif %}
+        </div>
+        {% endif %}
+        {% if form.cta_kind %}{% include "crm/partials/field.html" with field=form.cta_kind %}{% endif %}
+      </details>
+      {% elif form.source_references or form.verified_at or form.cta_kind %}
+      <details class="ae-fold">
+        <summary>Source References and CTA</summary>
+        {% if form.source_references %}{% include "crm/partials/field.html" with field=form.source_references %}{% endif %}
+        {% if form.verified_at %}{% include "crm/partials/field.html" with field=form.verified_at %}{% endif %}
+        {% if form.reviewer_name %}{% include "crm/partials/field.html" with field=form.reviewer_name %}{% endif %}
+        {% if form.cta_kind %}{% include "crm/partials/field.html" with field=form.cta_kind %}{% endif %}
+      </details>
+      {% endif %}
+
+      <details class="ae-fold pe-seo" open data-seo-manager>
+        <summary>SEO Manager</summary>
+        <p class="d-help">Fill only the manual fields below. Canonical, robots, schema, OG/Twitter fallbacks and redirects stay automatic.</p>
+
+        <div class="ae-seo-preview" data-seo-preview>
+          <p class="ae-seo-preview__label">Google-style snippet</p>
+          <p class="ae-seo-preview__url" data-seo-url>housethat.in/insights/…</p>
+          <p class="ae-seo-preview__title" data-seo-title>Article title</p>
+          <p class="ae-seo-preview__desc" data-seo-desc>Meta description</p>
+        </div>
+        <div class="ae-seo-social" data-seo-social>
+          <p class="ae-seo-preview__label">Social sharing preview</p>
+          <strong data-seo-og-title>Title</strong>
+          <span data-seo-og-desc>Description</span>
+        </div>
+        <ul class="ae-seo-check" data-seo-check></ul>
+
+        <div class="pe-seo-panel">
+          <h3 class="pe-seo-panel__title">Manual — search &amp; content</h3>
+          <p class="d-help" style="margin-top:0">Admin fills these. Blank title/description fall back from the article title and excerpt.</p>
+          {% if form.seo_title %}{% include "crm/partials/field.html" with field=form.seo_title %}{% endif %}
+          {% if form.seo_description %}{% include "crm/partials/field.html" with field=form.seo_description %}{% endif %}
+          {% if form.focus_keyword %}{% include "crm/partials/field.html" with field=form.focus_keyword %}{% endif %}
+          {% if form.secondary_keywords %}{% include "crm/partials/field.html" with field=form.secondary_keywords %}{% endif %}
+          {% if form.seo_h1 %}{% include "crm/partials/field.html" with field=form.seo_h1 %}{% endif %}
+          {% if form.image_alt %}{% include "crm/partials/field.html" with field=form.image_alt %}{% endif %}
+          {% if form.auto_redirect_on_slug_change %}
+          <label class="pe-seo-switch">
+            {{ form.auto_redirect_on_slug_change }}
+            <span class="pe-seo-switch__ui" aria-hidden="true"></span>
+            <span class="pe-seo-switch__copy">
+              <strong>Auto-create 301 when slug changes</strong>
+              <small>ON = old insight URL permanently redirects to the new path.</small>
+            </span>
+          </label>
+          {% endif %}
+          <p class="d-help">H2/H3 come from the article body. The SEO slug is at the top under the title.</p>
+        </div>
+
+        <div class="pe-seo-panel">
+          <h3 class="pe-seo-panel__title">Manual — social (optional custom)</h3>
+          <p class="d-help" style="margin-top:0">Leave blank to use SEO title / meta description / Article image. Banner + Article + OG uploads are under <strong>Images by category</strong>.</p>
+          {% if form.og_title %}{% include "crm/partials/field.html" with field=form.og_title %}{% endif %}
+          {% if form.og_description %}{% include "crm/partials/field.html" with field=form.og_description %}{% endif %}
+        </div>
+
+        {% if form.short_answer or form.content_faqs %}
+        <div class="pe-seo-panel">
+          <h3 class="pe-seo-panel__title">Manual — FAQs &amp; short answer</h3>
+          <p class="d-help" style="margin-top:0">Edit in the <strong>AI Content</strong> panel above. Manual short answer and FAQs show publicly when filled.</p>
+          {% if seo_only %}
+            {% if form.short_answer %}{% include "crm/partials/field.html" with field=form.short_answer %}{% endif %}
+            {% if form.content_faqs %}{% include "crm/partials/field.html" with field=form.content_faqs %}{% endif %}
+          {% endif %}
+        </div>
+        {% endif %}
+
+        <details class="pe-more-fields pe-seo-more">
+          <summary>Automatic overrides (optional — system already handles these)</summary>
+          <p class="d-help">Canonical and indexing generate automatically. Fill only to override.</p>
+          {% if form.canonical_url %}{% include "crm/partials/field.html" with field=form.canonical_url %}{% endif %}
+          {% if form.robots_index %}{% include "crm/partials/field.html" with field=form.robots_index %}{% endif %}
+        </details>
+      </details>
+
+      {% if form.body and is_story %}{{ form.body }}{% endif %}
+
+      {% if revisions %}
+      <details class="ae-fold">
+        <summary>Version history</summary>
+        <ul class="ae-revisions">
+          {% for rev in revisions %}
+          <li>
+            <span>{{ rev.created_at|date:"d M Y, H:i" }} · {{ rev.editor.get_full_name|default:rev.editor.username|default:"Unknown editor" }} · {{ rev.note }}</span>
+            <button class="btn btn-ghost" type="submit" name="editor_action" value="restore" formaction="" data-revision="{{ rev.pk }}">Restore</button>
+          </li>
+          {% endfor %}
+        </ul>
+        <input type="hidden" name="revision_id" value="" data-revision-id>
+      </details>
+      {% endif %}
+    </div>
+
+    <aside class="ae-side">
+      {% if is_story %}
+      <div class="ae-checklist" role="note">
+        <h2>Publish checklist</h2>
+        <ol>
+          <li>Add a <strong>story cover</strong> (listing card)</li>
+          <li>Add <strong>at least 1 slide</strong> (heading + media)</li>
+          <li>Pick a <strong>category</strong></li>
+          <li>Click <strong>Save &amp; Publish</strong> → live on <code>/web-stories/</code></li>
+        </ol>
+      </div>
+      {% endif %}
+      {% if form.status %}{% include "crm/partials/field.html" with field=form.status %}{% endif %}
+      {% if form.author and not is_story %}{% include "crm/partials/field.html" with field=form.author %}{% endif %}
+      {% if form.author_name and not is_story %}{% include "crm/partials/field.html" with field=form.author_name %}{% endif %}
+      {% if form.author_role and not is_story %}{% include "crm/partials/field.html" with field=form.author_role %}{% endif %}
+      {% if form.author_bio and not is_story %}{% include "crm/partials/field.html" with field=form.author_bio %}{% endif %}
+      {% if form.published_at %}{% include "crm/partials/field.html" with field=form.published_at %}{% endif %}
+      {% if form.scheduled_at %}{% include "crm/partials/field.html" with field=form.scheduled_at %}{% endif %}
+      {% if is_story and form.category %}
+        {% include "crm/partials/field.html" with field=form.category %}
+      {% endif %}
+      {% if form.language %}{% include "crm/partials/field.html" with field=form.language %}{% endif %}
+      {% if form.tags and not is_story %}{% include "crm/partials/field.html" with field=form.tags %}{% endif %}
+      <div class="ae-toggle">
+        {% if form.featured %}{% include "crm/partials/field.html" with field=form.featured %}{% endif %}
+        {% if form.allow_comments and not is_story %}{% include "crm/partials/field.html" with field=form.allow_comments %}{% endif %}
+      </div>
+      <div class="ae-actions">
+        {% if not is_story %}<button class="btn btn-ghost" type="button" data-live-preview>Preview Article</button>{% endif %}
+        <button class="btn btn-ghost" type="submit" name="editor_action" value="preview">{% if is_story %}Preview story{% else %}Open public preview{% endif %}</button>
+        <button class="btn btn-ghost" type="submit" name="editor_action" value="draft">Save Draft</button>
+        <button class="btn btn-ghost" type="submit" name="editor_action" value="review">Submit for Review</button>
+        {% if can_publish %}<button class="btn btn-primary" type="submit" name="editor_action" value="publish">Save &amp; Publish</button>{% endif %}
+      </div>
+    </aside>
+  </div>
+</form>
+
+<dialog class="ae-preview-dialog" data-preview-dialog>
+  <div class="ae-preview-dialog__bar">
+    <strong>Article preview</strong>
+    <span>
+      <button type="button" class="btn btn-ghost" data-preview-width="desktop">Desktop</button>
+      <button type="button" class="btn btn-ghost" data-preview-width="mobile">Mobile</button>
+      <button type="button" class="btn btn-ghost" data-preview-close>Close</button>
+    </span>
+  </div>
+  <iframe class="ae-preview-frame is-desktop" data-preview-frame title="Article preview"></iframe>
+</dialog>
+{% if not is_story %}<script src="https://cdn.jsdelivr.net/npm/tinymce@7.6.1/tinymce.min.js" referrerpolicy="origin"></script>{% endif %}
+<script src="{% static 'crm/js/article-editor.js' %}?v=20261210c"></script>
+{% endblock %}

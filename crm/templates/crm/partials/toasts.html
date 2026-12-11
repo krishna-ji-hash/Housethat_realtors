@@ -1,0 +1,24 @@
+{% load crm_tags %}
+{# Polite region for success/info/warning; assertive region for errors so screen readers interrupt. #}
+<div class="d-toasts" data-toasts>
+  <div class="d-toasts__region" role="status" aria-live="polite" aria-atomic="false" data-toast-region="polite">
+    {% for message in messages %}{% if message.level_tag != "error" %}
+      {% with level=message.level_tag|default:"info" %}
+      <div class="toast toast--{% if level == 'debug' %}info{% else %}{{ level }}{% endif %}" data-toast>
+        <span class="toast__icon">{% icon level|level_icon 20 %}</span>
+        <p class="toast__text">{{ message }}</p>
+        <button type="button" class="toast__close" data-toast-close aria-label="Dismiss message">{% icon "x" 16 %}</button>
+      </div>
+      {% endwith %}
+    {% endif %}{% endfor %}
+  </div>
+  <div class="d-toasts__region" role="alert" aria-live="assertive" aria-atomic="false" data-toast-region="assertive">
+    {% for message in messages %}{% if message.level_tag == "error" %}
+      <div class="toast toast--error" data-toast data-toast-sticky>
+        <span class="toast__icon">{% icon "x-circle" 20 %}</span>
+        <p class="toast__text">{{ message }}</p>
+        <button type="button" class="toast__close" data-toast-close aria-label="Dismiss message">{% icon "x" 16 %}</button>
+      </div>
+    {% endif %}{% endfor %}
+  </div>
+</div>

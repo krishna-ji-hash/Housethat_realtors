@@ -1,0 +1,33 @@
+{% load realty_tags %}
+<article class="bd-card{% if featured %} bd-card--feature{% endif %}">
+  <div class="bd-card__top">
+    <a class="bd-card__logo" href="{{ builder.get_absolute_url }}">
+      {% if builder.logo %}
+        <img src="{{ builder.logo|webp:320 }}" alt="" width="140" height="52">
+      {% else %}
+        <span aria-hidden="true">{{ builder.monogram }}</span>
+      {% endif %}
+    </a>
+    <h3><a href="{{ builder.get_absolute_url }}">{{ builder.name }}</a></h3>
+    <p class="bd-card__count">{{ builder.project_count }} Project{{ builder.project_count|pluralize }}</p>
+    {% if builder.city_label %}
+      <p class="bd-card__where">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.2"/></svg>
+        {{ builder.city_label }}
+      </p>
+    {% endif %}
+    {% if not featured and builder.about %}
+      <p class="bd-card__about">{{ builder.about|truncatewords:26 }}</p>
+    {% endif %}
+  </div>
+  <div class="bd-card__photo">
+    {% if builder.card_image %}
+      <img src="{{ builder.card_image|webp:800 }}" alt="" width="640" height="360" loading="lazy" decoding="async">
+    {% else %}
+      <span class="bd-card__fallback">Photo not uploaded</span>
+    {% endif %}
+    <a class="bd-go" href="{{ builder.get_absolute_url }}" aria-label="View {{ builder.name }}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+    </a>
+  </div>
+</article>

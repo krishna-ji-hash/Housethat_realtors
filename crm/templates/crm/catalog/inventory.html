@@ -1,0 +1,59 @@
+{% extends "crm/base.html" %}
+{% load crm_tags realty_tags %}
+{% block title %}Inventory{% endblock %}
+{% block content %}
+<div class="d-page-head">
+  <div>
+    <h1 class="d-page-title">Properties Management</h1>
+    <p class="d-page-sub">Configurations recorded as floor plans, with the property’s availability. Rows appear only when a floor plan has been saved.</p>
+  </div>
+</div>
+<section class="d-card d-card--flush">
+  {% include "crm/partials/catalog_tabs.html" %}
+  <form class="d-toolbar" method="get" role="search" aria-label="Filter inventory">
+    <div class="d-field d-field--grow"><label class="d-label" for="inv-q">Search</label><input id="inv-q" class="d-input d-input--sm" type="search" name="q" value="{{ filters.q }}" placeholder="Property or configuration"></div>
+    <div class="d-field"><label class="d-label" for="inv-status">Publication</label>
+      <select id="inv-status" class="d-input d-input--sm d-select" name="status">
+        <option value="active"{% if status == "active" %} selected{% endif %}>All active</option>
+        <option value="published"{% if status == "published" %} selected{% endif %}>Published</option>
+        <option value="pending"{% if status == "pending" %} selected{% endif %}>Pending review</option>
+        <option value="draft"{% if status == "draft" %} selected{% endif %}>Drafts</option>
+        <option value="archived"{% if status == "archived" %} selected{% endif %}>Archived</option>
+      </select></div>
+    <div class="d-field"><label class="d-label" for="inv-avail">Availability</label>
+      <select id="inv-avail" class="d-input d-input--sm d-select" name="availability">
+        <option value="">Any</option>
+        {% for value, label in availability_choices %}<option value="{{ value }}"{% if availability == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select></div>
+    <div class="d-toolbar__actions"><button class="btn btn-sm btn-primary" type="submit">{% icon "filter" 16 %} Apply</button></div>
+  </form>
+  {% if page.object_list %}
+  <div class="d-card__table"><div class="d-table-wrap">
+    <table class="d-table d-table--stack">
+      <thead><tr><th scope="col">Property</th><th scope="col">Configuration</th><th scope="col">Super area</th><th scope="col">Carpet area</th><th scope="col">Price</th><th scope="col">Availability</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>{% for plan in page.object_list %}
+        <tr>
+          <td data-label="Property"><span class="cell-main">{{ plan.project.name }}</span><span class="cell-sub">{{ plan.project.location.name }}</span></td>
+          <td data-label="Configuration">{{ plan.title|default:plan.configuration }}<span class="cell-sub">{{ plan.configuration }}</span></td>
+          <td data-label="Super area">{% if plan.super_area_sqft %}{{ plan.super_area_sqft|floatformat:"-2" }} sq.ft.{% else %}—{% endif %}</td>
+          <td data-label="Carpet area">{% if plan.carpet_area_sqft %}{{ plan.carpet_area_sqft|floatformat:"-2" }} sq.ft.{% else %}—{% endif %}</td>
+          <td data-label="Price">{% if plan.price %}{{ plan.price|inr_short }}{% else %}On request{% endif %}</td>
+          <td data-label="Availability">{{ plan.project.get_availability_display|default:"Not recorded" }}</td>
+          <td data-label="Status"><span class="badge tone-{{ plan.project.publication_status|tone }}">{{ plan.project.get_publication_status_display }}</span></td>
+          <td data-label="" class="actions">{% if can_change %}<a class="btn btn-sm btn-ghost" href="{% url 'crm:project_edit' plan.project.slug %}#floor-plans">Edit</a>{% endif %}</td>
+        </tr>{% endfor %}
+      </tbody>
+    </table>
+  </div></div>
+  {% else %}
+    {% include "crm/partials/empty.html" with icon_name="grid" title="No configurations recorded" text="Add a floor plan on a property and it will show up here. Availability stays blank until someone records it." %}
+  {% endif %}
+  {% include "crm/partials/pagination.html" %}
+</section>
+{% if missing %}
+<section class="d-card" style="margin-top:16px">
+  <header class="d-card__head"><h2 class="d-card__title">Properties with no floor plan</h2><p class="d-card__sub">These listings have no configuration on file. The public page shows “Floor plan on request”.</p></header>
+  <ul class="d-notes">{% for project in missing %}<li><a href="{% url 'crm:project_edit' project.slug %}#floor-plans">{{ project.name }}</a> <small>{{ project.location.name }} · {{ project.get_publication_status_display }}</small></li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,7 @@
+<nav class="d-tabs" aria-label="Catalogue">
+  <a href="{% url 'crm:project_list' %}" class="{% if catalog_tab == 'properties' %}is-active{% endif %}">Properties</a>
+  <a href="{% url 'crm:project_list' %}?status=published" class="{% if catalog_tab == 'projects' %}is-active{% endif %}">Projects</a>
+  <a href="{% url 'crm:builder_list' %}" class="{% if catalog_tab == 'builders' %}is-active{% endif %}">Builders</a>
+  <a href="{% url 'crm:amenity_list' %}" class="{% if catalog_tab == 'amenities' %}is-active{% endif %}">Amenities</a>
+  <a href="{% url 'crm:inventory' %}" class="{% if catalog_tab == 'floorplans' %}is-active{% endif %}">Floor Plans</a>
+</nav>

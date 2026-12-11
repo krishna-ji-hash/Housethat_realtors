@@ -1,0 +1,45 @@
+<form method="post" action="{% url 'inquiry' %}" class="lead-form" novalidate>
+  {% csrf_token %}
+  <p class="sr-only" aria-hidden="true"><label>Website <input type="text" name="company_website" tabindex="-1" autocomplete="off"></label></p>
+  <input type="hidden" name="next" value="{{ next_url|default:request.path }}">
+  <input type="hidden" name="source" value="{{ source|default:'Website' }}">
+  <input type="hidden" name="intent" value="{{ form.intent.value|default:intent|default:'inquiry' }}">
+  {% if form.project.value %}
+    <input type="hidden" name="project" value="{{ form.project.value }}">
+  {% elif show_project_select %}
+    <label>Project
+      {{ form.project }}
+    </label>
+  {% endif %}
+  <div class="form-row">
+    <label>Your name
+      {{ form.name }}
+    </label>
+    <label>Mobile number
+      {{ form.phone }}
+    </label>
+  </div>
+  <label>Email (optional)
+    {{ form.email }}
+  </label>
+  {% if show_visit_fields %}
+    <div class="form-row">
+      <label>Preferred visit date
+        {{ form.preferred_visit_date }}
+      </label>
+      <label>Preferred time
+        {{ form.preferred_visit_time }}
+      </label>
+    </div>
+  {% endif %}
+  {% if not hide_message %}
+  <label>{{ message_label|default:"What are you looking for?" }}
+    {{ form.message }}
+  </label>
+  {% endif %}
+  <label class="consent">
+    {{ form.consent }}
+    <span>I agree to be contacted regarding this property inquiry.</span>
+  </label>
+  <button class="btn btn-navy" type="submit">{{ submit_label|default:"Request a Callback ↗" }}</button>
+</form>

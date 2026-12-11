@@ -1,0 +1,50 @@
+{% load crm_tags %}
+<aside class="d-sidebar" id="d-sidebar" aria-label="Dashboard navigation">
+  <div class="d-sidebar__brand">
+    <button type="button" class="d-brand" data-sidebar-rail aria-pressed="false" aria-label="Collapse sidebar" title="Collapse sidebar">
+      <span class="d-brand__mark">{% icon "logo" 26 %}</span>
+      <span class="d-brand__text"><strong>HouseThat</strong><small>Real Estate. Real People.</small></span>
+      {% icon "chevron-left" 14 "d-brand__arrow" %}
+    </button>
+    <button type="button" class="d-iconbtn d-sidebar__close" data-sidebar-close aria-label="Close navigation">{% icon "x" 20 %}</button>
+  </div>
+  <nav class="d-nav">
+    {% for group in crm_nav %}
+      {% if group.heading %}
+        <div class="d-nav__group{% if group.active %} is-current{% endif %}" data-nav-group="{{ group.slug }}">
+          <button type="button" class="d-nav__heading{% if group.active %} is-active{% endif %}" aria-expanded="true" aria-controls="nav-{{ group.slug }}">
+            {% if group.icon %}{% icon group.icon 18 "d-nav__icon" %}{% endif %}
+            <span class="d-nav__label">{{ group.heading }}</span>
+            {% icon "chevron-down" 16 "d-nav__caret" %}
+          </button>
+          <ul class="d-nav__list d-nav__sub" id="nav-{{ group.slug }}">
+            {% for item in group.items %}
+              <li>
+                <a class="d-nav__link d-nav__link--sub{% if item.active %} is-active{% endif %}" href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %} data-tip="{{ item.label }}">
+                  {% icon item.icon 16 "d-nav__icon" %}<span class="d-nav__label">{{ item.label }}</span>
+                  {% if item.badge %}<span class="d-nav__count{% if item.count == 'pending' %} is-alert{% endif %}" aria-label="{{ item.badge }} items">{% if item.badge > 99 %}99+{% else %}{{ item.badge }}{% endif %}</span>{% endif %}
+                </a>
+              </li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% else %}
+        <ul class="d-nav__list d-nav__list--top">
+          {% for item in group.items %}
+            <li>
+              <a class="d-nav__link{% if item.active %} is-active{% endif %}" href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %} data-tip="{{ item.label }}">
+                {% icon item.icon 18 "d-nav__icon" %}<span class="d-nav__label">{{ item.label }}</span>
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    {% endfor %}
+  </nav>
+  <div class="d-sidebar__foot">
+    <a class="d-help-card" href="{% url 'crm:notifications' %}">
+      <strong>Need help?</strong>
+      <small>Contact support</small>
+    </a>
+  </div>
+</aside>

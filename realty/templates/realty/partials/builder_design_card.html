@@ -1,0 +1,23 @@
+{% load static %}
+<article class="bd-card{% if featured %} bd-card--feature{% endif %}">
+  <div class="bd-card__top">
+    <a class="bd-card__logo" href="{% if builder.slug == 'ace-group' %}{% url 'builder_page' 'ace-group' %}{% else %}{% url 'listing' %}?q={{ builder.name|urlencode }}{% endif %}">
+      {% include "realty/partials/builder_mark.html" with slug=builder.slug %}
+    </a>
+    <h3><a href="{% if builder.slug == 'ace-group' %}{% url 'builder_page' 'ace-group' %}{% else %}{% url 'listing' %}?q={{ builder.name|urlencode }}{% endif %}">{{ builder.name }}</a></h3>
+    <p class="bd-card__count">{{ builder.count }} Projects</p>
+    <p class="bd-card__where">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.2"/></svg>
+      {{ builder.cities }}
+    </p>
+    {% if not featured and builder.about %}
+      <p class="bd-card__about">{{ builder.about }}</p>
+    {% endif %}
+  </div>
+  <div class="bd-card__photo">
+    <img src="{% static builder.image %}" alt="" width="640" height="360" loading="lazy" decoding="async">
+    <a class="bd-go" href="{% if builder.slug == 'ace-group' %}{% url 'builder_page' 'ace-group' %}{% else %}{% url 'listing' %}?q={{ builder.name|urlencode }}{% endif %}" aria-label="View {{ builder.name }}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+    </a>
+  </div>
+</article>

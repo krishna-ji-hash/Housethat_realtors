@@ -1,0 +1,52 @@
+{% extends "crm/base.html" %}
+{% load static crm_tags %}
+{% block title %}Notifications{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'crm/css/modules.css' %}?v=20261023d">{% endblock %}
+{% block content %}
+<div class="crm-mod">
+<div class="d-page-head">
+  <div>
+    <h1 class="d-page-title">Notification Center</h1>
+    <p class="d-page-sub">Alerts are generated from live records and clear themselves when the issue is resolved. Read items are removed after 30 days.</p>
+  </div>
+  <form class="d-page-actions" method="post" action="{% url 'crm:notification_read_all' %}">
+    {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button type="submit" class="btn btn-ghost">{% icon "check" 16 %} Mark all as read</button>
+  </form>
+</div>
+<section class="d-card d-card--flush">
+  <nav class="d-tabs" aria-label="Filter notifications">
+    <a href="{% url 'crm:notifications' %}" class="{% if not level and not state and not category %}is-active{% endif %}">All notifications</a>
+    <a href="?state=unread" class="{% if state == 'unread' %}is-active{% endif %}">Unread <span class="count" data-unread-count{% if not crm_unread %} hidden{% endif %}>{{ crm_unread }}</span></a>
+    {% for key, label in categories %}<a href="?category={{ key }}" class="{% if category == key %}is-active{% endif %}">{{ label }}</a>{% endfor %}
+  </nav>
+</section>
+<div class="crm-mod-split" style="margin-top:var(--s5)">
+  <section class="d-card d-card--flush">
+    {% include "crm/partials/notification_items.html" with items=page.object_list compact=False %}
+    {% include "crm/partials/pagination.html" %}
+  </section>
+  <article class="d-card">
+    <header class="d-card__head"><h2 class="d-card__title">Notification details</h2></header>
+    {% if selected %}
+    <p class="d-note"><strong>{{ selected.title }}</strong></p>
+    {% if selected.body %}<p class="d-help">{{ selected.body }}</p>{% endif %}
+    <dl class="d-dl">
+      <dt>When</dt><dd>{{ selected.created_at|date:"d M Y, h:i A" }}</dd>
+      <dt>Type</dt><dd>{{ selected.get_level_display }}</dd>
+      <dt>Category</dt><dd>{{ selected.category }}</dd>
+      <dt>Status</dt><dd>{% if selected.is_read %}Read{% else %}Unread{% endif %}</dd>
+    </dl>
+    <div class="d-page-actions" style="margin-top:var(--s4)">
+      {% if record_url %}<a class="btn btn-primary" href="{% url 'crm:notification_open' selected.pk %}">Open record</a>{% endif %}
+      {% if not selected.is_read %}
+      <form method="post" action="{% url 'crm:notification_read' selected.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-ghost" type="submit">Mark as read</button></form>
+      {% endif %}
+    </div>
+    {% else %}
+      {% include "crm/partials/empty.html" with icon_name="bell" title="Select a notification" text="Choose an item on the left to see details." small=True %}
+    {% endif %}
+  </article>
+</div>
+</div>
+{% endblock %}

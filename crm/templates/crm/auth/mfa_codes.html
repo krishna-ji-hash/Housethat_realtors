@@ -1,0 +1,10 @@
+{% extends "crm/auth/base_auth.html" %}
+{% block title %}Recovery codes{% endblock %}
+{% block card %}
+<h1>Save your recovery codes</h1>
+<p class="lead">Each code works once if you lose access to your authenticator app. They are shown only now — store them in a password manager.</p>
+<ul class="codes" aria-label="Recovery codes">
+  {% for code in codes %}<li>{{ code }}</li>{% endfor %}
+</ul>
+<p style="margin-top:24px"><a class="btn btn-primary" href="{{ next }}" style="width:100%">I've saved these codes</a></p>
+{% endblock %}

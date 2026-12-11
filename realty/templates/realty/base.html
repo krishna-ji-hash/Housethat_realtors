@@ -1,0 +1,208 @@
+{% load static %}
+<!doctype html>
+<html lang="{{ site_settings.resolved_website_language|default:'en-IN' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0B1F33">
+  <title>{% block title %}{{ site_settings.seo_title|default:site_settings.resolved_website_name }} | {{ site_settings.tagline }}{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}{{ site_settings.resolved_website_description }}{% endblock %}">
+  {% block meta_keywords %}{% endblock %}
+  {% block meta_author %}{% endblock %}
+  {% block meta_publisher %}{% endblock %}
+  <meta http-equiv="content-language" content="{% block meta_language %}{{ site_settings.resolved_website_language|default:'en-IN' }}{% endblock %}">
+  <link rel="canonical" href="{% block canonical %}{{ request.build_absolute_uri }}{% endblock %}">
+  {% block robots_meta %}<meta name="robots" content="{{ default_robots_content|default:'index, follow' }}">{% endblock %}
+  <link rel="icon" href="{{ favicon_url|default:'/favicon.ico' }}" sizes="any">
+  <link rel="shortcut icon" href="/favicon.ico">
+  {% if google_site_verification %}<meta name="google-site-verification" content="{{ google_site_verification }}">{% endif %}
+  <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+  <meta property="og:title" content="{% block og_title %}{{ site_settings.resolved_website_name }}{% endblock %}">
+  <meta property="og:description" content="{% block og_description %}{{ site_settings.resolved_website_description }}{% endblock %}">
+  <meta property="og:url" content="{% block og_url %}{{ request.build_absolute_uri }}{% endblock %}">
+  <meta name="twitter:card" content="{% block twitter_card %}summary_large_image{% endblock %}">
+  <meta name="twitter:title" content="{% block twitter_title %}{{ site_settings.resolved_website_name }}{% endblock %}">
+  <meta name="twitter:description" content="{% block twitter_description %}{{ site_settings.resolved_website_description }}{% endblock %}">
+  {% block og_image_meta %}{% if default_og_image_url %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ default_og_image_url }}"><meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{{ default_og_image_url }}">{% endif %}{% endblock %}
+  {% if global_json_ld %}<script type="application/ld+json">{{ global_json_ld|safe }}</script>{% endif %}
+  {% if page_json_ld %}<script type="application/ld+json">{{ page_json_ld|safe }}</script>{% endif %}
+  {% block custom_head_scripts %}{% endblock %}
+  {% block preload_assets %}{% endblock %}
+  <script>document.documentElement.classList.add("js");</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  {# Non-blocking fonts; display=optional avoids late font swaps that hurt CLS #}
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Manrope:wght@600;700;800&display=optional" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Manrope:wght@600;700;800&display=optional"></noscript>
+  {% block head_css %}
+  <link rel="stylesheet" href="{% static 'realty/css/site.css' %}?v=20261210i">
+  {% block extra_head %}{% endblock %}
+  <link rel="stylesheet" href="{% static 'realty/css/mobile.css' %}?v=20261211c">
+  {% endblock %}
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="header" id="top">
+    <div class="container nav">
+      <a class="logo" href="{% url 'home' %}">
+        <span class="logo-mark" aria-hidden="true">⌂</span>
+        <span>{{ site_settings.company_name|default:"HouseThat" }}<small>{{ site_settings.tagline|default:"REAL ESTATE. REAL PEOPLE." }}</small></span>
+      </a>
+      <button class="menu-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="navigation" data-menu>☰</button>
+      <nav class="nav-links" id="navigation" aria-label="Primary">
+        {% with url_name=request.resolver_match.url_name cat=request.GET.category segment=request.GET.segment possession=request.GET.possession insight_cat=request.GET.category %}
+        <a class="nav-link" href="{% url 'home' %}"{% if url_name == "home" %} aria-current="page"{% endif %}>Home</a>
+        <div class="nav-item" data-nav-drop>
+          <button class="nav-link nav-drop-toggle" type="button" aria-expanded="false" aria-controls="nav-properties" aria-haspopup="true"{% if url_name == "listing" and cat == "buy" or url_name == "listing" and cat == "commercial" or url_name == "listing" and segment == "residential" %} aria-current="true"{% endif %}>
+            Properties <span class="nav-caret" aria-hidden="true"></span>
+          </button>
+          <div class="nav-drop" id="nav-properties" hidden>
+            <a href="{% url 'listing' %}?category=buy"{% if url_name == "listing" and cat == "buy" %} aria-current="page"{% endif %}>Buy Properties</a>
+            <a href="{% url 'listing' %}?category=commercial"{% if url_name == "listing" and cat == "commercial" %} aria-current="page"{% endif %}>Commercial Properties</a>
+            <a href="{% url 'listing' %}?segment=residential"{% if url_name == "listing" and segment == "residential" %} aria-current="page"{% endif %}>Residencies</a>
+          </div>
+        </div>
+        <div class="nav-item" data-nav-drop>
+          <button class="nav-link nav-drop-toggle" type="button" aria-expanded="false" aria-controls="nav-projects" aria-haspopup="true"{% if url_name == "listing" and possession == "new" or url_name == "listing" and possession == "pre" or url_name == "listing" and possession == "ready" or url_name == "listing" and cat == "new" %} aria-current="true"{% endif %}>
+            Projects <span class="nav-caret" aria-hidden="true"></span>
+          </button>
+          <div class="nav-drop" id="nav-projects" hidden>
+            <a href="{% url 'listing' %}?possession=new"{% if url_name == "listing" and possession == "new" or url_name == "listing" and cat == "new" %} aria-current="page"{% endif %}>New Launch</a>
+            <a href="{% url 'listing' %}?possession=pre"{% if url_name == "listing" and possession == "pre" %} aria-current="page"{% endif %}>Pre Launch</a>
+            <a href="{% url 'listing' %}?possession=ready"{% if url_name == "listing" and possession == "ready" %} aria-current="page"{% endif %}>Ready to Move</a>
+          </div>
+        </div>
+        <div class="nav-item" data-nav-drop>
+          <button class="nav-link nav-drop-toggle" type="button" aria-expanded="false" aria-controls="nav-insights" aria-haspopup="true"{% if url_name == "insights" or url_name == "article_detail" or url_name == "web_stories" or url_name == "web_story" %} aria-current="true"{% endif %}>
+            Insights <span class="nav-caret" aria-hidden="true"></span>
+          </button>
+          <div class="nav-drop" id="nav-insights" hidden>
+            <a href="{% url 'insights' %}"{% if url_name == "insights" and not insight_cat or url_name == "article_detail" %} aria-current="page"{% endif %}>Blogs and Insights</a>
+            <a href="{% url 'insights' %}?category=market-updates"{% if url_name == "insights" and insight_cat == "market-updates" %} aria-current="page"{% endif %}>Market Updates</a>
+            <a href="{% url 'insights' %}?category=case-study"{% if url_name == "insights" and insight_cat == "case-study" %} aria-current="page"{% endif %}>Case Study</a>
+            <a href="{% url 'web_stories' %}"{% if url_name == "web_stories" or url_name == "web_story" %} aria-current="page"{% endif %}>Web Stories</a>
+          </div>
+        </div>
+        <div class="nav-item" data-nav-drop>
+          <button class="nav-link nav-drop-toggle" type="button" aria-expanded="false" aria-controls="nav-about" aria-haspopup="true"{% if url_name == "about_us" or url_name == "contact_us" %} aria-current="true"{% endif %}>
+            About Us <span class="nav-caret" aria-hidden="true"></span>
+          </button>
+          <div class="nav-drop" id="nav-about" hidden>
+            <a href="{% url 'about_us' %}"{% if url_name == "about_us" %} aria-current="page"{% endif %}>About Us</a>
+            <a href="{% url 'contact_us' %}"{% if url_name == "contact_us" %} aria-current="page"{% endif %}>Contact Us</a>
+          </div>
+        </div>
+        <a class="btn btn-gold nav-cta-panel" href="{% url 'contact_us' %}" data-visit-open>Schedule a Visit</a>
+        {% endwith %}
+      </nav>
+      <div class="nav-tools">
+        <button class="icon-btn" type="button" data-search-toggle aria-expanded="false" aria-controls="header-search" aria-label="Search properties">⌕</button>
+        <a class="icon-btn" href="{% url 'favorites' %}" aria-label="Saved favorites">
+          <span class="nav-heart" aria-hidden="true">♥</span>
+          <span class="badge" data-fav-count>{{ favorites_count|default:0 }}</span>
+        </a>
+        {% block header_extra_tools %}{% endblock %}
+        <a class="btn btn-gold nav-cta" href="{% url 'contact_us' %}" data-visit-open>Schedule a Visit</a>
+      </div>
+    </div>
+    <div class="header-search" id="header-search" hidden>
+      <form class="container header-search-form" action="{% url 'listing' %}" method="get">
+        <label class="sr-only" for="header-q">Search projects</label>
+        <input id="header-q" name="q" type="search" placeholder="Search city, sector or project" value="{{ request.GET.q }}">
+        <button class="btn btn-navy" type="submit">Search</button>
+      </form>
+    </div>
+  </header>
+  <dialog class="visit-dialog" id="visit-dialog" aria-labelledby="visit-dialog-title">
+    <div class="visit-dialog__panel">
+      <div class="visit-dialog__head">
+        <div>
+          <p class="visit-dialog__eyebrow">HouseThat Realtors</p>
+          <h2 id="visit-dialog-title">Schedule a Visit</h2>
+        </div>
+        <button class="visit-dialog__x" type="button" data-visit-close aria-label="Close">×</button>
+      </div>
+      <p class="visit-dialog__status" data-visit-status hidden></p>
+      {% include "realty/partials/lead_form.html" with form=header_visit_form intent="site_visit" source="Header schedule visit" show_visit_fields=False hide_message=True submit_label="Schedule a Visit" next_url=request.get_full_path %}
+    </div>
+  </dialog>
+
+  {% if messages %}
+    <div class="container alerts" role="status">
+      {% for message in messages %}
+        <div class="alert {% if message.tags %}alert-{{ message.tags }}{% endif %}">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <main id="main">
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block footer %}
+  <footer class="footer">
+    <div class="container footer-grid">
+      <div>
+        <a class="logo logo-light" href="{% url 'home' %}">
+          <span class="logo-mark" aria-hidden="true">⌂</span>
+          <span>{{ site_settings.company_name|default:"HouseThat" }}<small>{{ site_settings.tagline|default:"REAL ESTATE. REAL PEOPLE." }}</small></span>
+        </a>
+        <p>{{ site_settings.footer_blurb|default:"Discover properties with clarity, local expertise and human guidance across Noida, Greater Noida, Gurgaon and Yamuna Expressway." }}</p>
+        {% with links=site_settings.social_links %}
+          {% if links %}
+            <ul class="footer-social" aria-label="Social media">
+              {% for key, label, url in links %}
+                <li>
+                  <a href="{{ url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ label }} (opens in a new tab)">{{ label }}</a>
+                </li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+        {% endwith %}
+        {% if site_settings.phone %}<p class="footer-meta">{{ site_settings.phone }}</p>{% endif %}
+        {% if site_settings.email %}<p class="footer-meta">{{ site_settings.email }}</p>{% endif %}
+        {% if site_settings.address %}<p class="footer-meta">{{ site_settings.address }}</p>{% endif %}
+      </div>
+      <div>
+        <h4>Explore</h4>
+        <a href="{% url 'listing' %}?category=buy">Buy Properties</a>
+        <a href="{% url 'listing' %}?category=commercial">Commercial</a>
+        <a href="{% url 'listing' %}?possession=new">New Launch</a>
+        <a href="{% url 'listing' %}?possession=pre">Pre Launch</a>
+        <a href="{% url 'listing' %}?possession=ready">Ready to Move</a>
+        <a href="{% url 'home' %}#locations">Locations</a>
+      </div>
+      <div>
+        <h4>Resources</h4>
+        <a href="{% url 'home' %}#tools">EMI Calculator</a>
+        <a href="{% url 'compare' %}">Property Comparison</a>
+        <a href="{% url 'insights' %}">Insights and Guides</a>
+        <a href="{% url 'privacy_policy' %}">Privacy Policy</a>
+        <a href="{% url 'terms_and_conditions' %}">Terms of Use</a>
+      </div>
+      <div>
+        <h4>Subscribe for updates</h4>
+        <p>Market notes and new project alerts — only what we publish.</p>
+        <form method="post" action="{% url 'newsletter' %}" class="newsletter-form">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.path }}">
+          <label class="sr-only" for="id_email">Email</label>
+          {{ newsletter_form.email }}
+          <label class="consent">
+            {{ newsletter_form.consent }}
+            <span>I agree to receive HouseThat updates.</span>
+          </label>
+          <button class="btn btn-gold" type="submit">Subscribe ↗</button>
+        </form>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <span>© {% now "Y" %} {{ site_settings.company_name }}. All rights reserved.</span>
+      <span>RERA details appear only when recorded for a project.</span>
+    </div>
+  </footer>
+  {% endblock %}
+  <script src="{% static 'realty/js/site.js' %}?v=20261210g" defer></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

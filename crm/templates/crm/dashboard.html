@@ -1,0 +1,150 @@
+{% extends "crm/base.html" %}
+{% load crm_tags humanize %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="d-page-head">
+  <div>
+    <h1 class="d-page-title">Welcome back, {{ request.user.first_name|default:request.user.get_username }}!</h1>
+    <p class="d-page-sub">Here is what is happening with your real estate platform today.</p>
+  </div>
+  <div class="d-page-actions">
+    <form class="d-range" method="get" action="" data-range-form>
+      <label class="d-range__pill" for="d-range-select">
+        {% icon "calendar" 18 %}
+        <span class="sr-only">Date range</span>
+        <select id="d-range-select" name="range" data-range-select>
+          <option value="7"{% if period.preset == "7" %} selected{% endif %}>Last 7 days</option>
+          <option value="30"{% if period.preset == "30" %} selected{% endif %}>Last 30 days</option>
+          <option value="month"{% if period.preset == "month" %} selected{% endif %}>This month</option>
+          <option value="90"{% if period.preset == "90" %} selected{% endif %}>Last 90 days</option>
+          <option value="custom"{% if period.preset == "custom" %} selected{% endif %}>Custom range…</option>
+        </select>
+        <span class="d-range__label" aria-hidden="true">{{ period_label }}</span>
+        {% icon "chevron-down" 16 %}
+      </label>
+      <div class="d-range__custom" data-range-custom{% if period.preset != "custom" %} hidden{% endif %}>
+        <label><span class="sr-only">Start date</span><input class="d-input d-input--sm" type="date" name="start" value="{{ period.start|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}"></label>
+        <span aria-hidden="true">–</span>
+        <label><span class="sr-only">End date</span><input class="d-input d-input--sm" type="date" name="end" value="{{ period.end|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}"></label>
+      </div>
+      <button type="submit" class="btn btn-sm btn-primary" data-range-apply>Apply</button>
+    </form>
+    {% if perms.realty.add_lead %}<a class="btn btn-gold" href="{% url 'crm:lead_create' %}">{% icon "plus" 16 %} Add New</a>{% endif %}
+  </div>
+</div>
+
+{% if kpis %}
+<section class="d-kpis d-kpis--ht" aria-label="Key metrics for {{ period_label }}">
+  {% for card in kpis %}
+    {% if not card.hidden %}
+    {% if card.url %}<a class="kpi kpi--ht" href="{% url card.url %}{% if card.query %}?{{ card.query }}{% endif %}">{% else %}<div class="kpi kpi--ht">{% endif %}
+      <span class="kpi__icon tone-{{ card.tone }}">{% icon card.icon 22 %}</span>
+      <div class="kpi__body">
+        <p class="kpi__label">{{ card.label }}</p>
+        <p class="kpi__value">
+          <span>{% if card.value is None %}—{% else %}{{ card.value|intcomma }}{{ card.suffix|default:"" }}{% endif %}</span>
+          {% if card.delta %}
+            {% if card.delta.direction == "up" %}<span class="up">{% icon "arrow-up" 12 %} {{ card.delta.pct }}%</span>
+            {% elif card.delta.direction == "down" %}<span class="down">{% icon "arrow-down" 12 %} {{ card.delta.pct }}%</span>
+            {% elif card.delta.direction == "new" %}<span class="up">{% icon "arrow-up" 12 %} New</span>
+            {% else %}<span class="up">0%</span>{% endif %}
+          {% endif %}
+        </p>
+      </div>
+    {% if card.url %}</a>{% else %}</div>{% endif %}
+    {% endif %}
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if trend is not None or sources is not None %}
+<section class="d-row d-row--two" aria-label="Trends">
+  {% if trend is not None %}
+  <article class="d-card">
+    <header class="d-card__head">
+      <div><h2 class="d-card__title">Leads Overview</h2><p class="d-card__sub">{{ trend_total|intcomma }} new · {{ period_label }}</p></div>
+    </header>
+    {{ trend|json_script:"trend-data" }}
+    <div class="chart-line" data-line-chart="trend-data" role="img" aria-label="Line chart of new leads per day, {{ trend_total }} in total for {{ period_label }}."></div>
+  </article>
+  {% endif %}
+  {% if sources is not None %}
+  <article class="d-card">
+    <header class="d-card__head"><div><h2 class="d-card__title">Lead Source Breakdown</h2></div></header>
+    {% if sources.total %}
+      <div class="donut-wrap">
+        <div class="donut" style="background: {{ sources.items|conic }}" role="img" aria-label="Donut chart of lead sources">
+          <div class="donut__hole"><strong>{{ sources.total|intcomma }}</strong><small>Total leads</small></div>
+        </div>
+        <ul class="legend">
+          {% for item in sources.items %}
+          <li><i style="background: {{ item.color }}"></i><span class="legend__label">{{ item.label }}</span><span class="legend__value">{{ item.pct }}%</span></li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% else %}
+      {% include "crm/partials/empty.html" with icon_name="pie" title="No source data yet" text="Sources are recorded automatically for every new lead." small=True %}
+    {% endif %}
+  </article>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if recent_leads is not None or upcoming_visits is not None %}
+<section class="d-row d-row--two" aria-label="Enquiries and visits">
+  {% if recent_leads is not None %}
+  <article class="d-card d-card--flush">
+    <header class="d-card__head" style="padding:20px 22px 0">
+      <h2 class="d-card__title">Recent Enquiries</h2>
+      {% if perms.realty.view_lead %}<a class="d-card__link" href="{% url 'crm:lead_list' %}">View all</a>{% endif %}
+    </header>
+    {% if recent_leads %}
+    <div class="d-table-wrap">
+      <table class="d-table">
+        <thead><tr><th>Name</th><th>Source</th><th>Interest</th><th>Assigned</th><th>Date</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for lead in recent_leads %}
+          <tr>
+            <td data-label="Name"><a class="cell-main" href="{% url 'crm:lead_detail' lead.pk %}">{{ lead.name }}</a></td>
+            <td data-label="Source">{{ lead.source }}</td>
+            <td data-label="Interest">{{ lead.project.name|default:"—" }}</td>
+            <td data-label="Assigned">{% if lead.assigned_to %}{{ lead.assigned_to|display_name }}{% else %}—{% endif %}</td>
+            <td data-label="Date">{{ lead.created_at|date:"d M Y" }}</td>
+            <td data-label="Status"><span class="badge tone-{{ lead.stage|tone }}">{{ lead.get_stage_display }}</span></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      {% include "crm/partials/empty.html" with icon_name="inbox" title="No enquiries yet" text="Website forms create leads here as soon as they are submitted." small=True %}
+    {% endif %}
+  </article>
+  {% endif %}
+
+  {% if upcoming_visits is not None %}
+  <article class="d-card">
+    <header class="d-card__head">
+      <h2 class="d-card__title">Upcoming Site Visits</h2>
+      {% if perms.crm.view_sitevisit %}<a class="d-card__link" href="{% url 'crm:visit_list' %}">View all</a>{% endif %}
+    </header>
+    {% if upcoming_visits %}
+    <div>
+      {% for visit in upcoming_visits %}
+      <a class="visit-row" href="{% url 'crm:visit_edit' visit.pk %}">
+        <span class="visit-row__date"><b>{{ visit.scheduled_at|date:"d" }}</b><small>{{ visit.scheduled_at|date:"M" }}<br>{{ visit.scheduled_at|date:"h:i A" }}</small></span>
+        <span class="visit-row__copy">
+          <strong>{{ visit.lead.name }}</strong>
+          <small>{% if visit.project %}{{ visit.project.name }}{% if visit.project.location %} · {{ visit.project.location.name }}{% endif %}{% else %}No project{% endif %}</small>
+        </span>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+      {% include "crm/partials/empty.html" with icon_name="calendar" title="No upcoming visits" text="Scheduled site visits for your leads appear here." small=True %}
+    {% endif %}
+  </article>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

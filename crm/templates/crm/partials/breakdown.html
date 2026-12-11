@@ -1,0 +1,18 @@
+{% load crm_tags %}
+{% if data.total %}
+<div class="donut-wrap" style="max-width:720px">
+  <div class="donut" style="background: {{ data.items|conic }}" role="img" aria-label="Donut chart by {{ label|lower }}">
+    <div class="donut__hole"><strong>{{ data.total }}</strong><small>Total leads</small></div>
+  </div>
+  <div class="d-table-wrap" style="flex:1;margin:0;padding:0">
+    <table class="d-table d-table--compact">
+      <thead><tr><th scope="col">{{ label }}</th><th scope="col" class="num">Leads</th><th scope="col" class="num">Share</th></tr></thead>
+      <tbody>{% for item in data.items %}
+        <tr><td><span class="d-legend-dot" style="color:var(--text)"><i style="background: {{ item.color }}"></i>{{ item.label }}</span></td><td class="num">{{ item.value }}</td><td class="num">{{ item.pct }}%</td></tr>
+      {% endfor %}</tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+  {% include "crm/partials/empty.html" with icon_name="pie" title="No leads in this period" text="Choose a wider date range to see a breakdown." %}
+{% endif %}

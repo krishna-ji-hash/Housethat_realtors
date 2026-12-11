@@ -1,0 +1,156 @@
+{% extends "crm/base.html" %}
+{% load crm_tags humanize %}
+{% block title %}Reports and Analytics{% endblock %}
+{% block content %}
+<div class="d-page-head">
+  <div>
+    <h1 class="d-page-title">Reports and Analytics</h1>
+    <p class="d-page-sub">Track performance, conversion and growth metrics.</p>
+  </div>
+  <div class="d-page-actions">
+    <form class="d-range" method="get" data-range-form>
+      <input type="hidden" name="tab" value="{{ tab }}">
+      <label class="d-range__pill" for="d-range-select">
+        {% icon "calendar" 18 %}<span class="sr-only">Date range</span>
+        <select id="d-range-select" name="range" data-range-select>
+          <option value="7"{% if period.preset == "7" %} selected{% endif %}>Last 7 days</option>
+          <option value="30"{% if period.preset == "30" %} selected{% endif %}>Last 30 days</option>
+          <option value="month"{% if period.preset == "month" %} selected{% endif %}>This month</option>
+          <option value="90"{% if period.preset == "90" %} selected{% endif %}>Last 90 days</option>
+          <option value="custom"{% if period.preset == "custom" %} selected{% endif %}>Custom range…</option>
+        </select>
+        <span class="d-range__label" aria-hidden="true">{{ period_label }}</span>{% icon "chevron-down" 16 %}
+      </label>
+      <div class="d-range__custom" data-range-custom{% if period.preset != "custom" %} hidden{% endif %}>
+        <label><span class="sr-only">Start date</span><input class="d-input d-input--sm" type="date" name="start" value="{{ period.start|date:'Y-m-d' }}"></label>
+        <span aria-hidden="true">–</span>
+        <label><span class="sr-only">End date</span><input class="d-input d-input--sm" type="date" name="end" value="{{ period.end|date:'Y-m-d' }}"></label>
+      </div>
+      <button type="submit" class="btn btn-sm btn-primary" data-range-apply>Apply</button>
+    </form>
+    <a class="btn btn-gold" href="{% url 'crm:reports_export' %}?{{ request.GET.urlencode }}">{% icon "download" 16 %} Export Report</a>
+  </div>
+</div>
+
+<section class="d-kpis d-kpis--ht" aria-label="Report metrics">
+  <div class="kpi kpi--ht"><span class="kpi__icon tone-blue">{% icon "users" 22 %}</span><div class="kpi__body"><p class="kpi__label">Total Leads</p><p class="kpi__value">{{ lead_total|intcomma }}</p></div></div>
+  <div class="kpi kpi--ht"><span class="kpi__icon tone-green">{% icon "calendar" 22 %}</span><div class="kpi__body"><p class="kpi__label">Site Visits</p><p class="kpi__value">{{ visit_total|intcomma }}</p></div></div>
+  <div class="kpi kpi--ht"><span class="kpi__icon tone-gold">{% icon "handshake" 22 %}</span><div class="kpi__body"><p class="kpi__label">Conversions</p><p class="kpi__value">{{ conversion_total|intcomma }}</p></div></div>
+  <div class="kpi kpi--ht"><span class="kpi__icon tone-teal">{% icon "chart" 22 %}</span><div class="kpi__body"><p class="kpi__label">Conversion Rate</p><p class="kpi__value">{% if conversion_rate is None %}—{% else %}{{ conversion_rate }}%{% endif %}</p></div></div>
+</section>
+
+<section class="d-card d-card--flush" style="margin-bottom:24px">
+  <nav class="d-tabs" aria-label="Report">
+    <a href="{% querystring tab='overview' %}" class="{% if tab == 'overview' %}is-active{% endif %}">Overview</a>
+    <a href="{% querystring tab='leads' %}" class="{% if tab == 'leads' or tab == 'sources' %}is-active{% endif %}">Leads</a>
+    <a href="{% querystring tab='visits' %}" class="{% if tab == 'visits' %}is-active{% endif %}">Site Visits</a>
+    <a href="{% querystring tab='conversions' %}" class="{% if tab == 'conversions' or tab == 'status' %}is-active{% endif %}">Conversions</a>
+    <a href="{% querystring tab='properties' %}" class="{% if tab == 'properties' %}is-active{% endif %}">Properties</a>
+    <a href="{% querystring tab='projects' %}" class="{% if tab == 'projects' %}is-active{% endif %}">Projects</a>
+    <a href="{% querystring tab='team' %}" class="{% if tab == 'team' or tab == 'agents' %}is-active{% endif %}">Team Performance</a>
+  </nav>
+  <div style="padding:24px">
+    {% if tab == "team" or tab == "agents" %}
+      {% if agent_rows %}
+      <div class="d-table-wrap"><table class="d-table d-table--stack">
+        <thead><tr><th scope="col">Agent</th><th scope="col" class="num">Leads</th><th scope="col" class="num">Site Visits</th><th scope="col" class="num">Conversions</th><th scope="col" class="num">Conversion %</th></tr></thead>
+        <tbody>{% for r in agent_rows %}
+          <tr>
+            <td data-label="Agent"><span class="cell-person"><span class="avatar avatar--sm" aria-hidden="true">{{ r.user|initials }}</span><span class="cell-main">{{ r.user|display_name }}</span></span></td>
+            <td data-label="Leads" class="num">{{ r.total }}</td>
+            <td data-label="Site Visits" class="num">{{ r.visits }}</td>
+            <td data-label="Conversions" class="num">{{ r.won }}</td>
+            <td data-label="Conversion %" class="num">{% if r.conversion is None %}—{% else %}{{ r.conversion }}%{% endif %}</td>
+          </tr>{% endfor %}
+        </tbody></table></div>
+      {% else %}
+        {% include "crm/partials/empty.html" with icon_name="users" title="No assigned leads yet" text="Assign leads to team members to compare performance." %}
+      {% endif %}
+    {% elif tab == "conversions" or tab == "status" %}
+      {% with data=status %}{% include "crm/partials/breakdown.html" with label="Stage" %}{% endwith %}
+    {% elif tab == "leads" or tab == "sources" %}
+      {% with data=sources %}{% include "crm/partials/breakdown.html" with label="Source" %}{% endwith %}
+    {% elif tab == "visits" %}
+      <p class="d-help">{{ visit_total|intcomma }} site visit{{ visit_total|pluralize }} in {{ period_label }}, excluding cancelled visits.</p>
+    {% elif tab == "properties" or tab == "projects" %}
+      {% if top_projects %}
+      <div class="d-table-wrap"><table class="d-table d-table--stack">
+        <thead><tr><th>Project</th><th class="num">Leads</th><th class="num">Site Visits</th><th class="num">Conversions</th></tr></thead>
+        <tbody>{% for row in top_projects %}
+          <tr>
+            <td data-label="Project"><span class="cell-main">{{ row.project.name }}</span></td>
+            <td data-label="Leads" class="num">{{ row.leads }}</td>
+            <td data-label="Site Visits" class="num">{{ row.visits }}</td>
+            <td data-label="Conversions" class="num">{{ row.deals }}</td>
+          </tr>
+        {% endfor %}</tbody>
+      </table></div>
+      {% else %}
+        {% include "crm/partials/empty.html" with icon_name="building" title="No project interest yet" text="Leads linked to a project appear here." %}
+      {% endif %}
+    {% else %}
+      <section class="d-row d-row--two">
+        <article>
+          <h2 class="d-card__title">Lead Trend</h2>
+          {% if lead_total %}
+            {{ trend|json_script:"trend-data" }}
+            <div class="chart-line" data-line-chart="trend-data" role="img" aria-label="Lead trend for {{ period_label }}."></div>
+          {% else %}
+            {% include "crm/partials/empty.html" with icon_name="chart" title="No leads in this period" small=True %}
+          {% endif %}
+        </article>
+        <article>
+          <h2 class="d-card__title">Lead Source Performance</h2>
+          {% if sources.items %}
+            {{ sources.items|json_script:"source-bars" }}
+            <div class="bar-chart" data-bar-chart="source-bars" role="img" aria-label="Lead source performance"></div>
+          {% else %}
+            {% include "crm/partials/empty.html" with icon_name="bar" title="No source data yet" small=True %}
+          {% endif %}
+        </article>
+      </section>
+      <section class="d-row d-row--three" style="margin-top:24px">
+        <article>
+          <h2 class="d-card__title">Property Type Interest</h2>
+          {% with data=interest %}{% include "crm/partials/breakdown.html" with label="Type" %}{% endwith %}
+        </article>
+        <article>
+          <h2 class="d-card__title">Top Performing Projects</h2>
+          {% if top_projects %}
+          <div class="d-table-wrap" style="margin:0;padding:0"><table class="d-table">
+            <thead><tr><th>Project</th><th class="num">Leads</th><th class="num">Visits</th><th class="num">Conv.</th></tr></thead>
+            <tbody>{% for row in top_projects %}
+              <tr>
+                <td>{{ row.project.name }}</td>
+                <td class="num">{{ row.leads }}</td>
+                <td class="num">{{ row.visits }}</td>
+                <td class="num">{{ row.deals }}</td>
+              </tr>
+            {% endfor %}</tbody>
+          </table></div>
+          {% else %}
+            {% include "crm/partials/empty.html" with icon_name="building" title="No project interest yet" small=True %}
+          {% endif %}
+        </article>
+        <article>
+          <h2 class="d-card__title">Team Performance</h2>
+          {% if agent_rows %}
+          <div class="d-table-wrap" style="margin:0;padding:0"><table class="d-table">
+            <thead><tr><th>Agent</th><th class="num">Leads</th><th class="num">Conv.</th></tr></thead>
+            <tbody>{% for r in agent_rows %}
+              <tr>
+                <td>{{ r.user|display_name }}</td>
+                <td class="num">{{ r.total }}</td>
+                <td class="num">{% if r.conversion is None %}—{% else %}{{ r.conversion }}%{% endif %}</td>
+              </tr>
+            {% endfor %}</tbody>
+          </table></div>
+          {% else %}
+            {% include "crm/partials/empty.html" with icon_name="users" title="No assigned leads yet" small=True %}
+          {% endif %}
+        </article>
+      </section>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

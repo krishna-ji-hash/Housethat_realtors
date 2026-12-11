@@ -1,0 +1,36 @@
+{% load realty_tags %}
+<article class="property-card reveal{% if extra_class %} {{ extra_class }}{% endif %}" data-anim="rise">
+  <a class="property-image" href="{{ project.get_absolute_url }}">
+    {% if project.image %}
+      <img src="{{ project.image.url }}" alt="{{ project.name }}" width="480" height="320" loading="lazy">
+    {% else %}
+      <div class="image-fallback" role="img" aria-label="{{ project.name }}">HouseThat Collection</div>
+    {% endif %}
+    <span class="pill">{{ project.get_status_display }}</span>
+  </a>
+  <div class="card-actions">
+    <form method="post" action="{% url 'toggle_favorite' project.id %}" class="icon-form js-ajax-toggle" data-kind="favorite">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button type="submit" class="icon-btn {% if project.id in request.session.favorites %}is-on{% endif %}" aria-label="Save {{ project.name }}">♥</button>
+    </form>
+    <form method="post" action="{% url 'toggle_compare' project.id %}" class="icon-form js-ajax-toggle" data-kind="compare">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button type="submit" class="icon-btn {% if project.id in request.session.compare %}is-on{% endif %}" aria-label="Compare {{ project.name }}">⇄</button>
+    </form>
+  </div>
+  <div class="property-content">
+    <small>⌖ {{ project.location.name }}, {{ project.location.city }}</small>
+    <h3 class="property-title"><a href="{{ project.get_absolute_url }}">{{ project.name }}</a></h3>
+    <p>{{ project.bhk }}{% if project.super_area_display %} · {{ project.super_area_display }}{% endif %}</p>
+    <p class="muted">RERA {% if project.rera_number %}{{ project.rera_number }}{% else %}On request{% endif %} · {{ project.get_property_type_display }}</p>
+    <div class="property-bottom">
+      <div>
+        <strong class="property-price">{{ project.price_from|inr_short }}</strong>
+        <small class="muted">Starting price · INR</small>
+      </div>
+      <a class="ghost-arrow" href="{{ project.get_absolute_url }}" aria-label="View {{ project.name }}">↗</a>
+    </div>
+  </div>
+</article>

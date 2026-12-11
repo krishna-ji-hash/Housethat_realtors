@@ -1,0 +1,423 @@
+{% extends "realty/base.html" %}
+{% load static realty_tags %}
+
+{% block title %}{{ location.resolved_seo_title }} | {{ site_settings.company_name|default:"HouseThat Realtors" }}{% endblock %}
+{% block meta_description %}{{ location.resolved_seo_description }}{% endblock %}
+{% block canonical %}{{ canonical_url }}{% endblock %}
+{% block og_title %}{{ location.resolved_seo_title }}{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'realty/css/listing.css' %}?v=20261021e">
+  <link rel="stylesheet" href="{% static 'realty/css/sector.css' %}?v=20261210e">
+  <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% if hero_image %}{{ hero_image|webp:1280 }}{% elif location.image %}{{ location.image|webp:1280 }}{% else %}{% static 'realty/img/sector/video.webp' %}{% endif %}">
+  {% if location_schema_json %}
+  <script type="application/ld+json">{{ location_schema_json|safe }}</script>
+  {% endif %}
+  {% if location_breadcrumb_json %}
+  <script type="application/ld+json">{{ location_breadcrumb_json|safe }}</script>
+  {% endif %}
+  {% if location_faq_json %}
+  <script type="application/ld+json">{{ location_faq_json|safe }}</script>
+  {% endif %}
+{% endblock %}
+
+{% block extra_js %}<script src="{% static 'realty/js/sector.js' %}?v=20261022a" defer></script>{% endblock %}
+{% block footer %}{% include "realty/partials/site_footer.html" %}{% endblock %}
+
+{% block content %}
+<article class="sc">
+
+  <section class="sc-hero" aria-label="{{ location.name }}">
+    {% if hero_image %}
+      <img class="sc-hero__bg" src="{{ hero_image|webp:1600 }}" alt="" width="1600" height="900">
+    {% elif location.image %}
+      <img class="sc-hero__bg" src="{{ location.image|webp:1600 }}" alt="" width="1600" height="900">
+    {% else %}
+      <img class="sc-hero__bg" src="{% static 'realty/img/sector/video.webp' %}" alt="" width="1600" height="900">
+    {% endif %}
+    <div class="sc-hero__shade" aria-hidden="true"></div>
+    <div class="sc-wrap sc-hero__copy">
+      <nav class="sc-crumbs" aria-label="Breadcrumb">
+        <a href="{% url 'home' %}">Home</a>
+        <span aria-hidden="true">›</span>
+        <a href="{% url 'home' %}#locations">Locations</a>
+        <span aria-hidden="true">›</span>
+        <a href="{% url 'listing' %}?city={{ location.city|urlencode }}">{{ location.city }}</a>
+        <span aria-hidden="true">›</span>
+        <span aria-current="page">{{ location.name }}</span>
+      </nav>
+      {% if location.eyebrow %}<p class="sc-badge">{{ location.eyebrow }}</p>{% endif %}
+      <h1>
+        {% if location.city|lower not in location.name|lower %}<span>{{ location.city }}</span>{% endif %}
+        <span>{{ location.name }}</span>
+      </h1>
+      {% if location.summary %}
+        <p class="sc-hero__lead">{{ location.summary }}</p>
+      {% elif location.about %}
+        <p class="sc-hero__lead">{{ location.about|truncatewords:28 }}</p>
+      {% elif project_count %}
+        <p class="sc-hero__lead">{{ project_count }} published propert{{ project_count|pluralize:"y,ies" }} in {{ location.name }}, {{ location.city }}.</p>
+      {% endif %}
+      {% if location.highlight_list or project_count %}
+      <ul class="sc-stats">
+          {% if project_count %}
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6"/></svg>
+            <span><strong>{{ project_count }}</strong>Published project{{ project_count|pluralize }}</span>
+          </li>
+          {% endif %}
+          {% for line in location.highlight_list|slice:":3" %}
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 7v6c0 4 3.2 6.6 8 8 4.8-1.4 8-4 8-8V7z"/></svg>
+            <span>{{ line }}</span>
+          </li>
+          {% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+    <div class="sc-wrap">
+      <form class="sc-search" action="{% url 'listing' %}" method="get">
+        <div class="sc-tabs" role="radiogroup" aria-label="Search type">
+          <label class="sc-tab"><input type="radio" name="category" value="buy" checked><span>Properties</span></label>
+          <label class="sc-tab"><input type="radio" name="category" value="new"><span>Projects</span></label>
+          <label class="sc-tab"><input type="radio" name="category" value=""><span>Both</span></label>
+        </div>
+        <div class="sc-search__row">
+          <label>Location
+            <select name="sector" aria-label="Location">
+              {% for loc in search_locations %}
+                <option value="{{ loc.pk }}"{% if loc.pk == location.pk %} selected{% endif %}>{{ loc.name }}{% if loc.city|lower not in loc.name|lower %}, {{ loc.city }}{% endif %}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>Property Type
+            <select name="property_type" aria-label="Property type">
+              <option value="">Any type</option>
+              {% for value, label in property_types %}<option value="{{ value }}"{% if value == "apartment" %} selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+          </label>
+          <label>Configuration
+            <select name="bhk" aria-label="Configuration">
+              <option value="">Any BHK</option>
+              {% for value, label in bhk_options %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+            </select>
+          </label>
+          <label>Budget Range
+            <select name="max_price" aria-label="Budget range">
+              <option value="">Any Budget</option>
+              {% for value, label in price_presets %}<option value="{{ value }}">Up to {{ label }}</option>{% endfor %}
+            </select>
+          </label>
+          <button class="sc-btn sc-btn--gold sc-search__go" type="submit">Search Properties →</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  {% if location.about or location.summary or location.highlight_list or location.image or location.video_embed_url %}
+  <section class="sc-block" id="about" aria-labelledby="sc-about-title">
+    <div class="sc-wrap sc-about">
+      <div>
+        <h2 id="sc-about-title">About {{ location.name }}</h2>
+        {% if location.about %}
+          <div class="sc-prose">{{ location.about|linebreaks }}</div>
+        {% elif location.summary %}
+          <p>{{ location.summary }}</p>
+        {% endif %}
+        {% if location.highlight_list %}
+        <ul class="sc-features">
+          {% for line in location.highlight_list|slice:":4" %}
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 7v6c0 4 3.2 6.6 8 8 4.8-1.4 8-4 8-8V7z"/></svg><span>{{ line }}</span></li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </div>
+      {% if location.image or location.video_embed_url or hero_image %}
+      <div class="sc-video" data-sector-video {% if location.video_embed_url %}data-src="{{ location.video_embed_url }}"{% endif %}>
+        {% if location.image %}
+          <img src="{{ location.image|webp:960 }}" alt="{{ location.name }}" width="960" height="640">
+        {% elif hero_image %}
+          <img src="{{ hero_image|webp:960 }}" alt="{{ location.name }}" width="960" height="640">
+        {% endif %}
+        {% if location.video_embed_url %}
+          <button type="button" class="sc-play" data-play data-title="{{ location.name }} overview" aria-label="Play {{ location.name }} overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7.5v9l8-4.5z"/></svg></button>
+          <p>{{ location.name }} Overview<br><small>Watch Video</small></p>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="sc-block sc-block--tight" id="properties" aria-labelledby="sc-properties-title">
+    <div class="sc-wrap">
+      <header class="sc-head">
+        <div>
+          <h2 id="sc-properties-title">Properties in {{ location.name }}</h2>
+          <p>{% if project_count %}{{ project_count }} published listing{{ project_count|pluralize }} in {{ location.name }}, {{ location.city }}.{% else %}Published properties in this sector appear here.{% endif %}</p>
+        </div>
+        {% if project_count > 12 %}<a class="sc-more" href="{% url 'listing' %}?sector={{ location.pk }}">View All Properties →</a>{% endif %}
+      </header>
+      {% if projects %}
+      <div class="sc-grid sc-grid--4">
+        {% for project in projects %}
+          {% include "realty/partials/sector_card.html" with project=project kind="property" %}
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="sc-empty">Published properties in {{ location.name }} will appear here once they are added from the dashboard.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if faqs %}
+  <section class="sc-block" id="faqs" aria-labelledby="sc-faq-title">
+    <div class="sc-wrap">
+      <header class="sc-head">
+        <div>
+          <h2 id="sc-faq-title">Frequently Asked Questions</h2>
+          <p>Common questions about {{ location.name }}.</p>
+        </div>
+      </header>
+      <div class="sc-faqs">
+        {% for faq in faqs %}
+        <details class="sc-faq"{% if forloop.first %} open{% endif %}>
+          <summary>{{ faq.question }} <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <div>{{ faq.answer|linebreaks }}</div>
+        </details>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if chart or latest_price %}
+  <section class="sc-block" aria-labelledby="sc-price-title">
+    <div class="sc-wrap">
+      <header class="sc-head">
+        <div>
+          <h2 id="sc-price-title">Price Trends in {{ location.name }}</h2>
+          <p>Sourced average rates for residential properties in this sector.</p>
+        </div>
+      </header>
+      <div class="sc-price">
+        <div class="sc-panel">
+          <h3>Average Price (₹ / Sq.Ft.)</h3>
+          {% if chart %}
+          <svg class="sc-chart" viewBox="0 0 {{ chart.width }} {{ chart.height }}" role="img" aria-label="Sourced average price from {{ chart.low }} to {{ chart.high }} rupees per square foot">
+            <line x1="36" y1="16" x2="36" y2="188"></line>
+            <line x1="36" y1="188" x2="540" y2="188"></line>
+            <polyline points="{{ chart.polyline }}"></polyline>
+            {% for point in chart.coords %}
+              <circle cx="{{ point.x }}" cy="{{ point.y }}" r="4.5"></circle>
+              <text x="{{ point.x }}" y="208" text-anchor="middle">{{ point.label }}</text>
+            {% endfor %}
+          </svg>
+          {% elif price_points == 1 %}
+          <p class="sc-empty">One sourced rate is on file. A trend line appears when a second year is added.</p>
+          {% endif %}
+        </div>
+        <aside class="sc-panel sc-panel--price">
+          <p class="sc-kicker">Current Average Price</p>
+          {% if latest_price %}
+            <p class="sc-rate">₹ {{ latest_price.price_per_sqft|floatformat:0 }} <small>/ Sq.Ft.</small></p>
+            <p class="sc-fine">{{ latest_price.period_label }}{% if latest_price.year %} · {{ latest_price.year }}{% endif %}</p>
+          {% else %}
+            <p class="sc-rate sc-rate--empty">Not on file</p>
+          {% endif %}
+          {% if growth and growth.change_percent is not None and latest_price %}
+            <p class="sc-growth{% if growth.change_percent < 0 %} is-down{% endif %}">
+              {% if growth.change_percent > 0 %}▲{% elif growth.change_percent < 0 %}▼{% endif %}
+              {{ growth.change_percent|floatformat:0 }}%
+              <span>Recorded change · {{ growth.period_label }}</span>
+            </p>
+          {% endif %}
+          <p class="sc-fine">{% if latest_price %}{{ latest_price.source_note }} Updated {{ latest_price.updated_at|date:"j M Y" }}. {% endif %}Note: Prices are indicative and may vary based on project, configuration and availability.</p>
+        </aside>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if connectivity %}
+  <section class="sc-block" aria-labelledby="sc-connect-title">
+    <div class="sc-wrap">
+      <header class="sc-head">
+        <div>
+          <h2 id="sc-connect-title">Connectivity &amp; Nearby Infrastructure</h2>
+          <p>Verified places and travel notes for {{ location.name }}.</p>
+        </div>
+      </header>
+      <ul class="sc-connect">
+        {% for place in connectivity %}
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16h16M6 16V8h4v8M14 16V5h4v11"/></svg>
+          <strong>{{ place.name }}</strong>
+          {% if place.distance_note %}<span>{{ place.distance_note }}</span>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if map_embed_url or map_places or social %}
+  <section class="sc-block" aria-labelledby="sc-map-title">
+    <div class="sc-wrap sc-place{% if not social %} sc-place--solo{% endif %}">
+      {% if map_embed_url or map_places %}
+      <div>
+        <header class="sc-head">
+          <div>
+            <h2 id="sc-map-title">Location Map</h2>
+            <p>Explore {{ location.name }} and nearby published projects.</p>
+          </div>
+        </header>
+        <div class="sc-map">
+          {% if map_embed_url %}
+            <iframe title="Map of {{ location.name }}" src="{{ map_embed_url }}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+          {% else %}
+            <p class="sc-empty">A map pin appears when coordinates are added for this sector.</p>
+          {% endif %}
+          <a class="sc-map__btn" href="{{ maps_url }}" target="_blank" rel="noopener noreferrer">View on Google Maps →</a>
+        </div>
+        {% if map_places %}
+        <ul class="sc-pins">
+          {% for project in map_places %}
+            <li><a href="{{ project.get_absolute_url }}">{{ project.name }}</a></li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </div>
+      {% endif %}
+      {% if social %}
+      <div>
+        <header class="sc-head">
+          <div>
+            <h2>Social Infrastructure</h2>
+            <p>Schools, healthcare and everyday places near {{ location.name }}.</p>
+          </div>
+        </header>
+        <ul class="sc-social">
+          {% for place in social %}
+          <li>
+            {% if place.image %}
+              <img src="{{ place.image|webp:640 }}" alt="{{ place.name }}" width="640" height="420" loading="lazy">
+            {% else %}
+              <img src="{% static 'realty/img/sector/place-1.webp' %}" alt="" width="640" height="420" loading="lazy">
+            {% endif %}
+            <span>
+              {% if place.category == "school" %}Schools &amp; Education
+              {% elif place.category == "hospital" %}Healthcare
+              {% elif place.category == "mall" %}Shopping &amp; Retail
+              {% elif place.category == "park" %}Parks &amp; Recreation
+              {% else %}{{ place.get_category_display }}{% endif %}
+              <small>{{ place.name }}{% if place.distance_note %} · {{ place.distance_note }}{% endif %}</small>
+            </span>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if location.reason_list or nearby %}
+  <section class="sc-block" aria-labelledby="sc-why-title">
+    <div class="sc-wrap sc-why{% if not location.reason_list or not nearby %} sc-why--solo{% endif %}">
+      {% if location.reason_list %}
+      <div>
+        <header class="sc-head">
+          <div>
+            <h2 id="sc-why-title">Why consider {{ location.name }}?</h2>
+            <p>Key reasons recorded for this sector.</p>
+          </div>
+        </header>
+        <ul class="sc-reasons">
+          {% for line in location.reason_list|slice:":4" %}
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.2"/></svg><span>{{ line }}</span></li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+      {% if nearby %}
+      <div>
+        <header class="sc-head">
+          <div>
+            <h2{% if not location.reason_list %} id="sc-why-title"{% endif %}>Nearby Sectors</h2>
+            <p>Explore other sectors in {{ location.city }}.</p>
+          </div>
+        </header>
+        <ul class="sc-nearby">
+          {% for loc in nearby %}
+          <li><a href="{{ loc.get_absolute_url }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.2"/></svg><span>{{ loc.name }}</span><em aria-hidden="true">→</em></a></li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if launches %}
+  <section class="sc-block" id="launches" aria-labelledby="sc-launch-title">
+    <div class="sc-wrap">
+      <header class="sc-head">
+        <div>
+          <h2 id="sc-launch-title">Upcoming &amp; New Launch Projects</h2>
+          <p>New and under-construction projects in {{ location.name }}.</p>
+        </div>
+        <a class="sc-more" href="{% url 'listing' %}?sector={{ location.pk }}&amp;category=new">View All Projects →</a>
+      </header>
+      <div class="sc-grid sc-grid--4">
+        {% for project in launches %}
+          {% include "realty/partials/sector_card.html" with project=project kind="launch" %}
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="sc-cta" aria-labelledby="sc-cta-title">
+    <div class="sc-wrap sc-cta__row">
+      <div>
+        <h2 id="sc-cta-title">Need Help Finding the Right Property in {{ location.name }}?</h2>
+        <p>Our experts will help you explore suitable options, understand pricing and schedule site visits.</p>
+      </div>
+      <a class="sc-btn sc-btn--gold" href="#sector-enquiry">Talk to a HouseThat Expert →</a>
+    </div>
+  </section>
+
+  <section class="sc-block sc-enquiry-wrap" id="sector-enquiry" aria-labelledby="sc-enquiry-title">
+    <div class="sc-wrap sc-enquiry">
+      <div>
+        <h2 id="sc-enquiry-title">Talk to a HouseThat expert</h2>
+        <p>Share your details and the team will contact you about {{ location.name }}.</p>
+      </div>
+      <form method="post" action="{% url 'inquiry' %}">
+        {% csrf_token %}
+        <input type="hidden" name="source" value="Sector page">
+        <input type="hidden" name="intent" value="callback">
+        <input type="hidden" name="next" value="{{ request.path }}">
+        <input type="hidden" name="interest" value="{{ location.name }}">
+        <div class="sc-hp" aria-hidden="true"><label>Company website<input type="text" name="company_website" tabindex="-1" autocomplete="off"></label></div>
+        <label>Full name<input name="name" required maxlength="120" autocomplete="name"></label>
+        <label>Mobile number<input name="phone" required inputmode="tel" autocomplete="tel" maxlength="20" placeholder="10-digit mobile number"></label>
+        <label>Email <span>(optional)</span><input type="email" name="email" maxlength="254" autocomplete="email"></label>
+        {% if sector_projects %}
+        <label>Project <span>(optional)</span>
+          <select name="project">
+            <option value="">Any project in {{ location.name }}</option>
+            {% for project in sector_projects %}<option value="{{ project.pk }}">{{ project.name }}</option>{% endfor %}
+          </select>
+        </label>
+        {% endif %}
+        <label>Message <span>(optional)</span><textarea name="message" rows="3" maxlength="2000" placeholder="Budget, configuration or visit timing"></textarea></label>
+        <label class="sc-consent"><input type="checkbox" name="consent" value="on" required><span>I agree to be contacted by {{ site_settings.company_name|default:"HouseThat Realtors" }} about properties in {{ location.name }}.</span></label>
+        <button class="sc-btn sc-btn--gold" type="submit">Talk to a HouseThat Expert →</button>
+      </form>
+    </div>
+  </section>
+
+</article>
+{% endblock %}

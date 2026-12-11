@@ -1,0 +1,47 @@
+{% extends "crm/base.html" %}
+{% load crm_tags %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="d-page-head">
+  <div><h1 class="d-page-title">{{ title }}</h1></div>
+  {% if new_url %}<div class="d-page-actions"><a class="btn btn-primary" href="{% url new_url %}">{% icon "plus" 16 %} {{ new_label|default:"Add new" }}</a></div>{% endif %}
+</div>
+<section class="d-card d-card--flush">
+  {% if catalog_tab %}{% include "crm/partials/catalog_tabs.html" %}{% endif %}
+  <form class="d-toolbar" method="get" role="search" aria-label="Search {{ title }}">
+    {% for key, value in filters.items %}{% if key != "q" and key != "page" %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endif %}{% endfor %}
+    <div class="d-field d-field--grow"><label class="d-label" for="s-q">Search</label><input id="s-q" class="d-input d-input--sm" type="search" name="q" value="{{ q }}"></div>
+    <div class="d-toolbar__actions"><button class="btn btn-sm btn-primary" type="submit">{% icon "search" 16 %} Search</button></div>
+  </form>
+  {% if rows %}
+  <div class="d-card__table"><div class="d-table-wrap">
+    <table class="d-table d-table--stack">
+      <thead><tr>{% for c in columns %}<th scope="col">{{ c }}</th>{% endfor %}<th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>{% for row in rows %}
+        <tr>
+          {% for cell in row.cells %}<td data-label="{{ columns|get_index:forloop.counter0 }}">{% if forloop.first %}<span class="cell-main">{{ cell }}</span>{% else %}{{ cell }}{% endif %}</td>{% endfor %}
+          <td data-label="" class="actions">
+            {% if edit_url %}<a class="btn btn-sm btn-ghost" href="{% url edit_url row.slug %}">Edit</a>{% endif %}
+            {% if delete_url and row.can_delete %}
+            <form method="post" action="{% url delete_url row.slug %}" class="d-inline" data-confirm="{{ row.confirm }}">
+              {% csrf_token %}
+              {% if delete_next %}<input type="hidden" name="next" value="{{ delete_next }}">{% endif %}
+              <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>{% endfor %}
+      </tbody>
+    </table>
+  </div></div>
+  {% else %}
+    {% if new_url %}{% url new_url as add_url %}{% endif %}
+    {% if q %}
+      {% include "crm/partials/empty.html" with icon_name="search" title="Nothing matches your search" text="Try a shorter search term." %}
+    {% else %}
+      {% include "crm/partials/empty.html" with icon_name="inbox" title="Nothing here yet" text=empty action_url=add_url action_label="Add new" %}
+    {% endif %}
+  {% endif %}
+  {% include "crm/partials/pagination.html" %}
+</section>
+{% endblock %}

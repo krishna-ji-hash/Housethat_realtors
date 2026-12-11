@@ -1,0 +1,43 @@
+{% extends "crm/base.html" %}
+{% load crm_tags %}
+{% block title %}System Check{% endblock %}
+{% block content %}
+<div class="d-page-head">
+  <div>
+    <h1 class="d-page-title">System Check</h1>
+    <p class="d-page-sub">Live checks of property data, enquiry integration and CRM workflows. Ran {{ ran_at|date:"d M Y, h:i:s A" }}.</p>
+  </div>
+  <div class="d-page-actions">
+    <a class="btn btn-ghost" href="{% url 'crm:system_check' %}">{% icon "activity" 16 %} Re-run read-only checks</a>
+    <form method="post" action="{% url 'crm:system_check' %}">{% csrf_token %}
+      <button type="submit" class="btn btn-gold">{% icon "check-circle" 16 %} Run with write tests</button>
+    </form>
+  </div>
+</div>
+
+<div class="d-banner d-banner--info">{% icon "info" 18 %}
+  <span>{% if include_writes %}Write tests created a lead and a site visit inside a transaction and rolled them back. Nothing was saved.{% else %}Read-only checks ran. “Run with write tests” also creates a test lead and site visit, then rolls both back so nothing is stored.{% endif %}</span>
+</div>
+
+<div class="sc-summary">
+  <div class="d-card sc-tally"><span class="sc-dot tone-green">{% icon "check-circle" 20 %}</span><div><strong>{{ tally.pass }}</strong><br><span>Passed</span></div></div>
+  <div class="d-card sc-tally"><span class="sc-dot tone-amber">{% icon "alert" 20 %}</span><div><strong>{{ tally.warning }}</strong><br><span>Warnings</span></div></div>
+  <div class="d-card sc-tally"><span class="sc-dot tone-red">{% icon "x-circle" 20 %}</span><div><strong>{{ tally.fail }}</strong><br><span>Failed</span></div></div>
+</div>
+
+<div class="sc-list">
+  {% for r in results %}
+  <article class="d-card sc-item">
+    <span class="sc-item__icon tone-{% if r.status == 'pass' %}green{% elif r.status == 'warning' %}amber{% else %}red{% endif %}">{% if r.status == 'pass' %}{% icon "check" 18 %}{% elif r.status == 'warning' %}{% icon "alert" 18 %}{% else %}{% icon "x" 18 %}{% endif %}</span>
+    <div>
+      <h3>{{ r.title }}</h3>
+      <p>{{ r.summary }}</p>
+      {% if r.items %}
+      <ul>{% for item in r.items %}<li>{% if item.url %}<a href="{{ item.url }}">{{ item.label }}</a>{% else %}<strong>{{ item.label }}</strong>{% endif %}{% if item.note %} <span>· {{ item.note }}</span>{% endif %}</li>{% endfor %}</ul>
+      {% endif %}
+    </div>
+    <div class="sc-item__meta"><span class="badge tone-{% if r.status == 'pass' %}green{% elif r.status == 'warning' %}amber{% else %}red{% endif %}">{% if r.status == 'pass' %}Pass{% elif r.status == 'warning' %}Warning{% else %}Fail{% endif %}</span><small>{{ r.ms }} ms</small></div>
+  </article>
+  {% endfor %}
+</div>
+{% endblock %}

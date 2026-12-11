@@ -1,0 +1,62 @@
+{% extends "realty/base.html" %}
+{% load static %}
+
+{% block title %}{{ seo_title }}{% endblock %}
+{% block meta_description %}{{ seo_description }}{% endblock %}
+{% block canonical %}{{ canonical_url }}{% endblock %}
+{% block og_title %}{{ seo_title }}{% endblock %}
+{% block og_description %}{{ seo_description }}{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'realty/css/listing.css' %}?v=20261021e">
+  <link rel="stylesheet" href="{% static 'realty/css/company.css' %}?v=20261210e">
+{% endblock %}
+{% block footer %}{% include "realty/partials/site_footer.html" %}{% endblock %}
+
+{% block content %}
+<article class="co">
+  <section class="co-hero co-hero--legal co-hero--{{ kind }}">
+    <div class="co-hero__shade" aria-hidden="true"></div>
+    <div class="co-hero__glyph" aria-hidden="true">
+      {% if kind == "privacy" %}{% include "realty/partials/co_icon.html" with name="lock" %}{% else %}{% include "realty/partials/co_icon.html" with name="gavel" %}{% endif %}
+    </div>
+    <div class="co-wrap co-hero__copy">
+      <nav class="co-crumbs" aria-label="Breadcrumb"><a href="{% url 'home' %}">Home</a> <span>›</span> <span aria-current="page">{{ crumb }}</span></nav>
+      <h1>{{ heading }}</h1>
+      <p>{{ subhead }}</p>
+      {% if effective or updated %}
+      <p class="co-dates">{% if effective %}Effective {{ effective|date:"d M Y" }}{% endif %}{% if effective and updated %} · {% endif %}{% if updated %}Last updated {{ updated|date:"d M Y" }}{% endif %}</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <div class="co-wrap co-legal">
+    <details class="co-toc co-toc--mobile">
+      <summary>On this page</summary>
+      <nav aria-label="Page sections">
+        <ol>
+          {% for item in toc %}
+          <li><a href="#{{ item.id }}"{% if forloop.first %} class="is-on"{% endif %}>{{ item.nav }}</a></li>
+          {% endfor %}
+        </ol>
+      </nav>
+    </details>
+    <aside class="co-toc co-toc--desk">
+      <nav aria-label="Page sections">
+        <ol>
+          {% for item in toc %}
+          <li><a href="#{{ item.id }}"{% if forloop.first %} class="is-on"{% endif %}>{{ item.nav }}</a></li>
+          {% endfor %}
+        </ol>
+      </nav>
+    </aside>
+    <div class="co-legal__body">
+      {{ body_html|safe }}
+    </div>
+  </div>
+</article>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'realty/js/company.js' %}?v=20261022c" defer></script>
+{% endblock %}

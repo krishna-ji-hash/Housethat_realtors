@@ -1,0 +1,40 @@
+{# Reusable Manual FAQ formset with Add button (max 10). Expects `faqs` formset. #}
+{% load crm_tags %}
+{% if faqs %}
+<div class="pe-faq-formset" data-formset data-formset-prefix="{{ faqs.prefix }}" data-formset-max="10">
+  {{ faqs.management_form }}
+  {% if faqs.non_form_errors %}<div class="d-form-errors" role="alert">{% for e in faqs.non_form_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+  <div class="pe-specs" data-formset-body>
+    {% for ff in faqs.forms %}
+    <div class="pe-spec-row pe-faq-row" data-formset-row>
+      {% for hidden in ff.hidden_fields %}{{ hidden }}{% endfor %}
+      {% if ff.non_field_errors %}<div class="d-form-errors" role="alert">{% for e in ff.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+      {% include "crm/partials/field.html" with field=ff.question %}
+      {% include "crm/partials/field.html" with field=ff.answer wide=True %}
+      {% include "crm/partials/field.html" with field=ff.display_order %}
+      {% include "crm/partials/field.html" with field=ff.is_published %}
+      {% if ff.DELETE %}{% include "crm/partials/field.html" with field=ff.DELETE %}{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  <template data-formset-empty>
+    <div class="pe-spec-row pe-faq-row" data-formset-row>
+      {% with ff=faqs.empty_form %}
+      {% for hidden in ff.hidden_fields %}{{ hidden }}{% endfor %}
+      {% include "crm/partials/field.html" with field=ff.question %}
+      {% include "crm/partials/field.html" with field=ff.answer wide=True %}
+      {% include "crm/partials/field.html" with field=ff.display_order %}
+      {% include "crm/partials/field.html" with field=ff.is_published %}
+      {% if ff.DELETE %}{% include "crm/partials/field.html" with field=ff.DELETE %}{% endif %}
+      {% endwith %}
+    </div>
+  </template>
+  <div class="pe-faq-actions">
+    <button type="button" class="btn btn-ghost" data-formset-add>{% icon "plus" 16 %} Add FAQ</button>
+    <p class="d-help pe-faq-actions__hint">Up to 10 published questions. Tick Delete on a row to remove it on save.</p>
+    <p class="d-help" data-formset-max-note hidden>Maximum 10 FAQs reached.</p>
+  </div>
+</div>
+{% else %}
+<p class="d-help">Save once, then return here to add FAQs.</p>
+{% endif %}

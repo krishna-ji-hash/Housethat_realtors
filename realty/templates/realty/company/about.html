@@ -1,0 +1,126 @@
+{% extends "realty/base.html" %}
+{% load static %}
+
+{% block title %}{{ page.about_seo_title|default:"About HouseThat" }}{% endblock %}
+{% block meta_description %}{{ page.about_seo_description|default:"Building a more informed, transparent and trusted real estate ecosystem for India." }}{% endblock %}
+{% block canonical %}{{ canonical_url }}{% endblock %}
+{% block og_title %}{{ page.about_seo_title|default:"About HouseThat" }}{% endblock %}
+{% block og_description %}{{ page.about_seo_description|default:"Building a more informed, transparent and trusted real estate ecosystem for India." }}{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'realty/css/listing.css' %}?v=20261021e">
+  <link rel="stylesheet" href="{% static 'realty/css/company.css' %}?v=20261210e">
+{% endblock %}
+{% block footer %}{% include "realty/partials/site_footer.html" %}{% endblock %}
+
+{% block content %}
+<article class="co">
+  <section class="co-hero co-hero--about">
+    {% if page.about_hero_image %}
+    <img class="co-hero__bg" src="{{ page.about_hero_image.url }}" alt="" width="1600" height="720">
+    {% else %}
+    <img class="co-hero__bg" src="{% static 'realty/img/cta-architecture.webp' %}" alt="" width="1600" height="720">
+    {% endif %}
+    <div class="co-hero__shade" aria-hidden="true"></div>
+    <div class="co-wrap co-hero__copy">
+      <nav class="co-crumbs" aria-label="Breadcrumb"><a href="{% url 'home' %}">Home</a> <span>›</span> <span aria-current="page">About Us</span></nav>
+      <h1>{{ page.about_hero_title|default:"About HouseThat" }}</h1>
+      <p>{{ page.about_hero_subtitle|default:"Building a more informed, transparent and trusted real estate ecosystem for India." }}</p>
+    </div>
+  </section>
+
+  <section class="co-wrap co-pillars" aria-label="Mission, vision, values and commitment">
+    {% for title, key, text in pillars %}
+    <article class="co-pillar">
+      <span class="co-ico" aria-hidden="true">{% include "realty/partials/co_icon.html" with name=key %}</span>
+      <h2>{{ title }}</h2>
+      <p>{{ text }}</p>
+    </article>
+    {% endfor %}
+  </section>
+
+  <section class="co-wrap co-who" aria-labelledby="co-who-title">
+    <div class="co-who__media">
+      {% if page.who_image %}
+        <img src="{{ page.who_image.url }}" alt="HouseThat workspace" width="720" height="480">
+      {% else %}
+        <img src="{% static 'realty/img/why-consultation.webp' %}" alt="" width="720" height="480">
+      {% endif %}
+      <a class="co-play" {% if page.who_video_url %}href="{{ page.who_video_url }}" target="_blank" rel="noopener noreferrer"{% else %}href="#co-who-title"{% endif %}>
+        <span>{% include "realty/partials/co_icon.html" with name="play" %}</span>
+        {{ page.who_video_label|default:"Watch Our Story" }}
+      </a>
+    </div>
+    <div class="co-who__copy">
+      <h2 id="co-who-title">{{ page.who_heading|default:"Who We Are" }}</h2>
+      <p>{{ who_body }}</p>
+      <ul class="co-features">
+        {% for item in features %}
+        <li>
+          {% if item.image %}
+            <img class="co-ico co-ico--sm" src="{{ item.image.url }}" alt="" width="40" height="40">
+          {% else %}
+          <span class="co-ico co-ico--sm" aria-hidden="true">{% if forloop.counter == 1 %}{% include "realty/partials/co_icon.html" with name="list" %}{% elif forloop.counter == 2 %}{% include "realty/partials/co_icon.html" with name="guide" %}{% elif forloop.counter == 3 %}{% include "realty/partials/co_icon.html" with name="chart" %}{% else %}{% include "realty/partials/co_icon.html" with name="support" %}{% endif %}</span>
+          {% endif %}
+          <div>
+            <strong>{{ item.title }}</strong>
+            {% if item.text %}<p>{{ item.text }}</p>{% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+
+  {% if stats %}
+  <section class="co-wrap co-stats" aria-label="Company statistics">
+    {% for card in stats %}
+    <article>
+      <span class="co-ico" aria-hidden="true">{% include "realty/partials/co_icon.html" with name=card.icon %}</span>
+      <p class="co-stat__n">{{ card.value }}</p>
+      <p>{{ card.label }}</p>
+    </article>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if milestones %}
+  <section class="co-journey" aria-labelledby="co-journey-title">
+    <div class="co-wrap">
+      <h2 id="co-journey-title">{{ page.journey_heading|default:"Our Journey" }}</h2>
+      <p class="co-lead">{{ page.journey_lead|default:"A timeline of our key milestones and growth story." }}</p>
+      <ol class="co-tl">
+        {% for item in milestones %}
+        <li>
+          <span class="co-tl__year">{{ item.year }}</span>
+          <strong>{{ item.title }}</strong>
+          {% if item.body %}<p>{{ item.body }}</p>{% endif %}
+        </li>
+        {% endfor %}
+      </ol>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if team %}
+  <section class="co-wrap co-team" id="leadership" aria-labelledby="co-team-title">
+    <h2 id="co-team-title">{{ page.team_heading|default:"Meet Our Leadership" }}</h2>
+    <p class="co-lead">{{ page.team_lead|default:"A team of experienced professionals committed to your real estate goals." }}</p>
+    <div class="co-team__grid">
+      {% for member in team %}
+      <article>
+        {% if member.photo %}
+          <img src="{{ member.photo.url }}" alt="{{ member.name }}" width="280" height="320">
+        {% else %}
+          <div class="co-team__ph" aria-hidden="true">{% if member.initial %}{{ member.initial }}{% else %}{{ member.name|make_list|first }}{% endif %}</div>
+        {% endif %}
+        <h3>{{ member.name }}</h3>
+        <p>{{ member.role }}</p>
+        {% if member.bio %}<details><summary>Biography</summary><p>{{ member.bio }}</p></details>{% endif %}
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</article>
+{% endblock %}

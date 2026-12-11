@@ -1,0 +1,40 @@
+{% extends "crm/base.html" %}
+{% load crm_tags %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<a class="d-back" href="{% url 'crm:seo_manager' %}">{% icon "arrow-left" 16 %} SEO Manager</a>
+<div class="d-page-head">
+  <div>
+    <h1 class="d-page-title">{{ title }}</h1>
+    <p class="d-page-sub">One place for website identity, social profiles, technical defaults and global schema.</p>
+  </div>
+  <div class="d-page-actions">
+    <a class="btn btn-ghost" href="/robots.txt" target="_blank" rel="noopener">View robots.txt</a>
+    <a class="btn btn-ghost" href="/llms.txt" target="_blank" rel="noopener">View llms.txt</a>
+    <a class="btn btn-ghost" href="/sitemap.xml" target="_blank" rel="noopener">View sitemap</a>
+  </div>
+</div>
+
+<form class="d-card d-card--flush" method="post" enctype="multipart/form-data" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="d-form-errors" role="alert">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+  {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+
+  {% for group in form.field_groups %}
+  <div class="d-form-section">
+    <h2 class="d-card__title">{{ group.title }}</h2>
+    {% if group.hint %}<p class="d-help" style="margin:0 0 var(--s4)">{{ group.hint }}</p>{% endif %}
+    <div class="d-form-grid">
+      {% for field in group.fields %}
+        {% include "crm/partials/field.html" with field=field %}
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+
+  <div class="d-form-actions d-form-actions--sticky">
+    <a class="btn btn-ghost" href="{% url 'crm:seo_manager' %}">Cancel</a>
+    <button type="submit" class="btn btn-primary">{% icon "check" 16 %} Save Global SEO Settings</button>
+  </div>
+</form>
+{% endblock %}

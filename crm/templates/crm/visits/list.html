@@ -1,0 +1,90 @@
+{% extends "crm/base.html" %}
+{% load static crm_tags %}
+{% block title %}Site Visits{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'crm/css/modules.css' %}?v=20261023d">{% endblock %}
+{% block content %}
+<div class="crm-mod">
+<div class="d-page-head">
+  <div>
+    <h1 class="d-page-title">Site Visit Management</h1>
+    <p class="d-page-sub">Schedule, confirm and close out project visits.</p>
+  </div>
+  {% if perms.crm.add_sitevisit %}<div class="d-page-actions"><a class="btn btn-primary" href="{% url 'crm:visit_create' %}">{% icon "plus" 16 %} Schedule visit</a></div>{% endif %}
+</div>
+<section class="d-card d-card--flush">
+  <nav class="d-tabs" aria-label="Visit views">
+    <a href="{% url 'crm:visit_calendar' %}">Calendar view</a>
+    <a href="{% url 'crm:visit_list' %}" class="is-active">List view</a>
+  </nav>
+  <form class="d-toolbar" method="get" role="search" aria-label="Filter visits">
+    <div class="d-field"><label class="d-label" for="v-when">When</label>
+      <select id="v-when" class="d-input d-input--sm d-select" name="when" data-autosubmit>
+        <option value="upcoming"{% if when == 'upcoming' %} selected{% endif %}>Upcoming</option>
+        <option value="past"{% if when == 'past' %} selected{% endif %}>Past</option>
+        <option value="all"{% if when == 'all' %} selected{% endif %}>All</option>
+      </select></div>
+    <div class="d-field d-field--grow"><label class="d-label" for="v-q">Search</label><input id="v-q" class="d-input d-input--sm" type="search" name="q" value="{{ filters.q }}" placeholder="Lead name, phone or project"></div>
+    <div class="d-field"><label class="d-label" for="v-status">Status</label>
+      <select id="v-status" class="d-input d-input--sm d-select" name="status" data-autosubmit>
+        <option value="">Any status</option>{% for key, label in statuses %}<option value="{{ key }}"{% if filters.status == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select></div>
+    {% if agents %}
+    <div class="d-field"><label class="d-label" for="v-agent">Agent</label>
+      <select id="v-agent" class="d-input d-input--sm d-select" name="agent" data-autosubmit>
+        <option value="">Any agent</option>{% for u in agents %}<option value="{{ u.pk }}"{% if filters.agent == u.pk|stringformat:'s' %} selected{% endif %}>{{ u|display_name }}</option>{% endfor %}
+      </select></div>
+    {% endif %}
+    <div class="d-toolbar__actions"><button class="btn btn-sm btn-primary" type="submit">{% icon "filter" 16 %} Apply</button></div>
+  </form>
+  {% if page.object_list %}
+  <div class="d-card__table"><div class="d-table-wrap">
+    <table class="d-table d-table--stack">
+      <thead><tr><th scope="col">Lead</th><th scope="col">Project</th><th scope="col">Date and time</th><th scope="col">Agent</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>{% for v in page.object_list %}
+        <tr>
+          <td data-label="Lead"><a class="cell-person" href="{% url 'crm:lead_detail' v.lead_id %}"><span class="avatar avatar--sm" aria-hidden="true">{{ v.lead.name|initials }}</span><span><span class="cell-main">{{ v.lead.name }}</span><span class="cell-sub">{{ v.lead.phone }}</span></span></a></td>
+          <td data-label="Project">{{ v.project.name|default:"—" }}</td>
+          <td data-label="Date and time"><span class="cell-main">{{ v.scheduled_at|date:"D, d M Y" }}</span><span class="cell-sub">{{ v.scheduled_at|time:"h:i A" }}</span></td>
+          <td data-label="Agent">{{ v.agent|display_name }}</td>
+          <td data-label="Status"><span class="badge tone-{{ v.status|tone }}">{{ v.get_status_display }}</span></td>
+          <td data-label="" class="actions">
+            {% if perms.crm.change_sitevisit and v.is_open %}
+            <form method="post" action="{% url 'crm:visit_status' v.pk %}" style="display:inline-flex;gap:6px">
+              {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+              {% if v.status != 'confirmed' %}<button class="btn btn-sm btn-ghost" name="status" value="confirmed">Confirm</button>{% endif %}
+              <button class="btn btn-sm btn-ghost" name="status" value="completed">Completed</button>
+            </form>
+            {% endif %}
+            <a class="btn btn-sm btn-ghost" href="{% url 'crm:visit_detail' v.pk %}">Open</a>
+            {% if perms.crm.change_sitevisit %}<a class="btn btn-sm btn-ghost" href="{% url 'crm:visit_edit' v.pk %}">Edit</a>{% endif %}
+            {% if perms.crm.delete_sitevisit %}
+            <form method="post" action="{% url 'crm:visit_delete' v.pk %}" class="d-inline" data-confirm="Delete site visit for “{{ v.lead.name }}”? This cannot be undone.">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>{% endfor %}
+      </tbody>
+    </table>
+  </div></div>
+  {% else %}
+    {% if perms.crm.add_sitevisit %}{% url 'crm:visit_create' as add_visit_url %}{% endif %}
+    {% include "crm/partials/empty.html" with icon_name="calendar" title="No site visits here" text="Visits you schedule for leads will appear in this list." action_url=add_visit_url action_label="Schedule visit" %}
+  {% endif %}
+  {% include "crm/partials/pagination.html" %}
+</section>
+{% if upcoming_side %}
+<article class="d-card" style="margin-top:var(--s5)">
+  <header class="d-card__head"><h2 class="d-card__title">Upcoming visits</h2><a class="d-card__link" href="{% url 'crm:visit_list' %}?when=upcoming">View all</a></header>
+  <ul class="d-notes">
+    {% for v in upcoming_side %}
+    <li><a href="{% url 'crm:visit_detail' v.pk %}">{{ v.lead.name }}</a>
+      <small>{{ v.scheduled_at|date:"d M, h:i A" }} · {{ v.project.name|default:"No project" }} · {{ v.agent|display_name }}</small></li>
+    {% endfor %}
+  </ul>
+</article>
+{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,5 @@
+<nav class="d-tabs" aria-label="Lead views">
+  <a href="{% url 'crm:lead_pipeline' %}" class="{% if lead_view == 'kanban' %}is-active{% endif %}">Kanban View</a>
+  <a href="{% url 'crm:lead_list' %}" class="{% if lead_view == 'table' %}is-active{% endif %}">Table View</a>
+  <a href="{% url 'crm:lead_calendar' %}" class="{% if lead_view == 'calendar' %}is-active{% endif %}">Calendar View</a>
+</nav>

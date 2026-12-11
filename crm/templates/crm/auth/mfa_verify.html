@@ -1,0 +1,20 @@
+{% extends "crm/auth/base_auth.html" %}
+{% block title %}Two-step verification{% endblock %}
+{% block card %}
+<h1>Two-step verification</h1>
+<p class="lead">{% if step_up %}Confirm it's you to continue to this area.{% else %}Enter the 6-digit code from your authenticator app.{% endif %}</p>
+<form method="post" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  {% include "crm/partials/field.html" with field=form.code %}
+  <p class="d-help">Lost your phone? Enter one of your recovery codes (format <code>xxxxx-xxxxx</code>) instead.</p>
+  <button type="submit" class="btn btn-primary">Verify</button>
+</form>
+<div class="auth-links">
+  {% if step_up %}
+    <form method="post" action="{% url 'crm:logout' %}">{% csrf_token %}<button type="submit" class="d-linkbtn">Sign out</button></form>
+  {% else %}
+    <a href="{% url 'crm:login' %}">Use a different account</a>
+  {% endif %}
+</div>
+{% endblock %}

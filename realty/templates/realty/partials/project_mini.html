@@ -1,0 +1,10 @@
+{% load realty_tags %}
+<article class="pj-mini">
+  <a href="{% url 'project_page' item.slug %}">
+    {% if item.image %}<img src="{{ item.image|webp:640 }}" alt="" width="320" height="180">{% else %}<span class="pj-mini__blank">Photo not uploaded</span>{% endif %}
+    <h3>{{ item.name }}</h3>
+    <p>{{ item.location.name }}{% if item.bhk %} · {{ item.bhk }}{% endif %}</p>
+    <strong>{% if item.price_from %}{{ item.price_from|inr_short }} onwards{% else %}Price on request{% endif %}</strong>
+  </a>
+  <form method="post" action="{% url 'toggle_favorite' item.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button type="submit" aria-label="Save {{ item.name }}">{% if item.pk in favorite_ids %}♥{% else %}♡{% endif %}</button></form>
+</article>

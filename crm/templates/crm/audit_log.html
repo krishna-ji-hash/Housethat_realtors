@@ -1,0 +1,41 @@
+{% extends "crm/base.html" %}
+{% load crm_tags %}
+{% block title %}Security Log{% endblock %}
+{% block content %}
+<div class="d-page-head">
+  <div>
+    <h1 class="d-page-title">Security Log</h1>
+    <p class="d-page-sub">Sign-ins, failed attempts, permission denials and account security changes. Entries cannot be edited.</p>
+  </div>
+</div>
+<section class="d-card d-card--flush">
+  <nav class="d-tabs" aria-label="Log scope">
+    <a href="?scope=security" class="{% if scope == 'security' %}is-active{% endif %}">Security events</a>
+    <a href="?scope=all" class="{% if scope == 'all' %}is-active{% endif %}">All audit entries</a>
+  </nav>
+  <form class="d-toolbar" method="get" role="search">
+    <input type="hidden" name="scope" value="{{ scope }}">
+    <div class="d-field d-field--grow"><label class="d-label" for="a-q">Search</label><input id="a-q" class="d-input d-input--sm" type="search" name="q" value="{{ q }}" placeholder="User, action, summary or IP address"></div>
+    <div class="d-toolbar__actions"><button class="btn btn-sm btn-primary" type="submit">{% icon "search" 16 %} Search</button></div>
+  </form>
+  {% if page.object_list %}
+  <div class="d-card__table"><div class="d-table-wrap">
+    <table class="d-table d-table--stack">
+      <thead><tr><th scope="col">When</th><th scope="col">User</th><th scope="col">Event</th><th scope="col">Details</th><th scope="col">IP address</th></tr></thead>
+      <tbody>{% for e in page.object_list %}
+        <tr>
+          <td data-label="When"><time datetime="{{ e.created_at|date:'c' }}">{{ e.created_at|date:"d M Y, h:i:s A" }}</time></td>
+          <td data-label="User">{{ e.actor_label|default:"Anonymous" }}</td>
+          <td data-label="Event"><span class="badge tone-{{ e.action|action_tone }}">{{ e.action }}</span></td>
+          <td data-label="Details">{{ e.summary }}</td>
+          <td data-label="IP address">{{ e.ip_address|default:"—" }}</td>
+        </tr>{% endfor %}
+      </tbody>
+    </table>
+  </div></div>
+  {% else %}
+    {% include "crm/partials/empty.html" with icon_name="shield" title="No entries found" %}
+  {% endif %}
+  {% include "crm/partials/pagination.html" %}
+</section>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "crm/base.html" %}
+{% load crm_tags %}
+{% block title %}Activity{% endblock %}
+{% block content %}
+<div class="d-page-head">
+  <div>
+    <h1 class="d-page-title">Activity</h1>
+    <p class="d-page-sub">A record of changes to leads, visits and listings you can access.</p>
+  </div>
+</div>
+<section class="d-card d-card--flush">
+  <nav class="d-tabs" aria-label="Filter activity">
+    <a href="{% url 'crm:activity' %}" class="{% if not action %}is-active{% endif %}">All</a>
+    <a href="?action=lead" class="{% if action == 'lead' %}is-active{% endif %}">Leads</a>
+    <a href="?action=visit" class="{% if action == 'visit' %}is-active{% endif %}">Site visits</a>
+    <a href="?action=project" class="{% if action == 'project' %}is-active{% endif %}">Projects</a>
+    <a href="?action=article" class="{% if action == 'article' %}is-active{% endif %}">Content</a>
+  </nav>
+  <div style="padding:24px">
+  {% if page.object_list %}
+    <ol class="timeline">
+      {% for entry in page.object_list %}
+      <li class="timeline__item">
+        <span class="timeline__dot tone-{{ entry.action|action_tone }}">{% icon entry.action|action_icon 16 %}</span>
+        <div>
+          <p class="timeline__text">{{ entry.summary }}</p>
+          {% if entry.changes %}<div class="change-list">{% for field, change in entry.changes.items %}{% if change.from is not None or change.to is not None %}<span><b>{{ field|field_label }}</b>: {{ change.from|default:"—" }} → {{ change.to|default:"—" }}</span>{% endif %}{% endfor %}</div>{% endif %}
+          <p class="timeline__meta">{{ entry.actor_label|default:"System" }} · {{ entry.created_at|date:"d M Y, h:i A" }}</p>
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+  {% else %}
+    {% include "crm/partials/empty.html" with icon_name="activity" title="No activity yet" text="Actions taken in the dashboard are recorded here." %}
+  {% endif %}
+  </div>
+  {% include "crm/partials/pagination.html" %}
+</section>
+{% endblock %}

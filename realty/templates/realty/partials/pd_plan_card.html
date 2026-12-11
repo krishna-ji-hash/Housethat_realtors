@@ -1,0 +1,27 @@
+{% load realty_tags %}<article class="pd-plan">
+  <div class="pd-plan__img">
+    {% if image %}
+      <button type="button" data-plan-view="{{ image|webp:1600 }}" data-caption="{{ title }} floor plan" aria-label="View {{ title }} floor plan full screen">
+        <img src="{{ image|webp:640 }}" alt="{{ title }} floor plan" width="640" height="480" loading="lazy" decoding="async">
+      </button>
+    {% else %}
+      <span class="pd-plan__blank">{% include "realty/partials/pd_icon.html" with name="layers" %}Floor plan on request</span>
+    {% endif %}
+  </div>
+  <div class="pd-plan__info">
+    <h3>{{ title }}</h3>
+    <dl>
+      <div><dt>Super Area</dt><dd>{% if super %}{{ super|floatformat:"-2" }} Sq.Ft.{% else %}On request{% endif %}</dd></div>
+      <div><dt>Carpet Area</dt><dd>{% if carpet %}{{ carpet|floatformat:"-2" }} Sq.Ft.{% else %}On request{% endif %}</dd></div>
+      <div><dt>Price</dt><dd class="pd-plan__price">{% if price %}{{ price|inr_short }}<sup>*</sup> Onwards{% else %}On request{% endif %}</dd></div>
+    </dl>
+    <div class="pd-plan__actions">
+      {% if image %}
+        <button type="button" class="lp-btn lp-btn--outline" data-plan-view="{{ image|webp:1600 }}" data-caption="{{ title }} floor plan">View Floor Plan</button>
+      {% else %}
+        <a class="lp-btn lp-btn--outline" href="#enquire" data-enquire data-intent="inquiry" data-interest="{{ interest }} floor plan" data-title="Request the {{ title }} floor plan">Request Floor Plan</a>
+      {% endif %}
+      <a class="lp-btn lp-btn--gold" href="#enquire" data-enquire data-intent="inquiry" data-interest="{{ interest }}" data-title="Enquire about {{ title }}">Enquire Now</a>
+    </div>
+  </div>
+</article>

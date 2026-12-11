@@ -1,0 +1,156 @@
+{% extends "realty/base.html" %}
+{% load static realty_tags %}
+
+{% block title %}{% if seo_title %}{{ seo_title }}{% elif insight_category %}{{ insight_category.name }} | {{ site_settings.company_name|default:"HouseThat Realtors" }}{% else %}Real Estate Insights | {{ site_settings.company_name|default:"HouseThat Realtors" }}{% endif %}{% endblock %}
+{% block meta_description %}{% if seo_description %}{{ seo_description }}{% elif insight_category and insight_category.hero_subtitle %}{{ insight_category.hero_subtitle }}{% else %}Expert guides, market updates, investment tips and local insights to help you make informed real estate decisions.{% endif %}{% endblock %}
+{% block canonical %}{{ canonical_url }}{% endblock %}
+
+{% block preload_assets %}
+  {% if page_cms.image %}
+  <link rel="preload" as="image" href="{{ page_cms.image|webp:480 }}" imagesrcset="{{ page_cms.image|webp_srcset:'480,640,960,1280' }}" imagesizes="100vw" fetchpriority="high">
+  {% elif site_sections.insights_hero.image %}
+  <link rel="preload" as="image" href="{{ site_sections.insights_hero.image|webp:480 }}" imagesrcset="{{ site_sections.insights_hero.image|webp_srcset:'480,640,960,1280' }}" imagesizes="100vw" fetchpriority="high">
+  {% else %}
+  <link rel="preload" as="image" href="{% static 'realty/img/listing-hero-sm.webp' %}" fetchpriority="high">
+  {% endif %}
+{% endblock %}
+{% block head_css %}
+  {% include "realty/partials/critical_insights_css.html" %}
+  <link rel="stylesheet" href="{% static 'realty/css/mobile.css' %}?v=20261210e">
+  <link rel="preload" as="style" href="{% static 'realty/css/site.css' %}?v=20261210i" onload="this.onload=null;this.rel='stylesheet'">
+  <link rel="preload" as="style" href="{% static 'realty/css/insights.css' %}?v=20261210d" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript>
+    <link rel="stylesheet" href="{% static 'realty/css/site.css' %}?v=20261210i">
+    <link rel="stylesheet" href="{% static 'realty/css/insights.css' %}?v=20261210d">
+  </noscript>
+  <link rel="alternate" type="application/rss+xml" title="HouseThat Insights" href="{% url 'insights_feed' %}">
+{% endblock %}
+{% block footer %}{% include "realty/partials/site_footer.html" %}{% endblock %}
+
+{% block content %}
+<article class="ins">
+  <section class="ins-hero">
+    {% if page_cms.image %}
+    <img class="ins-hero__bg" src="{{ page_cms.image|webp:480 }}" srcset="{{ page_cms.image|webp_srcset:'480,640,960,1280' }}" sizes="100vw" alt="" width="480" height="270" fetchpriority="high" decoding="async">
+    {% elif site_sections.insights_hero.image %}
+    <img class="ins-hero__bg" src="{{ site_sections.insights_hero.image|webp:480 }}" srcset="{{ site_sections.insights_hero.image|webp_srcset:'480,640,960,1280' }}" sizes="100vw" alt="" width="480" height="270" fetchpriority="high" decoding="async">
+    {% else %}
+    <img class="ins-hero__bg" src="{% static 'realty/img/listing-hero-sm.webp' %}" alt="" width="480" height="270" fetchpriority="high" decoding="async">
+    {% endif %}
+    <div class="ins-hero__shade" aria-hidden="true"></div>
+    <div class="ins-wrap ins-hero__copy">
+      <nav class="ins-crumbs" aria-label="Breadcrumb"><a href="{% url 'home' %}">Home</a> <span>›</span> <a href="{% url 'insights' %}">Insights</a>{% if insight_category and active_category %} <span>›</span> <span aria-current="page">{{ insight_category.name }}</span>{% else %} <span>›</span> <span aria-current="page">All</span>{% endif %}</nav>
+      <h1>{{ page_cms.title|default:"Real Estate Insights for a Smarter Tomorrow" }}</h1>
+      <p>{{ page_cms.body|default:"Expert guides, market updates, investment tips and local insights to help you make informed real estate decisions." }}</p>
+    </div>
+  </section>
+
+  <div class="ins-wrap">
+    <form class="ins-search" method="get" action="{% if active_category %}{% url 'insights_category' active_category %}{% else %}{% url 'insights' %}{% endif %}">
+      <label class="sr-only" for="ins-q">Search articles, guides or topics</label>
+      {% include "realty/partials/ins_icon.html" with name="search" %}
+      <input id="ins-q" type="search" name="q" value="{{ query }}" placeholder="Search articles, guides, or topics...">
+      <button class="btn btn-gold" type="submit">Search</button>
+    </form>
+
+    <nav class="ins-cats" aria-label="Insight categories">
+      {% for slug, label, icon in categories %}
+      <a class="{% if active_category == slug %}is-on{% endif %}" href="{% if slug %}{% url 'insights_category' slug %}{% else %}{% url 'insights' %}{% endif %}{% if query %}?q={{ query|urlencode }}{% endif %}">
+        <span>{% include "realty/partials/ins_icon.html" with name=icon %}</span>{{ label }}
+      </a>
+      {% endfor %}
+    </nav>
+
+    {% if hero %}
+    <section class="ins-featured-block" aria-labelledby="ins-featured-title">
+      <h2 id="ins-featured-title">{{ insights_chrome.featured.title|default:"Featured Story" }}</h2>
+      <div class="ins-featured">
+      <a class="ins-lead" href="{{ hero.url }}">
+        {% if hero.static_image %}<img src="{% static hero.static_image %}" alt="" width="920" height="560">{% elif hero.image %}<img src="{{ hero.image|webp:960 }}" alt="" width="920" height="560">{% endif %}
+        <div class="ins-lead__copy">
+          <span class="ins-pill">{{ hero.category }}</span>
+          <h3>{{ hero.title }}</h3>
+          <p>{{ hero.excerpt|truncatewords:36 }}</p>
+          <small>{{ hero.date_label }}{% if hero.minutes %} · {{ hero.minutes }} min read{% endif %}</small>
+        </div>
+        <span class="ins-lead__go" aria-hidden="true">{% include "realty/partials/ins_icon.html" with name="arrow" %}</span>
+      </a>
+      <ul class="ins-side">
+        {% for item in side_stories %}
+        <li>
+          <a href="{{ item.url }}">
+            <div>
+              <span class="ins-pill">{{ item.category }}</span>
+              <h3>{{ item.title }}</h3>
+              <small>{{ item.date_label }}{% if item.minutes %} · {{ item.minutes }} min read{% endif %}</small>
+            </div>
+            {% if item.static_image %}<img src="{% static item.static_image %}" alt="" width="160" height="110">{% elif item.image %}<img src="{{ item.image|webp:320 }}" alt="" width="160" height="110">{% else %}<span class="ins-side__ph"></span>{% endif %}
+          </a>
+        </li>
+        {% empty %}
+        <li class="ins-empty">No other featured stories yet.</li>
+        {% endfor %}
+      </ul>
+      </div>
+    </section>
+    {% endif %}
+
+    <section class="ins-latest" aria-labelledby="ins-latest-title">
+      <div class="ins-latest__head">
+        <h2 id="ins-latest-title">{% if insights_chrome.latest %}{{ insights_chrome.latest.title|default:"Latest Insights" }}{% else %}Latest Insights{% endif %}</h2>
+        <a href="{% url 'insights' %}">{% if insights_chrome.latest %}{{ insights_chrome.latest.link_label|default:insights_chrome.latest.body|default:"View All Articles" }}{% else %}View All Articles{% endif %} {% include "realty/partials/ins_icon.html" with name="arrow" %}</a>
+      </div>
+      <div class="ins-grid">
+        {% for item in page %}
+        <article class="ins-card">
+          <a href="{{ item.url }}">
+            <span class="ins-card__media">{% if item.static_image %}<img src="{% static item.static_image %}" alt="" width="420" height="240">{% elif item.image %}<img src="{{ item.image|webp:640 }}" alt="" width="420" height="240">{% endif %}</span>
+            <span class="ins-card__cat">{{ item.category }}</span>
+            <h3>{{ item.title }}</h3>
+            <span class="ins-card__meta">
+              <small>{{ item.date_label }}{% if item.minutes %} · {{ item.minutes }} min read{% endif %}</small>
+              <span class="ins-card__go" aria-hidden="true">{% include "realty/partials/ins_icon.html" with name="arrow" %}</span>
+            </span>
+          </a>
+        </article>
+        {% empty %}
+        <div class="ins-empty">
+          <h3>{% if insight_category and insight_category.empty_title %}{{ insight_category.empty_title }}{% else %}No published pieces in this category yet{% endif %}</h3>
+          <p>{% if insight_category and insight_category.empty_body %}{{ insight_category.empty_body }}{% else %}Check back soon for new guides and market notes from the HouseThat desk.{% endif %}</p>
+          {% if insight_category and insight_category.cta_label %}
+          <p><a class="lp-btn lp-btn--gold" href="{{ insight_category.resolved_cta_url }}">{{ insight_category.cta_label }}</a></p>
+          {% else %}
+          <p><a class="lp-btn lp-btn--gold" href="{% url 'insights' %}">Browse all insights</a></p>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% if page.has_other_pages %}
+      <nav class="ins-pager" aria-label="Insights pages">
+        {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if active_category %}&category={{ active_category }}{% endif %}">Previous</a>{% endif %}
+        <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a href="?page={{ page.next_page_number }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if active_category %}&category={{ active_category }}{% endif %}">Next</a>{% endif %}
+      </nav>
+      {% endif %}
+    </section>
+  </div>
+
+  <section class="ins-news" aria-labelledby="ins-news-title">
+    <div class="ins-wrap ins-news__row">
+      <div>
+        <h2 id="ins-news-title">{{ insights_chrome.newsletter.title|default:"Stay Ahead with Real Estate Insights" }}</h2>
+        <p>{{ insights_chrome.newsletter.body|default:"Get the latest market analysis, expert guides and investment advice in your inbox." }}</p>
+      </div>
+      <form method="post" action="{% url 'newsletter' %}" class="ins-news__form">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <label class="sr-only" for="ins-email">Email address</label>
+        <input id="ins-email" type="email" name="email" required autocomplete="email" placeholder="Enter your email address">
+        <button class="lp-btn lp-btn--gold" type="submit">{{ insights_chrome.newsletter.link_label|default:"Subscribe Now" }}</button>
+        <label class="ins-news__consent"><input type="checkbox" name="consent" required> {{ insights_chrome.newsletter.eyebrow|default:"I agree to receive HouseThat updates." }}</label>
+      </form>
+      {% if not email_configured %}<p class="ins-news__note">Subscriptions are stored with your consent. Email delivery is not configured on this server yet, so messages will not be sent until SMTP is set.</p>{% endif %}
+    </div>
+  </section>
+</article>
+{% endblock %}

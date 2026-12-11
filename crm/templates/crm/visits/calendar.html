@@ -1,0 +1,50 @@
+{% extends "crm/base.html" %}
+{% load static crm_tags %}
+{% block title %}Site Visit Calendar{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'crm/css/modules.css' %}?v=20261023d">{% endblock %}
+{% block content %}
+<div class="crm-mod">
+<div class="d-page-head">
+  <div>
+    <h1 class="d-page-title">Site Visits</h1>
+    <p class="d-page-sub">Scheduled project visits for {{ month_label }}.</p>
+  </div>
+  <div class="d-page-actions">
+    <a class="btn btn-ghost" href="?year={{ prev.year }}&amp;month={{ prev.month }}">Previous</a>
+    <a class="btn btn-ghost" href="?year={{ next.year }}&amp;month={{ next.month }}">Next</a>
+    {% if perms.crm.add_sitevisit %}<a class="btn btn-primary" href="{% url 'crm:visit_create' %}">{% icon "plus" 16 %} Schedule visit</a>{% endif %}
+  </div>
+</div>
+<section class="d-card d-card--flush">
+  <nav class="d-tabs" aria-label="Visit views">
+    <a href="{% url 'crm:visit_calendar' %}" class="is-active">Calendar view</a>
+    <a href="{% url 'crm:visit_list' %}">List view</a>
+  </nav>
+  <div class="cal-grid" role="grid" aria-label="{{ month_label }}">
+    {% for name in weekday_names %}<div class="cal-head">{{ name }}</div>{% endfor %}
+    {% for day in days %}
+      <div class="cal-day{% if not day.in_month %} is-muted{% endif %}{% if day.is_today %} is-today{% endif %}">
+        <span class="cal-day__n">{{ day.date.day }}</span>
+        {% for item in day.items %}
+          <a class="cal-item tone-{{ item.tone }}" href="{{ item.url }}">
+            <strong>{{ item.title }}</strong>
+            <small>{{ item.when }} · {{ item.kind }}</small>
+          </a>
+        {% endfor %}
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% if upcoming_side %}
+<article class="d-card" style="margin-top:var(--s5)">
+  <header class="d-card__head"><h2 class="d-card__title">Upcoming visits</h2></header>
+  <ul class="d-notes">
+    {% for v in upcoming_side %}
+    <li><a href="{% url 'crm:visit_detail' v.pk %}">{{ v.lead.name }}</a>
+      <small>{{ v.scheduled_at|date:"d M, h:i A" }} · {{ v.get_status_display }} · {{ v.agent|display_name }}</small></li>
+    {% endfor %}
+  </ul>
+</article>
+{% endif %}
+</div>
+{% endblock %}

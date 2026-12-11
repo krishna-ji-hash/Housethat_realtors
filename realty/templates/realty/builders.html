@@ -1,0 +1,170 @@
+{% extends "realty/base.html" %}
+{% load static %}
+
+{% block title %}Real Estate Builders | {{ site_settings.company_name|default:"HouseThat Realtors" }}{% endblock %}
+{% block meta_description %}Browse real estate builders on HouseThat and open a profile for their published projects, locations and enquiries.{% endblock %}
+{% block canonical %}{{ canonical_url }}{% endblock %}
+{% block og_title %}Real Estate Builders{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'realty/css/listing.css' %}?v=20261021e">
+  <link rel="stylesheet" href="{% static 'realty/css/builders.css' %}?v=20261210e">
+{% endblock %}
+{% block footer %}{% include "realty/partials/site_footer.html" %}{% endblock %}
+
+{% block content %}
+<article class="bd">
+  <section class="bd-hero" aria-labelledby="bd-title">
+    <img class="bd-hero__bg" src="{% if site_sections.builders_hero.image %}{{ site_sections.builders_hero.image.url }}{% else %}{% static 'realty/img/sector/video.webp' %}{% endif %}" alt="" width="1600" height="900">
+    <div class="bd-hero__shade" aria-hidden="true"></div>
+    <div class="bd-wrap bd-hero__copy">
+      <nav class="bd-crumbs" aria-label="Breadcrumb">
+        <a href="{% url 'home' %}">Home</a>
+        <span aria-hidden="true">›</span>
+        <span aria-current="page">Builders</span>
+      </nav>
+      <h1 id="bd-title">{{ site_sections.builders_hero.title|default:"India’s Most Trusted Real Estate Builders" }}</h1>
+      <p class="bd-hero__lead">{{ site_sections.builders_hero.body|default:"Explore top real estate developers in Noida, Greater Noida, Delhi NCR and across India. Discover their projects, track their developments and find the right builder for your dream home or investment." }}</p>
+      {% if metrics %}
+      <ul class="bd-metrics">
+        {% for value, label in metrics %}
+        <li>
+          {% if forloop.counter == 1 %}
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6"/></svg>
+          {% elif forloop.counter == 2 %}
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M6 20V8h4v12M14 20V4h4v16"/></svg>
+          {% elif forloop.counter == 3 %}
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v5l3 2"/></svg>
+          {% else %}
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm8 0a3 3 0 1 0-3-3 3 3 0 0 0 3 3zM3 19c.4-2.4 2.4-4 5-4s4.6 1.6 5 4"/></svg>
+          {% endif %}
+          <span><strong>{{ value }}</strong>{{ label }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+  </section>
+
+  <div class="bd-wrap bd-search-wrap">
+    <form class="bd-search" action="{% url 'builders' %}" method="get">
+      <label>
+        <span class="sr-only">Search builders by name</span>
+        <span class="bd-search__box">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+          <input type="search" name="q" value="{{ state.q }}" placeholder="Search builders by name…">
+        </span>
+      </label>
+      <label>City
+        <select name="city">
+          <option value="">All Cities</option>
+          {% for city in cities %}
+            <option value="{{ city }}"{% if state.city == city %} selected{% endif %}>{{ city }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Project Status
+        <select name="status">
+          <option value="">All Status</option>
+          {% for value, label in statuses %}
+            <option value="{{ value }}"{% if state.status == value %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Property Type
+        <select name="property_type">
+          <option value="">All Types</option>
+          {% for value, label in property_types %}
+            <option value="{{ value }}"{% if state.property_type == value %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button class="bd-btn bd-btn--gold bd-search__go" type="submit">Search Builders →</button>
+    </form>
+  </div>
+
+  {% if featured %}
+  <section class="bd-wrap bd-block" aria-labelledby="bd-featured">
+    <div class="bd-head">
+      <div>
+        <h2 id="bd-featured">{{ site_sections.builders_featured.title|default:"Featured Builders" }}</h2>
+        <p>Developers with published projects on HouseThat.</p>
+      </div>
+      <a class="bd-more" href="#directory">{{ site_sections.builders_featured.link_label|default:site_sections.builders_featured.body|default:"View All Builders →" }}</a>
+    </div>
+    <div class="bd-grid">
+        {% for builder in featured %}
+          {% include "realty/partials/builder_card.html" with builder=builder featured=True %}
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="bd-wrap bd-block" id="directory" aria-labelledby="bd-all">
+    <div class="bd-head">
+      <div>
+        <h2 id="bd-all">{{ site_sections.builders_directory.title|default:"All Builders" }}</h2>
+        <p>{{ site_sections.builders_directory.body|default:"Browse every published developer in the catalog." }}</p>
+      </div>
+      <form class="bd-sort" method="get" action="{% url 'builders' %}">
+        {% if state.q %}<input type="hidden" name="q" value="{{ state.q }}">{% endif %}
+        {% if state.city %}<input type="hidden" name="city" value="{{ state.city }}">{% endif %}
+        {% if state.status %}<input type="hidden" name="status" value="{{ state.status }}">{% endif %}
+        {% if state.property_type %}<input type="hidden" name="property_type" value="{{ state.property_type }}">{% endif %}
+        <label>Sort By
+          <select name="sort" onchange="this.form.submit()">
+            <option value="projects"{% if state.sort == "projects" %} selected{% endif %}>Project Count</option>
+            <option value="name"{% if state.sort == "name" %} selected{% endif %}>Name A–Z</option>
+            <option value="newest"{% if state.sort == "newest" %} selected{% endif %}>Newest</option>
+          </select>
+        </label>
+      </form>
+    </div>
+    {% if builders %}
+      <div class="bd-grid">
+        {% for builder in builders %}
+            {% include "realty/partials/builder_card.html" with builder=builder %}
+        {% endfor %}
+      </div>
+      {% if page.paginator.num_pages > 1 %}
+      <nav class="bd-pager" aria-label="Builder pages">
+        {% if page.has_previous %}
+          <a class="bd-page" href="?page={{ page.previous_page_number }}{% if querystring %}&amp;{{ querystring }}{% endif %}" aria-label="Previous page">‹</a>
+        {% else %}
+          <span class="bd-page is-off" aria-hidden="true">‹</span>
+        {% endif %}
+        <ol>
+          {% for number in page.paginator.page_range %}
+            <li>
+              {% if number == page.number %}
+                <span class="bd-page is-on" aria-current="page">{{ number }}</span>
+              {% else %}
+                <a class="bd-page" href="?page={{ number }}{% if querystring %}&amp;{{ querystring }}{% endif %}">{{ number }}</a>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ol>
+        {% if page.has_next %}
+          <a class="bd-page" href="?page={{ page.next_page_number }}{% if querystring %}&amp;{{ querystring }}{% endif %}" aria-label="Next page">›</a>
+        {% else %}
+          <span class="bd-page is-off" aria-hidden="true">›</span>
+        {% endif %}
+      </nav>
+      {% endif %}
+    {% else %}
+      <p class="bd-empty">No builders match these filters yet. Published builders will appear here.</p>
+    {% endif %}
+  </section>
+
+  <section class="bd-wrap bd-cta" aria-labelledby="bd-cta">
+    <img class="bd-cta__bg" src="{% if site_sections.builders_cta.image %}{{ site_sections.builders_cta.image.url }}{% else %}{% static 'realty/img/why-consultation.webp' %}{% endif %}" alt="" width="1600" height="640" loading="lazy" decoding="async">
+    <div class="bd-cta__shade" aria-hidden="true"></div>
+    <div class="bd-cta__copy">
+      <p class="bd-cta__kicker">{{ site_sections.builders_cta.eyebrow|default:"Expert consultation" }}</p>
+      <h2 id="bd-cta">{{ site_sections.builders_cta.title|default:"Looking for the Right Builder?" }}</h2>
+      <p>{{ site_sections.builders_cta.body|default:"Our experts will help you compare builders and projects and find an option that fits what you need." }}</p>
+      <a class="bd-btn bd-btn--gold" href="{% url 'home' %}#visit">{{ site_sections.builders_cta.link_label|default:"Talk to a HouseThat Expert →" }}</a>
+    </div>
+  </section>
+</article>
+{% endblock %}

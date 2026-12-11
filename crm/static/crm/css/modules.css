@@ -1,0 +1,38 @@
+/* Scoped layouts for CRM module pages only. Tokens come from dashboard.css. */
+.crm-mod .crm-mod-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s4);
+  margin-bottom: var(--s5);
+}
+.crm-mod .crm-mod-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s4);
+}
+.crm-mod .crm-mod-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(260px, 0.85fr);
+  gap: var(--s4);
+  align-items: start;
+}
+.crm-mod .crm-mod-kpi {
+  padding: var(--s4);
+}
+.crm-mod .crm-mod-kpi strong {
+  display: block;
+  font: 800 28px/1 var(--font-num);
+  color: var(--navy);
+}
+.crm-mod .crm-mod-kpi span {
+  color: var(--muted);
+  font-size: 13px;
+}
+@media (max-width: 1100px) {
+  .crm-mod .crm-mod-3,
+  .crm-mod .crm-mod-split { grid-template-columns: minmax(0, 1fr); }
+  .crm-mod .crm-mod-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .crm-mod .crm-mod-kpis { grid-template-columns: minmax(0, 1fr); }
+}

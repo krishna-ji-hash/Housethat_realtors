@@ -1,0 +1,278 @@
+{% extends "crm/base.html" %}
+{% load crm_tags %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{% if back_pk %}{% url back_url back_pk as back_href %}{% else %}{% url back_url as back_href %}{% endif %}
+<a class="d-back" href="{{ back_href }}">{% icon "arrow-left" 16 %} Back</a>
+<div class="d-page-head">
+  <div>
+    <h1 class="d-page-title">{{ title }}</h1>
+    {% if subtitle %}<p class="d-page-sub">{{ subtitle }}</p>{% endif %}
+  </div>
+  <div class="d-page-actions">
+    {% if content_admin_url %}<a class="btn btn-ghost" href="{{ content_admin_url }}">{% icon "external" 16 %} Gallery, floor plans and amenities</a>{% endif %}
+    {% if public_url %}<a class="btn btn-ghost" href="{{ public_url }}" target="_blank" rel="noopener">{% icon "external" 16 %} View on website</a>{% endif %}
+    {% if archive_url and object %}
+      <form method="post" action="{% url archive_url object.pk %}" data-confirm="{% if archived %}Restore this project as a draft?{% else %}Archive this project? It will be hidden from the website.{% endif %}">
+        {% csrf_token %}
+        <button type="submit" class="btn {% if archived %}btn-ghost{% else %}btn-danger{% endif %}">{% icon "archive" 16 %} {% if archived %}Restore{% else %}Archive{% endif %}</button>
+      </form>
+    {% endif %}
+    {% if can_delete and delete_url and object %}
+      <form method="post" action="{% url delete_url object.slug|default:object.pk %}" class="d-inline" data-confirm="{{ delete_confirm }}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">{% icon "trash" 16 %} Delete</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+{% if website_picker %}
+<div class="d-picker d-card">
+  <p class="d-picker__now"><strong>You are editing:</strong> {{ website_picker.page_label }} <span aria-hidden="true">→</span> {{ website_picker.part_label }}</p>
+  <p class="d-picker__where">Shows on the website: {{ website_picker.where }}</p>
+  <div class="d-picker__row">
+    <label class="d-field">
+      <span class="d-label">1. Website page (A–Z)</span>
+      <select class="d-input d-select" data-picker data-picker-pages aria-label="Website page">
+        {% for group in website_picker.groups %}
+          <optgroup label="{{ group.label }}">
+            {% for item in group.pages %}
+              <option value="{{ item.href }}"{% if item.active %} selected{% endif %} data-search="{{ item.search_text|escape }}">{{ item.label }}</option>
+            {% endfor %}
+          </optgroup>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="d-field">
+      <span class="d-label">2. Part of this page (A–Z)</span>
+      <select class="d-input d-select" data-picker aria-label="Part of this page" data-picker-parts>
+        {% for item in website_picker.parts %}
+          <option value="{{ item.href }}"{% if item.active %} selected{% endif %} data-search="{{ item.search_text|escape }}">{{ item.label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </div>
+  <label class="d-field d-picker__search">
+    <span class="d-label">Find part by homepage text / number</span>
+    <input
+      type="search"
+      class="d-input"
+      data-picker-search
+      placeholder="e.g. Featured Projects, Noida, Years of practice, ₹50 L…"
+      autocomplete="off"
+      spellcheck="false"
+    >
+    <span class="d-help" data-picker-search-status>Type to highlight matching parts below.</span>
+  </label>
+  <ol class="d-picker__az" data-picker-az>
+    {% for item in website_picker.parts %}
+      <li>
+        <a
+          href="{{ item.href }}"
+          data-picker-part
+          data-search="{{ item.search_text|escape }}"
+          {% if item.active %} class="is-on" aria-current="page"{% endif %}
+        >{{ item.label }}</a>
+      </li>
+    {% endfor %}
+  </ol>
+  <p class="d-help" style="margin:12px 0 0">Change text or photo below, then Save. Only this part is updated.</p>
+</div>
+{% elif page_tabs %}
+<nav class="d-tabs" aria-label="Website pages" style="padding-left:0;margin-bottom:var(--s4)">
+  {% for tab in page_tabs %}
+    <a href="{% url tab.route %}" class="{% if tab.active %}is-active{% endif %}">{{ tab.label }}</a>
+  {% endfor %}
+</nav>
+{% endif %}
+
+<div class="{% if aside_lead %}d-row d-row--two-one{% endif %}">
+<form class="d-card d-card--flush" method="post" action="{% if website_picker %}{{ website_picker.form_action }}{% endif %}" {% if multipart %}enctype="multipart/form-data"{% endif %} novalidate>
+  {% csrf_token %}
+  {% if website_picker %}
+    <input type="hidden" name="_page" value="{{ website_picker.page_slug }}">
+    <input type="hidden" name="_part" value="{{ website_picker.part_slug }}">
+  {% endif %}
+  {% if archived %}<div class="d-banner d-banner--warning" style="margin:24px 24px 0">{% icon "archive" 18 %} This project is archived and hidden from the website.</div>{% endif %}
+  {% if seo_only %}<div class="d-banner d-banner--info" style="margin:24px 24px 0">{% icon "info" 18 %} Your role can edit SEO fields only.</div>{% endif %}
+  {% if form %}
+  {% if form.non_field_errors %}<div class="d-form-errors" role="alert">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+  {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+  {% if form.field_groups %}
+    {% for group in form.field_groups %}
+      <div class="d-form-section">
+        <h2 class="d-card__title">{{ group.title }}</h2>
+        {% if group.hint %}<p class="d-help" style="margin:0 0 var(--s4)">{{ group.hint }}</p>{% endif %}
+        <div class="d-form-grid">
+          {% for field in group.fields %}
+            {% include "crm/partials/field.html" with field=field %}
+          {% endfor %}
+        </div>
+      </div>
+    {% endfor %}
+  {% else %}
+  <div class="d-form-section">
+    <div class="d-form-grid">
+      {% for field in form.visible_fields %}
+        {% include "crm/partials/field.html" with field=field %}
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+  {% endif %}
+  {% for extra in extra_forms %}
+    {% if extra.form.non_field_errors %}<div class="d-form-errors" role="alert">{% for e in extra.form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+    {% for hidden in extra.form.hidden_fields %}{{ hidden }}{% endfor %}
+    {% if extra.title and extra.form.field_groups %}
+      <div class="d-form-section" style="padding-bottom:0">
+        <h2 class="d-card__title">{{ extra.title }}</h2>
+      </div>
+    {% endif %}
+    {% if extra.form.field_groups %}
+      {% for group in extra.form.field_groups %}
+        <div class="d-form-section">
+          <h2 class="d-card__title">{{ group.title }}</h2>
+          {% if group.hint %}<p class="d-help" style="margin:0 0 var(--s4)">{{ group.hint }}</p>{% endif %}
+          <div class="d-form-grid">
+            {% for field in group.fields %}
+              {% include "crm/partials/field.html" with field=field %}
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+    {% else %}
+    <div class="d-form-section">
+      {% if extra.title %}<h2 class="d-card__title">{{ extra.title }}</h2>{% endif %}
+      <div class="d-form-grid">
+        {% for field in extra.form.visible_fields %}
+          {% include "crm/partials/field.html" with field=field %}
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  {% endfor %}
+  {% for group in formsets %}
+    {% include "crm/partials/formset_with_add.html" with group=group %}
+  {% endfor %}
+  <div class="d-form-actions{% if page_tabs or website_picker %} d-form-actions--sticky{% endif %}">
+    <a class="btn btn-ghost" href="{{ back_href }}">Cancel</a>
+    <button type="submit" class="btn btn-primary">{% icon "check" 16 %} {{ submit|default:"Save" }}</button>
+  </div>
+</form>
+{% if aside_lead %}
+<aside class="d-card">
+  <header class="d-card__head"><h2 class="d-card__title">Lead</h2><a class="d-card__link" href="{% url 'crm:lead_detail' aside_lead.pk %}">Open lead</a></header>
+  <dl class="d-dl">
+    <dt>Name</dt><dd>{{ aside_lead.name }}</dd>
+    <dt>Phone</dt><dd><a href="tel:{{ aside_lead.phone }}">{{ aside_lead.phone }}</a></dd>
+    <dt>Stage</dt><dd><span class="badge tone-{{ aside_lead.stage|tone }}">{{ aside_lead.get_stage_display }}</span></dd>
+    <dt>Project</dt><dd>{{ aside_lead.project.name|default:"—" }}</dd>
+  </dl>
+</aside>
+{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+{% load static %}
+<script src="{% static 'crm/js/formset.js' %}?v=20261208a" defer></script>
+{% if website_picker %}
+<script>
+  document.querySelectorAll("[data-picker]").forEach(function (el) {
+    el.addEventListener("change", function () {
+      if (el.value) window.location.assign(el.value);
+    });
+  });
+
+  (function () {
+    var root = document.querySelector(".d-picker");
+    var input = document.querySelector("[data-picker-search]");
+    var status = document.querySelector("[data-picker-search-status]");
+    var links = Array.prototype.slice.call(document.querySelectorAll("[data-picker-part]"));
+    var partSelect = document.querySelector("[data-picker-parts]");
+    var pageSelect = document.querySelector("[data-picker-pages]");
+    if (!root || !input || !links.length) return;
+
+    function tokens(query) {
+      return String(query || "")
+        .toLowerCase()
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+    }
+
+    function matches(haystack, queryTokens) {
+      if (!queryTokens.length) return true;
+      var text = String(haystack || "").toLowerCase();
+      return queryTokens.every(function (token) {
+        return text.indexOf(token) !== -1;
+      });
+    }
+
+    function applySearch() {
+      var queryTokens = tokens(input.value);
+      var filtering = queryTokens.length > 0;
+      var hitCount = 0;
+      var firstMatch = null;
+
+      root.classList.toggle("is-filtering", filtering);
+
+      links.forEach(function (link) {
+        var hit = matches(link.getAttribute("data-search") || link.textContent, queryTokens);
+        var item = link.closest("li");
+        link.classList.toggle("is-match", filtering && hit);
+        link.classList.toggle("is-dim", filtering && !hit);
+        if (item) item.classList.toggle("is-hidden", filtering && !hit);
+        if (hit) {
+          hitCount += 1;
+          if (!firstMatch) firstMatch = link;
+        }
+      });
+
+      if (partSelect) {
+        Array.prototype.forEach.call(partSelect.options, function (option) {
+          var hit = matches(option.getAttribute("data-search") || option.textContent, queryTokens);
+          option.hidden = filtering && !hit;
+          option.disabled = filtering && !hit;
+        });
+      }
+
+      var pageHits = 0;
+      if (pageSelect) {
+        Array.prototype.forEach.call(pageSelect.options, function (option) {
+          var hit = matches(option.getAttribute("data-search") || option.textContent, queryTokens);
+          option.hidden = filtering && !hit;
+          option.disabled = filtering && !hit;
+          if (hit) pageHits += 1;
+        });
+      }
+
+      if (!status) return;
+      if (!filtering) {
+        status.textContent = "Type to highlight matching parts below (also filters the page list).";
+        return;
+      }
+      if (!hitCount && !pageHits) {
+        status.textContent = "No matching part or page for “" + input.value.trim() + "”.";
+        return;
+      }
+      status.textContent =
+        hitCount + " matching part" + (hitCount === 1 ? "" : "s") +
+        (pageHits ? " · " + pageHits + " page" + (pageHits === 1 ? "" : "s") + " in A–Z list" : "") +
+        " highlighted.";
+      if (firstMatch) {
+        firstMatch.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }
+    }
+
+    input.addEventListener("input", applySearch);
+    input.addEventListener("search", applySearch);
+    input.addEventListener("keydown", function (event) {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      var first = root.querySelector("[data-picker-part].is-match");
+      if (first && first.href) window.location.assign(first.href);
+    });
+  })();
+</script>
+{% endif %}
+{% endblock %}

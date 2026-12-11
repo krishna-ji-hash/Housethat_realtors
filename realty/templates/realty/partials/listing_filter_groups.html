@@ -1,0 +1,130 @@
+{# Renders ordered/visible listing filter drawer groups from listing_chrome.filter_group_items #}
+{% load realty_tags %}
+{% for group in listing_chrome.filter_group_items %}
+  {% if group.visible %}
+    {% if group.key == "transaction" %}
+      <details class="lp-acc" open>
+        <summary>{{ group.label }}</summary>
+        <div class="lp-acc__body">
+          {% for key, label in facets.categories %}
+            <label class="lp-check"><input type="checkbox" name="category" value="{{ key }}"{% if key in state.category %} checked{% endif %}><span>{{ label }}</span></label>
+          {% endfor %}
+        </div>
+      </details>
+    {% elif group.key == "budget" %}
+      <details class="lp-acc" open>
+        <summary>{{ group.label }}</summary>
+        <div class="lp-acc__body" data-range>
+          <div class="lp-range" data-range-track hidden>
+            <input type="range" min="0" step="1" value="0" data-range-min aria-label="Minimum budget">
+            <input type="range" min="0" step="1" value="0" data-range-max aria-label="Maximum budget">
+          </div>
+          <div class="lp-minmax">
+            <label><span>Min</span><input type="text" name="min_price" inputmode="decimal" placeholder="e.g. 50L" value="{% if state.min_price %}{{ state.min_price|inr_short }}{% endif %}" data-range-min-field></label>
+            <label><span>Max</span><input type="text" name="max_price" inputmode="decimal" placeholder="e.g. 2Cr" value="{% if state.max_price %}{{ state.max_price|inr_short }}{% endif %}" data-range-max-field></label>
+          </div>
+          <p class="lp-hint">Type amounts like 75L or 1.5Cr.</p>
+        </div>
+      </details>
+    {% elif group.key == "bhk" %}
+      <details class="lp-acc" open>
+        <summary>{{ group.label }}</summary>
+        <div class="lp-acc__body lp-chips">
+          {% for key, label in facets.bhk %}
+            <label class="lp-chip"><input type="checkbox" name="bhk" value="{{ key }}"{% if key in state.bhk %} checked{% endif %}><span>{{ label }}</span></label>
+          {% endfor %}
+        </div>
+      </details>
+    {% elif group.key == "property_type" %}
+      <details class="lp-acc" open>
+        <summary>{{ group.label }}</summary>
+        <div class="lp-acc__body">
+          {% for key, label in facets.property_types %}
+            <label class="lp-check"><input type="checkbox" name="property_type" value="{{ key }}"{% if key in state.property_type %} checked{% endif %}><span>{{ label }}</span></label>
+          {% endfor %}
+        </div>
+      </details>
+    {% elif group.key == "city" %}
+      <details class="lp-acc"{% if state.city %} open{% endif %}>
+        <summary>{{ group.label }}</summary>
+        <div class="lp-acc__body">
+          {% for city, n in facets.cities %}
+            <label class="lp-check"><input type="checkbox" name="city" value="{{ city }}"{% if city in state.city %} checked{% endif %}><span>{{ city }}</span><em>{{ n }}</em></label>
+          {% empty %}
+            <p class="lp-hint">No locations added yet.</p>
+          {% endfor %}
+        </div>
+      </details>
+    {% elif group.key == "sector" %}
+      <details class="lp-acc"{% if state.sector %} open{% endif %}>
+        <summary>{{ group.label }}</summary>
+        <div class="lp-acc__body lp-scroll">
+          {% for loc in facets.sectors %}
+            <label class="lp-check"><input type="checkbox" name="sector" value="{{ loc.pk }}"{% if loc.pk in state.sector %} checked{% endif %}><span>{{ loc.name }}{% if loc.name != loc.city %} <small>{{ loc.city }}</small>{% endif %}</span><em>{{ loc.n }}</em></label>
+          {% empty %}
+            <p class="lp-hint">No sectors added yet.</p>
+          {% endfor %}
+        </div>
+      </details>
+    {% elif group.key == "builder" %}
+      <details class="lp-acc"{% if state.builder %} open{% endif %}>
+        <summary>{{ group.label }}</summary>
+        <div class="lp-acc__body lp-scroll">
+          {% for builder in facets.builders %}
+            <label class="lp-check"><input type="checkbox" name="builder" value="{{ builder.pk }}"{% if builder.pk in state.builder %} checked{% endif %}><span>{{ builder.name }}</span><em>{{ builder.n }}</em></label>
+          {% empty %}
+            <p class="lp-hint">No builders added yet.</p>
+          {% endfor %}
+        </div>
+      </details>
+    {% elif group.key == "possession" %}
+      <details class="lp-acc"{% if state.possession %} open{% endif %}>
+        <summary>{{ group.label }}</summary>
+        <div class="lp-acc__body">
+          {% for key, label in facets.possession %}
+            <label class="lp-check"><input type="checkbox" name="possession" value="{{ key }}"{% if key in state.possession %} checked{% endif %}><span>{{ label }}</span></label>
+          {% endfor %}
+        </div>
+      </details>
+    {% elif group.key == "project_status" %}
+      <details class="lp-acc"{% if state.project_status %} open{% endif %}>
+        <summary>{{ group.label }}</summary>
+        <div class="lp-acc__body">
+          {% for key, label in facets.project_status %}
+            <label class="lp-check"><input type="checkbox" name="project_status" value="{{ key }}"{% if key in state.project_status %} checked{% endif %}><span>{{ label }}</span></label>
+          {% endfor %}
+        </div>
+      </details>
+    {% elif group.key == "area" %}
+      <details class="lp-acc"{% if state.min_area or state.max_area %} open{% endif %}>
+        <summary>{{ group.label }}</summary>
+        <div class="lp-acc__body">
+          <div class="lp-minmax">
+            <label><span>Min sq.ft.</span><input type="number" name="min_area" min="1" max="1000000" step="1" inputmode="numeric" placeholder="Min" value="{{ state.min_area|default_if_none:'' }}"></label>
+            <label><span>Max sq.ft.</span><input type="number" name="max_area" min="1" max="1000000" step="1" inputmode="numeric" placeholder="Max" value="{{ state.max_area|default_if_none:'' }}"></label>
+          </div>
+        </div>
+      </details>
+    {% elif group.key == "nearby" %}
+      <details class="lp-acc"{% if state.nearby %} open{% endif %}>
+        <summary>{{ group.label }}</summary>
+        <div class="lp-acc__body">
+          {% for key, label in facets.nearby %}
+            <label class="lp-check"><input type="checkbox" name="nearby" value="{{ key }}"{% if key in state.nearby %} checked{% endif %}><span>{{ label }}</span></label>
+          {% endfor %}
+          <p class="lp-hint">Based on published neighbourhood amenities for each sector.</p>
+        </div>
+      </details>
+    {% endif %}
+  {% endif %}
+{% empty %}
+  {# Fallback if CMS groups empty — keep transaction + budget visible #}
+  <details class="lp-acc" open>
+    <summary>Transaction</summary>
+    <div class="lp-acc__body">
+      {% for key, label in facets.categories %}
+        <label class="lp-check"><input type="checkbox" name="category" value="{{ key }}"{% if key in state.category %} checked{% endif %}><span>{{ label }}</span></label>
+      {% endfor %}
+    </div>
+  </details>
+{% endfor %}

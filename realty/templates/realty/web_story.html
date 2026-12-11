@@ -1,0 +1,56 @@
+{% extends "realty/base.html" %}
+{% load static realty_tags %}
+
+{% block title %}{{ card.title }} | Web Stories | {{ site_settings.company_name|default:"HouseThat Realtors" }}{% endblock %}
+{% block meta_description %}{{ card.excerpt }}{% endblock %}
+{% block canonical %}{{ canonical_url }}{% endblock %}
+
+{% block robots_meta %}{% if preview %}<meta name="robots" content="noindex, nofollow">{% endif %}{% endblock %}
+{% block extra_head %}
+  {% if json_ld %}<script type="application/ld+json">{{ json_ld|safe }}</script>{% endif %}
+  <link rel="stylesheet" href="{% static 'realty/css/insights.css' %}?v=20261211m">
+  <script src="{% static 'realty/js/story-viewer.js' %}?v=20261211b" defer></script>
+{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="story-viewer" data-story data-share-title="{{ card.title }}" data-share-url="{{ canonical_url }}">
+  <div class="story-viewer__frame">
+    <button type="button" class="story-viewer__nav is-prev" data-story-prev aria-label="Previous slide">
+      {% include "realty/partials/ins_icon.html" with name="arrow" %}
+    </button>
+    <div class="story-viewer__stage">
+      <div class="story-viewer__top-actions">
+        <a class="story-viewer__icon-btn story-viewer__close" href="{% url 'web_stories' %}" aria-label="Close story">{% include "realty/partials/ins_icon.html" with name="x" %}</a>
+        <button type="button" class="story-viewer__icon-btn story-viewer__share" data-story-share aria-label="Share story">{% include "realty/partials/ins_icon.html" with name="share" %}</button>
+      </div>
+      <p class="story-viewer__brand"><span>HouseThat</span> · {{ card.title }}</p>
+      <div class="story-viewer__bars" aria-hidden="true">
+        {% for slide in card.slides_data %}<i></i>{% endfor %}
+      </div>
+      {% for slide in card.slides_data %}
+      <figure class="story-slide{% if forloop.first %} is-on{% endif %}" data-slide>
+        {% if slide.video %}
+          <video src="{{ slide.video }}" playsinline muted></video>
+        {% elif slide.static_image %}
+          <img src="{% static slide.static_image %}" alt="">
+        {% elif slide.image %}
+          <img src="{{ slide.image|webp:720 }}" alt="">
+        {% else %}
+          <div class="story-slide__empty">Media not uploaded for this slide.</div>
+        {% endif %}
+        <figcaption>
+          <h1>{{ slide.title }}</h1>
+          {% if slide.text %}<p>{{ slide.text }}</p>{% endif %}
+        </figcaption>
+      </figure>
+      {% endfor %}
+      <button type="button" class="story-hit is-prev" data-story-prev aria-label="Previous slide"></button>
+      <button type="button" class="story-hit is-next" data-story-next aria-label="Next slide"></button>
+    </div>
+    <button type="button" class="story-viewer__nav is-next" data-story-next aria-label="Next slide">
+      {% include "realty/partials/ins_icon.html" with name="arrow" %}
+    </button>
+  </div>
+</div>
+{% endblock %}

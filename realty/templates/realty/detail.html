@@ -1,0 +1,707 @@
+{% extends "realty/base.html" %}
+{% load static realty_tags %}
+
+{% block title %}{{ project.resolved_seo_title }}{% if not project.seo_title %} in {{ project.location.name }}, {{ project.location.city }}{% endif %} | {{ site_settings.company_name|default:"HouseThat Realtors" }}{% endblock %}
+{% block meta_description %}{{ project.resolved_seo_excerpt }}{% endblock %}
+{% block meta_keywords %}{% if project.resolved_seo_keywords %}<meta name="keywords" content="{{ project.resolved_seo_keywords }}">{% endif %}{% endblock %}
+{% block meta_author %}<meta name="author" content="{{ project.resolved_meta_author }}">{% endblock %}
+{% block meta_publisher %}<meta name="publisher" content="{{ project.resolved_meta_publisher }}">{% endblock %}
+{% block meta_language %}{{ project.resolved_meta_language }}{% endblock %}
+{% block canonical %}{{ canonical_url }}{% endblock %}
+{% block og_title %}{{ project.resolved_og_title }}{% endblock %}
+{% block og_description %}{{ project.resolved_og_description }}{% endblock %}
+{% block og_url %}{{ canonical_url }}{% endblock %}
+{% block twitter_card %}{{ project.resolved_twitter_card }}{% endblock %}
+{% block twitter_title %}{{ project.resolved_twitter_title }}{% endblock %}
+{% block twitter_description %}{{ project.resolved_twitter_description }}{% endblock %}
+{% block robots_meta %}<meta name="robots" content="{% if preview %}noindex, nofollow{% else %}{{ project.resolved_meta_robots }}{% endif %}">{% endblock %}
+{% block og_image_meta %}
+  {% if project.og_image %}
+  <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ project.og_image|webp:1280 }}">
+  {% elif photos %}
+  <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ photos.0.image|webp:1280 }}">
+  {% endif %}
+  {% with tw_img=project.resolved_twitter_image %}
+  {% if tw_img %}
+  <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{{ tw_img|webp:1280 }}">
+  {% elif photos %}
+  <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{{ photos.0.image|webp:1280 }}">
+  {% endif %}
+  {% endwith %}
+  <meta property="article:modified_time" content="{{ project.resolved_last_modified|date:'c' }}">
+{% endblock %}
+{% block custom_head_scripts %}{{ project.custom_head_scripts|safe }}{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'realty/css/listing.css' %}?v=20261021e">
+  <link rel="stylesheet" href="{% static 'realty/css/detail.css' %}?v=20261209h">
+  {% if photos %}
+    <link rel="preload" as="image" type="image/webp" href="{{ photos.0.image|webp:1280 }}" imagesrcset="{{ photos.0.image|webp:640 }} 640w, {{ photos.0.image|webp:1280 }} 1280w" imagesizes="(max-width: 1023px) 100vw, 900px">
+  {% endif %}
+  {% if project.resolved_schema_json %}
+  <script type="application/ld+json">{{ project.resolved_schema_json|safe }}</script>
+  {% endif %}
+  {% if project_schema_json %}
+  <script type="application/ld+json">{{ project_schema_json|safe }}</script>
+  {% endif %}
+  {% if project_faq_json %}
+  <script type="application/ld+json">{{ project_faq_json|safe }}</script>
+  {% endif %}
+{% endblock %}
+
+{% block header_extra_tools %}
+  {% if site_settings.phone %}
+    <a class="icon-btn lp-call" href="tel:{{ site_settings.phone|cut:' ' }}" aria-label="Call {{ site_settings.company_name }} at {{ site_settings.phone }}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>
+    </a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+{% if preview %}
+<div role="status" style="background:#FFF4D6;color:#7A5300;border-bottom:1px solid #EBD39A;padding:10px 16px;text-align:center;font-weight:600">
+  Preview — not public. This property is “{{ project.get_publication_status_display }}” and visitors cannot see it.
+  <a href="{% url 'crm:project_edit' project.pk %}" style="text-decoration:underline;margin-left:8px">Back to editor</a>
+</div>
+{% endif %}
+<div class="lp pd" data-project-id="{{ project.id }}" data-project-name="{{ project.name }}">
+
+  <div class="lp-wrap pd-top">
+    <div class="pd-main">
+
+      <section class="pd-gallery{% if banner_photos|length < 2 and photos|length < 2 %} pd-gallery--single{% endif %}" aria-label="{{ project.name }} photos" data-banner>
+        <div hidden data-lightbox-catalog aria-hidden="true">
+          {% for photo in photos %}
+          <span data-full="{{ photo.image|webp:1600 }}" data-caption="{{ photo.caption }}"></span>
+          {% endfor %}
+        </div>
+        <div class="pd-stage">
+          <nav class="pd-crumbs" aria-label="Breadcrumb">
+            <ol>
+              <li><a href="{% url 'home' %}">Home</a></li>
+              <li><a href="{% url 'listing' %}?category={{ project.category }}">{{ project.get_category_display }}</a></li>
+              <li><a href="{% url 'listing' %}?city={{ project.location.city|urlencode }}">{{ project.location.city }}</a></li>
+              {% if project.location.name != project.location.city %}<li><a href="{{ project.location.get_absolute_url }}">{{ project.location.name }}</a></li>{% endif %}
+              <li><span aria-current="page">{{ project.resolved_breadcrumb_title }}</span></li>
+            </ol>
+          </nav>
+          <span class="pd-badge pd-badge--{{ project.status }}">{{ project.get_status_display }}</span>
+          {% if banner_photos %}
+            <div class="pd-track" data-gallery-track tabindex="0" aria-roledescription="carousel" aria-label="Photo viewer, use arrow keys to browse">
+              {% for photo in banner_photos %}
+                <figure class="pd-slide" data-photo data-full="{{ photo.image|webp:1600 }}" data-caption="{{ photo.caption }}" aria-roledescription="slide" aria-label="{{ forloop.counter }} of {{ banner_photos|length }}">
+                  <button type="button" class="pd-slide__open" data-lightbox-open="{{ photo.index }}" aria-label="Open photo {{ forloop.counter }} full screen">
+                    <img src="{{ photo.image|webp:1280 }}" srcset="{{ photo.image|webp:640 }} 640w, {{ photo.image|webp:1280 }} 1280w" sizes="(max-width: 1023px) 100vw, 900px" alt="{{ photo.alt|default:photo.caption }}" width="1280" height="800"{% if forloop.first %} fetchpriority="high"{% else %} loading="lazy"{% endif %} decoding="async">
+                  </button>
+                </figure>
+              {% endfor %}
+            </div>
+            {% if banner_photos|length > 1 %}
+              <button type="button" class="pd-arrow pd-arrow--prev" data-gallery-prev aria-label="Previous photo">{% include "realty/partials/pd_icon.html" with name="prev" %}</button>
+              <button type="button" class="pd-arrow pd-arrow--next" data-gallery-next aria-label="Next photo">{% include "realty/partials/pd_icon.html" with name="next" %}</button>
+            {% endif %}
+            <span class="pd-counter" aria-live="polite">{% include "realty/partials/pd_icon.html" with name="image" %}<span data-gallery-count>1</span> / {{ banner_photos|length }}</span>
+          {% else %}
+            <div class="pd-stage__empty">
+              {% include "realty/partials/pd_icon.html" with name="building" %}
+              <p>Project photos will appear here once the developer shares them.</p>
+            </div>
+          {% endif %}
+        </div>
+        {% if banner_photos|length > 1 %}
+          <div class="pd-thumbs">
+            {% for photo in banner_photos|slice:"1:4" %}
+              {% if forloop.counter == 2 and project.video_embed_url %}
+                <button type="button" class="pd-thumb pd-thumb--video" data-video-open aria-label="Play project walkthrough video">
+                  <img src="{{ photo.image|webp:480 }}" alt="" width="480" height="300" loading="lazy" decoding="async">
+                  <span class="pd-play">{% include "realty/partials/pd_icon.html" with name="play" %}</span>
+                </button>
+              {% else %}
+                <button type="button" class="pd-thumb" data-lightbox-open="{{ photo.index }}" aria-label="Open banner photo {{ forloop.counter|add:1 }}">
+                  <img src="{{ photo.image|webp:480 }}" alt="" width="480" height="300" loading="lazy" decoding="async">
+                </button>
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% endif %}
+      </section>
+
+      <header class="pd-head">
+        <div class="pd-head__text">
+          <div class="pd-title-row">
+            <h1>{{ project.resolved_h1 }}</h1>
+            {% if project.verified_at %}
+              <span class="pd-verified">{% include "realty/partials/pd_icon.html" with name="shield" %}Details verified {{ project.verified_at|date:"M Y" }}</span>
+            {% endif %}
+          </div>
+          {% if project.project_name and project.project_name != project.name %}
+            <p class="pd-project-name">{{ project.project_name }}</p>
+          {% endif %}
+          <p class="pd-loc">{% include "realty/partials/pd_icon.html" with name="pin" %}<a href="{{ project.location.get_absolute_url }}">{{ project.location.name }}{% if project.location.name != project.location.city %}, {{ project.location.city }}{% endif %}</a></p>
+          <p class="pd-by">RERA: {% if project.rera_number %}{{ project.rera_number }}{% else %}On request{% endif %}</p>
+          {% if project.short_description %}
+            <p class="pd-lead">{{ project.short_description }}</p>
+          {% elif project.description %}
+            <p class="pd-lead">{{ project.description|striptags|truncatewords:55 }}</p>
+          {% endif %}
+        </div>
+      </header>
+
+      <ul class="pd-facts" aria-label="Key facts">
+        <li>
+          <span class="pd-ico">{% include "realty/partials/pd_icon.html" with name="bed" %}</span>
+          <div><strong title="{{ project.bhk }}">{{ project.bhk|default:"On request"|truncatechars:36 }}</strong><small>Configurations</small></div>
+        </li>
+        <li>
+          <span class="pd-ico">{% include "realty/partials/pd_icon.html" with name="area" %}</span>
+          <div><strong>{% if project.super_area_display %}{{ project.super_area_display }}{% else %}On request{% endif %}</strong><small>Total Size{% if project.total_units %} · {{ project.total_units|floatformat:"0g" }} Units{% endif %}</small></div>
+        </li>
+        <li>
+          <span class="pd-ico">{% include "realty/partials/pd_icon.html" with name="calendar" %}</span>
+          <div><strong>{{ project.possession_label|default:project.get_status_display }}</strong><small>Possession</small></div>
+        </li>
+        <li>
+          <span class="pd-ico">{% include "realty/partials/pd_icon.html" with name="building" %}</span>
+          <div><strong>{{ project.get_property_type_display }}</strong><small>Property Type</small></div>
+        </li>
+        {% if project.facing %}
+          <li>
+            <span class="pd-ico">{% include "realty/partials/pd_icon.html" with name="layers" %}</span>
+            <div><strong>{{ project.get_facing_display }}</strong><small>Facing</small></div>
+          </li>
+        {% endif %}
+        {% if project.availability %}
+          <li>
+            <span class="pd-ico">{% include "realty/partials/pd_icon.html" with name="check" %}</span>
+            <div><strong>{{ project.get_availability_display }}</strong><small>Availability</small></div>
+          </li>
+        {% endif %}
+        <li>
+          <span class="pd-ico">{% include "realty/partials/pd_icon.html" with name="shield" %}</span>
+          <div><strong class="pd-rera" title="{{ project.rera_number|default:'Not added' }}">{% if project.rera_number %}{{ project.rera_number }}{% else %}On request{% endif %}</strong><small>RERA No.</small></div>
+        </li>
+      </ul>
+    </div>
+
+    <aside class="pd-side" id="enquire" aria-label="Price and enquiry">
+      <div class="pd-price">
+        <div class="pd-price__top">
+          <span>Starting Price</span>
+          <div class="pd-price__tools">
+            <button type="button" class="pd-icon-btn" data-share aria-label="Share this property">{% include "realty/partials/pd_icon.html" with name="share" %}</button>
+            <form method="post" action="{% url 'toggle_favorite' project.id %}" class="js-ajax-toggle" data-kind="favorite">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.path }}">
+              <button type="submit" class="pd-icon-btn pd-fav{% if project.id in favorite_ids %} is-on{% endif %}" aria-label="Save {{ project.name }} to wishlist">{% include "realty/partials/pd_icon.html" with name="heart" %}</button>
+            </form>
+          </div>
+        </div>
+        <p class="pd-price__value">{{ project.price_from|inr_short }}<sup>*</sup> <small>{% if project.category == "rent" %}/ month onwards{% else %}Onwards{% endif %}</small></p>
+        <p class="pd-price__rate">Pre-launch {% if project.pre_launch_price %}{{ project.pre_launch_price|inr_short }}{% else %}On request{% endif %}</p>
+        {% if project.price_per_sqft %}<p class="pd-price__rate">₹ {{ project.price_per_sqft|floatformat:"0g" }} / Sq.Ft. (Approx.)</p>{% endif %}
+        <p class="pd-price__config">{{ project.bhk|truncatechars:40 }} · {{ project.get_property_type_display }}</p>
+      </div>
+      <form class="pd-lead-form" method="post" action="{% url 'inquiry' %}" novalidate data-lead-form>
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.path }}#enquire">
+        <input type="hidden" name="project" value="{{ project.id }}">
+        <input type="hidden" name="intent" value="callback">
+        <input type="hidden" name="source" value="Project detail">
+        <div class="pd-hp" aria-hidden="true"><label>Company website<input type="text" name="company_website" tabindex="-1" autocomplete="off"></label></div>
+        <h2>Get Price Details</h2>
+        <p class="pd-lead-form__sub">Request a call back from our property experts.</p>
+        <div class="pd-field">
+          <label class="sr-only" for="pd_name">Full name</label>
+          <input id="pd_name" type="text" name="name" placeholder="Full Name *" autocomplete="name" maxlength="120" required>
+          <p class="lp-err" data-error-for="name" hidden></p>
+        </div>
+        <div class="pd-field">
+          <label class="sr-only" for="pd_phone">Phone number</label>
+          <div class="pd-phone">
+            <span aria-hidden="true">{% include "realty/partials/pd_icon.html" with name="phone" %}+91</span>
+            <input id="pd_phone" type="tel" name="phone" placeholder="Phone Number *" inputmode="numeric" autocomplete="tel-national" maxlength="14" required>
+          </div>
+          <p class="lp-err" data-error-for="phone" hidden></p>
+        </div>
+        <div class="pd-field">
+          <label class="sr-only" for="pd_email">Email (optional)</label>
+          <input id="pd_email" type="email" name="email" placeholder="Email (Optional)" autocomplete="email" maxlength="254">
+          <p class="lp-err" data-error-for="email" hidden></p>
+        </div>
+        {% if interest_options %}
+          <div class="pd-field">
+            <label class="sr-only" for="pd_interest">I am interested in</label>
+            <select id="pd_interest" name="interest" class="pd-select">
+              <option value="">I am interested in</option>
+              {% for option in interest_options %}<option value="{{ option }}">{{ option }}</option>{% endfor %}
+              <option value="Site visit">Site visit</option>
+            </select>
+          </div>
+        {% endif %}
+        <label class="pd-consent">
+          <input type="checkbox" name="consent" value="on" required>
+          <span>I agree to be contacted by {{ site_settings.company_name|default:"HouseThat Realtors" }} about this property.</span>
+        </label>
+        <p class="lp-err" data-error-for="consent" hidden></p>
+        <p class="lp-err" data-error-for="__all__" hidden></p>
+        <button type="submit" class="lp-btn lp-btn--gold lp-btn--block pd-submit" data-submit>Request Call Back {% include "realty/partials/pd_icon.html" with name="arrow" %}</button>
+        <p class="pd-fine">By submitting, you agree to our <a href="{% url 'privacy' %}">Privacy Policy</a>.</p>
+        <div class="pd-done" data-done hidden tabindex="-1">
+          {% include "realty/partials/pd_icon.html" with name="check" %}
+          <p data-done-text>Thank you — our team will contact you soon.</p>
+        </div>
+      </form>
+    </aside>
+  </div>
+
+  <nav class="pd-tabs" aria-label="Property sections" data-section-nav>
+    <div class="lp-wrap">
+      <ul>
+        <li><a href="#overview" class="is-active">Overview</a></li>
+        <li><a href="#details">Details</a></li>
+        {% if specifications %}<li><a href="#specifications">Specifications</a></li>{% endif %}
+        <li><a href="#pricing">Price &amp; Plans</a></li>
+        {% if amenities %}<li><a href="#amenities">Amenities</a></li>{% endif %}
+        {% if gallery_photos %}<li><a href="#gallery">Gallery</a></li>{% endif %}
+        <li><a href="#location">Location</a></li>
+        {% if project.master_plan %}<li><a href="#master-plan">Master Plan</a></li>{% endif %}
+        {% if reviews %}<li><a href="#reviews">Reviews</a></li>{% endif %}
+        {% if faqs %}<li><a href="#faqs">FAQs</a></li>{% endif %}
+      </ul>
+    </div>
+  </nav>
+
+  <div class="lp-wrap pd-body">
+
+    <div class="pd-story{% if not overview_photo and not photos and not project.video_embed_url and not story_photo_secondary %} pd-story--solo{% endif %}">
+      <div class="pd-story__overview">
+        {% if project.video_embed_url or overview_photo or photos %}
+        <aside class="pd-story__media pd-story__media--primary">
+          <figure class="pd-story__shot pd-story__shot--primary pd-overview__media">
+            {% if overview_photo %}
+              <img src="{{ overview_photo.image|webp:960 }}" srcset="{{ overview_photo.image|webp:640 }} 640w, {{ overview_photo.image|webp:960 }} 960w" sizes="(max-width: 1023px) 100vw, 560px" alt="{{ overview_photo.alt|default:overview_photo.caption }}" width="960" height="600" loading="lazy" decoding="async">
+            {% elif photos %}
+              <img src="{{ photos.0.image|webp:960 }}" alt="{{ photos.0.alt|default:photos.0.caption }}" width="960" height="600" loading="lazy" decoding="async">
+            {% else %}<span class="pd-overview__blank"></span>{% endif %}
+            {% if project.video_embed_url %}
+              <button type="button" class="pd-video-btn" data-video-open aria-label="Play project walkthrough video">
+                <span class="pd-play pd-play--lg">{% include "realty/partials/pd_icon.html" with name="play" %}</span>
+              </button>
+              <p class="pd-video-cap"><span class="pd-play pd-play--sm">{% include "realty/partials/pd_icon.html" with name="play" %}</span><span><strong>Project Walkthrough</strong>Watch video</span></p>
+            {% elif overview_photo %}
+              <button type="button" class="pd-video-btn" data-lightbox-open="{{ overview_photo_index }}" aria-label="Open photo full screen"></button>
+            {% endif %}
+          </figure>
+        </aside>
+        {% endif %}
+        <section class="pd-section pd-overview pd-overview--in-story" id="overview" aria-labelledby="pd-overview-title">
+          <div class="pd-overview__text">
+            <h2 class="pd-h2" id="pd-overview-title">Project Overview</h2>
+            {% if project.description %}
+              <div class="pd-prose">{{ project.description|linebreaks }}</div>
+            {% elif project.short_description %}
+              <div class="pd-prose"><p>{{ project.short_description }}</p></div>
+            {% else %}
+              <p class="pd-muted">A detailed overview will be published once the developer confirms project information. Our team can share what is currently known.</p>
+            {% endif %}
+            {% if project.highlight_list %}
+              <ul class="pd-highlights">
+                {% for item in project.highlight_list %}
+                  <li><span class="pd-ico pd-ico--sm">{% cycle "building" "home" "layers" "star" "pin" "users" as hl silent %}{% include "realty/partials/pd_icon.html" with name=hl %}</span>{{ item }}</li>
+                {% endfor %}
+              </ul>
+            {% endif %}
+            {% if project.brochure %}
+              <a class="lp-btn pd-btn-soft" href="{{ project.brochure.url }}" download target="_blank" rel="noopener">{% include "realty/partials/pd_icon.html" with name="download" %}Download Brochure</a>
+            {% else %}
+              <a class="lp-btn pd-btn-soft" href="#enquire" data-enquire data-intent="inquiry" data-interest="Brochure" data-title="Request the {{ project.name }} brochure">{% include "realty/partials/pd_icon.html" with name="download" %}Request Brochure</a>
+            {% endif %}
+          </div>
+        </section>
+      </div>
+
+      <section class="pd-section pd-story__details" id="details" aria-labelledby="pd-details-title">
+        <div class="pd-section__head">
+          <div>
+            <h2 class="pd-h2" id="pd-details-title">Property Details</h2>
+            <p class="pd-sub">Key information recorded for this listing.</p>
+          </div>
+        </div>
+        <dl class="pd-details">
+          <div><dt>Total land area</dt><dd>{% if project.land_area %}{{ project.land_area }}{% else %}On request{% endif %}</dd></div>
+          <div><dt>Construction status</dt><dd>{{ project.get_status_display }}</dd></div>
+          <div><dt>Property type</dt><dd>{{ project.get_property_type_display }}</dd></div>
+          {% if project.project_name %}<div><dt>Project</dt><dd>{{ project.project_name }}</dd></div>{% endif %}
+          <div><dt>Location</dt><dd><a href="{{ project.location.get_absolute_url }}">{{ project.location.name }}, {{ project.location.city }}</a></dd></div>
+          {% if project.bhk %}<div><dt>Configuration</dt><dd>{{ project.bhk }}</dd></div>{% endif %}
+          {% if project.floor %}<div><dt>Floor</dt><dd>{{ project.floor }}</dd></div>{% endif %}
+          {% if project.facing %}<div><dt>Facing</dt><dd>{{ project.get_facing_display }}</dd></div>{% endif %}
+          {% if project.availability %}<div><dt>Availability</dt><dd>{{ project.get_availability_display }}</dd></div>{% endif %}
+          <div><dt>Total size</dt><dd>{% if project.super_area_display %}{{ project.super_area_display }}{% else %}On request{% endif %}</dd></div>
+          <div><dt>Total units</dt><dd>{% if project.total_units %}{{ project.total_units|floatformat:"0g" }}{% else %}On request{% endif %}</dd></div>
+          {% if project.price_from %}<div><dt>Starting price</dt><dd>{{ project.price_from|inr_short }} onwards</dd></div>{% endif %}
+          <div><dt>Pre-launch price</dt><dd>{% if project.pre_launch_price %}{{ project.pre_launch_price|inr_short }}{% else %}On request{% endif %}</dd></div>
+          {% if project.price_per_sqft %}<div><dt>Rate</dt><dd>₹ {{ project.price_per_sqft|floatformat:"0g" }} / Sq.Ft.{% if project.rate_basis %} ({{ project.get_rate_basis_display }}){% endif %}</dd></div>{% endif %}
+          {% if project.possession_label %}<div><dt>Possession</dt><dd>{{ project.possession_label }}</dd></div>{% endif %}
+          <div><dt>RERA</dt><dd>{% if project.rera_number %}{{ project.rera_number }}{% else %}On request{% endif %}</dd></div>
+          {% if project.open_space_note %}<div><dt>Open space</dt><dd>{{ project.open_space_note }}</dd></div>{% endif %}
+          {% if project.clubhouse_note %}<div><dt>Clubhouse</dt><dd>{{ project.clubhouse_note }}</dd></div>{% endif %}
+        </dl>
+      </section>
+
+      {% if specifications %}
+      <div class="pd-story__specs{% if not story_photo_secondary %} pd-story__specs--solo{% endif %}">
+        <section class="pd-section pd-story__specs-copy" id="specifications" aria-labelledby="pd-spec-title">
+          <h2 class="pd-h2" id="pd-spec-title">Specifications</h2>
+          <dl class="pd-specs">
+            {% for spec in specifications %}
+              <div><dt>{{ spec.title }}</dt><dd>{{ spec.detail|linebreaksbr }}</dd></div>
+            {% endfor %}
+          </dl>
+        </section>
+        {% if story_photo_secondary %}
+        <aside class="pd-story__media pd-story__media--secondary">
+          <figure class="pd-story__shot pd-story__shot--secondary">
+            <img src="{{ story_photo_secondary.image|webp:960 }}" srcset="{{ story_photo_secondary.image|webp:640 }} 640w, {{ story_photo_secondary.image|webp:960 }} 960w" sizes="(max-width: 1023px) 100vw, 560px" alt="{{ story_photo_secondary.alt|default:story_photo_secondary.caption }}" width="960" height="600" loading="lazy" decoding="async">
+            {% if story_photo_secondary_index is not None %}
+            <button type="button" class="pd-video-btn" data-lightbox-open="{{ story_photo_secondary_index }}" aria-label="Open photo full screen"></button>
+            {% endif %}
+          </figure>
+        </aside>
+        {% endif %}
+      </div>
+      {% elif story_photo_secondary %}
+      <aside class="pd-story__media pd-story__media--secondary pd-story__media--alone">
+        <figure class="pd-story__shot pd-story__shot--secondary">
+          <img src="{{ story_photo_secondary.image|webp:960 }}" alt="{{ story_photo_secondary.alt|default:story_photo_secondary.caption }}" width="960" height="600" loading="lazy" decoding="async">
+          {% if story_photo_secondary_index is not None %}
+          <button type="button" class="pd-video-btn" data-lightbox-open="{{ story_photo_secondary_index }}" aria-label="Open photo full screen"></button>
+          {% endif %}
+        </figure>
+      </aside>
+      {% endif %}
+    </div>
+
+    <section class="pd-section" id="pricing" aria-labelledby="pd-pricing-title">
+      <div class="pd-section__head">
+        <div>
+          <h2 class="pd-h2" id="pd-pricing-title">Price and Floor Plan</h2>
+          <p class="pd-sub">{% if plan_groups %}Configurations published for {{ project.name }}.{% else %}Indicative configuration recorded for this project. Floor plans are shared on request.{% endif %}</p>
+        </div>
+        {% if plan_groups|length > 1 %}
+          <div class="pd-pills" role="tablist" aria-label="Configurations">
+            {% for config in plan_groups %}
+              <button type="button" role="tab" id="pd-tab-{{ forloop.counter }}" aria-controls="pd-plan-{{ forloop.counter }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"{% if not forloop.first %} tabindex="-1"{% endif %} data-plan-tab>{{ config }}</button>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+      {% if plan_groups %}
+        {% for config, plans in plan_groups.items %}
+          <div class="pd-plans" id="pd-plan-{{ forloop.counter }}"{% if plan_groups|length > 1 %} role="tabpanel" aria-labelledby="pd-tab-{{ forloop.counter }}"{% endif %}{% if not forloop.first %} hidden{% endif %} data-plan-panel>
+            <div class="pd-plans__track" data-scroller>
+              {% for plan in plans %}
+                {% if plan.image %}
+                  {% include "realty/partials/pd_plan_card.html" with title=plan.title|default:plan.configuration image=plan.image super=plan.super_area_sqft carpet=plan.carpet_area_sqft price=plan.price interest=plan.configuration %}
+                {% elif floorplan_photo %}
+                  {% include "realty/partials/pd_plan_card.html" with title=plan.title|default:plan.configuration image=floorplan_photo.image super=plan.super_area_sqft carpet=plan.carpet_area_sqft price=plan.price interest=plan.configuration category_label=floorplan_photo.category_label %}
+                {% else %}
+                  {% include "realty/partials/pd_plan_card.html" with title=plan.title|default:plan.configuration image=None super=plan.super_area_sqft carpet=plan.carpet_area_sqft price=plan.price interest=plan.configuration %}
+                {% endif %}
+              {% endfor %}
+            </div>
+            {% if plans|length > 1 %}
+              <button type="button" class="pd-round pd-round--next" data-scroll-next aria-label="Next floor plan">{% include "realty/partials/pd_icon.html" with name="next" %}</button>
+            {% endif %}
+          </div>
+        {% endfor %}
+      {% else %}
+        <div class="pd-plans">
+          <div class="pd-plans__track">
+            {% if floorplan_photo %}
+              {% include "realty/partials/pd_plan_card.html" with title=project.bhk|default:project.get_property_type_display image=floorplan_photo.image super=project.area_sqft carpet=project.carpet_area_sqft price=project.price_from interest=project.bhk category_label=floorplan_photo.category_label %}
+            {% else %}
+              {% include "realty/partials/pd_plan_card.html" with title=project.bhk|default:project.get_property_type_display image=None super=project.area_sqft carpet=project.carpet_area_sqft price=project.price_from interest=project.bhk %}
+            {% endif %}
+          </div>
+        </div>
+      {% endif %}
+    </section>
+
+    {% if amenities %}
+    <section class="pd-section" id="amenities" aria-labelledby="pd-amenities-title">
+      <div class="pd-section__head">
+        <h2 class="pd-h2" id="pd-amenities-title">Amenities</h2>
+        {% if amenities|length > 8 %}
+          <button type="button" class="pd-link" data-amenities-toggle aria-expanded="false" aria-controls="pd-amenity-list">View All Amenities ({{ amenities|length }}) {% include "realty/partials/pd_icon.html" with name="arrow" %}</button>
+        {% endif %}
+      </div>
+      <ul class="pd-amenities" id="pd-amenity-list">
+        {% for amenity in amenities %}
+          <li{% if forloop.counter > 8 %} class="is-extra"{% endif %} data-amenity-tip="{{ amenity.label }}">
+            <span class="pd-ico pd-ico--line" aria-hidden="true">{% include "realty/partials/pd_icon.html" with name=amenity.kind %}</span>
+            <span class="pd-amenities__name">{{ amenity.label }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    {% if gallery_photos %}
+    <section class="pd-section" id="gallery" aria-labelledby="pd-gallery-title" data-photo-gallery>
+      <div class="pd-section__head">
+        <div>
+          <h2 class="pd-h2" id="pd-gallery-title">Gallery</h2>
+          <p class="pd-sub">Project photos — category on each image.</p>
+        </div>
+      </div>
+      <div class="pd-gallery-scroll{% if gallery_photos|length > 5 %} is-marquee{% endif %}" data-gallery-scroll{% if gallery_photos|length > 5 %} data-gallery-marquee{% endif %}>
+        <ul class="pd-gallery-track" data-gallery-grid>
+          {% for photo in gallery_photos %}
+          <li data-photo-cat="{{ photo.category }}">
+            <button type="button" data-lightbox-open="{{ photo.index }}" aria-label="{{ photo.category_label }} photo {{ forloop.counter }}">
+              <img src="{{ photo.image|webp:640 }}" alt="{{ photo.alt|default:photo.caption }}" width="640" height="400" loading="lazy" decoding="async">
+              {% if photo.category_label %}<span class="pd-grid-photos__tag">{{ photo.category_label }}</span>{% endif %}
+            </button>
+          </li>
+          {% endfor %}
+          {% if gallery_photos|length > 5 %}
+          {% for photo in gallery_photos %}
+          <li data-photo-cat="{{ photo.category }}" aria-hidden="true">
+            <button type="button" tabindex="-1" data-lightbox-open="{{ photo.index }}" aria-label="{{ photo.category_label }} photo {{ forloop.counter }}">
+              <img src="{{ photo.image|webp:640 }}" alt="" width="640" height="400" loading="lazy" decoding="async">
+              {% if photo.category_label %}<span class="pd-grid-photos__tag">{{ photo.category_label }}</span>{% endif %}
+            </button>
+          </li>
+          {% endfor %}
+          {% endif %}
+        </ul>
+      </div>
+    </section>
+    {% endif %}
+
+    <section class="pd-section pd-location" id="location" aria-labelledby="pd-location-title">
+      <div class="pd-location__list">
+        <h2 class="pd-h2" id="pd-location-title">Location and Connectivity</h2>
+        <p class="pd-sub">{{ project.location.name }}{% if project.location.city %}, {{ project.location.city }}{% endif %} — <a href="{{ project.location.get_absolute_url }}">view sector page</a>.</p>
+        {% if connectivity %}
+          <h3 class="pd-h3 pd-location__near">Nearest Connectivity</h3>
+          <ul class="pd-connect">
+            {% for place in connectivity %}
+              <li>
+                <span class="pd-connect__ico">{% include "realty/partials/pd_icon.html" with name=place.category %}</span>
+                <span class="pd-connect__name">{{ place.name }}<small>{{ place.get_category_display }}</small></span>
+                {% if place.distance_note %}<span class="pd-connect__dist">{{ place.distance_note }}</span>{% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+      <div class="pd-map">
+        {% if location_photo %}
+        <figure class="pd-section-media pd-section-media--map">
+          <img src="{{ location_photo.image|webp:960 }}" alt="{{ location_photo.alt|default:location_photo.caption }}" width="960" height="600" loading="lazy" decoding="async">
+        </figure>
+        {% endif %}
+        {% if map_embed_url %}
+          <iframe src="{{ map_embed_url }}" title="Map showing {{ project.name }}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+        {% else %}
+          <div class="pd-map__empty">
+            {% include "realty/partials/pd_icon.html" with name="pin" %}
+            <strong>{{ project.name }}</strong>
+            <span>{{ project.location.name }}, {{ project.location.city }}</span>
+            <small>Exact map pin will appear once coordinates are recorded.</small>
+          </div>
+        {% endif %}
+        <a class="pd-map__btn" href="{{ maps_url }}" target="_blank" rel="noopener">{% if project.has_coordinates %}View on Google Maps{% else %}Search on Google Maps{% endif %}</a>
+      </div>
+    </section>
+
+    {% if project.master_plan %}
+    <section class="pd-section" id="master-plan" aria-labelledby="pd-master-title">
+      <div class="pd-section__head">
+        <div>
+          <h2 class="pd-h2" id="pd-master-title">Master Plan</h2>
+          <p class="pd-sub">Site layout shared by the developer.</p>
+        </div>
+      </div>
+      <figure class="pd-master">
+        <img src="{{ project.master_plan|webp:1280 }}" alt="{{ project.master_plan_alt|default:project.name }} master plan" width="1280" height="800" loading="lazy" decoding="async">
+      </figure>
+    </section>
+    {% endif %}
+
+    {% if reviews %}
+    <section class="pd-section" id="reviews" aria-labelledby="pd-reviews-title">
+      <h2 class="pd-h2" id="pd-reviews-title">Reviews</h2>
+      <ul class="pd-reviews">
+        {% for review in reviews %}
+          <li>
+            {{ review.rating|stars }}
+            <blockquote>{{ review.quote }}</blockquote>
+            <p><strong>{{ review.name }}</strong>{% if review.role %} · {{ review.role }}{% endif %}</p>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    {% if faqs %}
+    <section class="pd-section" id="faqs" aria-labelledby="pd-faqs-title">
+      <h2 class="pd-h2" id="pd-faqs-title">FAQs</h2>
+      <div class="pd-faqs">
+        {% for faq in faqs %}
+          <details{% if forloop.first %} open{% endif %}>
+            <summary>{{ faq.question }}</summary>
+            <div>{{ faq.answer|linebreaks }}</div>
+          </details>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    {% if similar %}
+      <section class="pd-section pd-similar" aria-labelledby="pd-similar-title">
+        <div class="pd-section__head">
+          <div>
+            <h2 class="pd-h2" id="pd-similar-title">Similar Properties{% if similar_city %} in {{ similar_city }}{% endif %}</h2>
+            <p class="pd-sub">Explore more published properties in and around {{ project.location.name }}.</p>
+          </div>
+          {% if similar|length > 4 %}
+            <div class="pd-nav-btns">
+              <button type="button" class="pd-round" data-similar-prev aria-label="Previous properties">{% include "realty/partials/pd_icon.html" with name="prev" %}</button>
+              <button type="button" class="pd-round" data-similar-next aria-label="Next properties">{% include "realty/partials/pd_icon.html" with name="next" %}</button>
+            </div>
+          {% endif %}
+        </div>
+        <ul class="pd-similar__track" data-similar-track>
+          {% for item in similar %}
+            <li class="pd-sim">
+              <a class="pd-sim__img" href="{{ item.get_absolute_url }}" tabindex="-1" aria-hidden="true">
+                {% if item.image %}<img src="{{ item.image|webp:480 }}" alt="" width="480" height="360" loading="lazy" decoding="async">{% else %}<span class="pd-sim__blank">{% include "realty/partials/pd_icon.html" with name="building" %}</span>{% endif %}
+              </a>
+              <div class="pd-sim__body">
+                <div class="pd-sim__top">
+                  <h3><a href="{{ item.get_absolute_url }}">{{ item.name }}</a></h3>
+                  <form method="post" action="{% url 'toggle_favorite' item.id %}" class="js-ajax-toggle" data-kind="favorite">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.path }}">
+                    <button type="submit" class="pd-sim__fav{% if item.id in favorite_ids %} is-on{% endif %}" aria-label="Save {{ item.name }} to wishlist">{% include "realty/partials/pd_icon.html" with name="heart" %}</button>
+                  </form>
+                </div>
+                <p class="pd-sim__loc">{% include "realty/partials/pd_icon.html" with name="pin" %}{{ item.location.name }}, {{ item.location.city }}</p>
+                <p class="pd-sim__cfg">{{ item.bhk }}</p>
+                <p class="pd-sim__price">{{ item.price_from|inr_short }}<sup>*</sup> <small>Onwards</small></p>
+                <a class="pd-sim__link" href="{{ item.get_absolute_url }}">View Details {% include "realty/partials/pd_icon.html" with name="arrow" %}</a>
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+
+    <p class="pd-disclaimer">* Prices, areas and possession timelines are as recorded from developer information and may change. Please confirm current details with our team and the RERA registration before booking. <a href="{% url 'disclaimer' %}">Read disclaimer</a></p>
+  </div>
+
+  <section class="pd-cta" aria-labelledby="pd-cta-title">
+    {% if site_sections.listing_cta.image %}
+    <img class="pd-cta__bg" src="{{ site_sections.listing_cta.image.url }}" alt="" width="1600" height="542" loading="lazy" decoding="async">
+    {% else %}
+    <img class="pd-cta__bg" src="{% static 'realty/img/listing-cta.webp' %}" srcset="{% static 'realty/img/listing-cta-sm.webp' %} 800w, {% static 'realty/img/listing-cta.webp' %} 1600w" sizes="100vw" alt="" width="1600" height="542" loading="lazy" decoding="async">
+    {% endif %}
+    <div class="lp-wrap pd-cta__inner">
+      <div>
+        <h2 id="pd-cta-title">Need Help Choosing the Right Property?</h2>
+        <p>Our experts will help you find suitable properties, compare options and schedule site visits.</p>
+      </div>
+      <a class="lp-btn lp-btn--gold" href="{% url 'home' %}#visit" data-enquire data-expert data-intent="callback">Talk to a HouseThat Expert {% include "realty/partials/pd_icon.html" with name="arrow" %}</a>
+    </div>
+  </section>
+
+  <div class="pd-mobile-bar">
+    <a class="lp-btn lp-btn--outline" href="#enquire" data-enquire data-intent="inquiry" data-interest="Site visit" data-title="Schedule a site visit">Site Visit</a>
+    <a class="lp-btn lp-btn--gold" href="#enquire">Get Price Details</a>
+  </div>
+
+  <dialog class="lp-dialog" id="pd-enquiry" aria-labelledby="pd-enquiry-title" data-enquiry-dialog>
+    <form method="post" action="{% url 'inquiry' %}" class="lp-dialog__form" novalidate data-lead-form data-dialog-form>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.path }}">
+      <input type="hidden" name="source" value="Project detail enquiry" data-field-source>
+      <input type="hidden" name="intent" value="inquiry" data-field-intent>
+      <input type="hidden" name="project" value="{{ project.id }}" data-field-project>
+      <input type="hidden" name="interest" value="" data-field-interest>
+      <div class="pd-hp" aria-hidden="true"><label>Company website<input type="text" name="company_website" tabindex="-1" autocomplete="off"></label></div>
+      <div class="lp-dialog__head">
+        <div>
+          <p class="lp-dialog__eyebrow" data-dialog-eyebrow>{{ project.name }}</p>
+          <h2 id="pd-enquiry-title" data-dialog-title>Enquire now</h2>
+        </div>
+        <button type="button" class="lp-dialog__x" data-dialog-close aria-label="Close">{% include "realty/partials/pd_icon.html" with name="close" %}</button>
+      </div>
+      <div class="lp-dialog__body" data-fields>
+        <div class="lp-dialog__row">
+          <label for="enq_name">Your name<span aria-hidden="true">*</span></label>
+          <input id="enq_name" type="text" name="name" autocomplete="name" maxlength="120" required>
+          <p class="lp-err" data-error-for="name" hidden></p>
+        </div>
+        <div class="lp-dialog__row">
+          <label for="enq_phone">Mobile number<span aria-hidden="true">*</span></label>
+          <input id="enq_phone" type="tel" name="phone" placeholder="10-digit mobile number" inputmode="numeric" autocomplete="tel-national" maxlength="14" required>
+          <p class="lp-err" data-error-for="phone" hidden></p>
+        </div>
+        <div class="lp-dialog__row">
+          <label for="enq_email">Email (optional)</label>
+          <input id="enq_email" type="email" name="email" autocomplete="email" maxlength="254">
+          <p class="lp-err" data-error-for="email" hidden></p>
+        </div>
+        <input type="hidden" name="message" value="" data-field-message>
+        <label class="lp-dialog__consent">
+          <input type="checkbox" name="consent" value="on" required>
+          <span>I agree to be contacted by {{ site_settings.company_name|default:"HouseThat Realtors" }} about this enquiry.</span>
+        </label>
+        <p class="lp-err" data-error-for="consent" hidden></p>
+        <p class="lp-err" data-error-for="__all__" hidden></p>
+        <button class="lp-btn lp-btn--navy lp-btn--block" type="submit" data-submit>Send Enquiry</button>
+        <p class="lp-dialog__fine">We use these details only to respond to this enquiry. <a href="{% url 'privacy' %}">Privacy Policy</a></p>
+      </div>
+      <div class="lp-dialog__done" data-done hidden tabindex="-1">
+        {% include "realty/partials/pd_icon.html" with name="check" %}
+        <p data-done-text>Thank you — our team will contact you soon.</p>
+        <button type="button" class="lp-btn lp-btn--outline" data-dialog-close>Close</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="pd-lightbox" aria-label="Photo viewer" data-lightbox>
+    <div class="pd-lightbox__bar">
+      <span class="pd-lightbox__count" data-lightbox-count></span>
+      <button type="button" class="pd-lightbox__x" data-lightbox-close aria-label="Close photo viewer">{% include "realty/partials/pd_icon.html" with name="close" %}</button>
+    </div>
+    <figure class="pd-lightbox__fig">
+      <img src="" alt="" data-lightbox-img>
+      <figcaption data-lightbox-cap></figcaption>
+    </figure>
+    <button type="button" class="pd-lightbox__nav pd-lightbox__nav--prev" data-lightbox-prev aria-label="Previous photo">{% include "realty/partials/pd_icon.html" with name="prev" %}</button>
+    <button type="button" class="pd-lightbox__nav pd-lightbox__nav--next" data-lightbox-next aria-label="Next photo">{% include "realty/partials/pd_icon.html" with name="next" %}</button>
+  </dialog>
+
+  {% if project.video_embed_url %}
+    <dialog class="pd-lightbox pd-lightbox--video" aria-label="Project walkthrough video" data-video data-src="{{ project.video_embed_url }}?autoplay=1&rel=0">
+      <div class="pd-lightbox__bar">
+        <span class="pd-lightbox__count">Project Walkthrough</span>
+        <button type="button" class="pd-lightbox__x" data-video-close aria-label="Close video">{% include "realty/partials/pd_icon.html" with name="close" %}</button>
+      </div>
+      <div class="pd-video-frame"><iframe title="{{ project.name }} walkthrough video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen data-video-frame></iframe></div>
+    </dialog>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block footer %}
+  {% include "realty/partials/site_footer.html" %}
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'realty/js/detail.js' %}?v=20261209b" defer></script>
+{% endblock %}

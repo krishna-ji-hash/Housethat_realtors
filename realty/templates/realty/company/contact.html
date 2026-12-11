@@ -1,0 +1,144 @@
+{% extends "realty/base.html" %}
+{% load static %}
+
+{% block title %}{{ page.contact_seo_title|default:"Get in Touch | HouseThat" }}{% endblock %}
+{% block meta_description %}{{ page.contact_seo_description|default:"We're here to help you with your real estate questions." }}{% endblock %}
+{% block canonical %}{{ canonical_url }}{% endblock %}
+{% block og_title %}{{ page.contact_seo_title|default:"Get in Touch | HouseThat" }}{% endblock %}
+{% block og_description %}{{ page.contact_seo_description|default:"We're here to help you with your real estate questions." }}{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'realty/css/listing.css' %}?v=20261021e">
+  <link rel="stylesheet" href="{% static 'realty/css/company.css' %}?v=20261210e">
+{% endblock %}
+{% block footer %}{% include "realty/partials/site_footer.html" %}{% endblock %}
+
+{% block content %}
+<article class="co">
+  <section class="co-hero co-hero--contact">
+    {% if page.contact_hero_image %}
+    <img class="co-hero__bg" src="{{ page.contact_hero_image.url }}" alt="" width="1600" height="720">
+    {% else %}
+    <img class="co-hero__bg" src="{% static 'realty/img/launch-towers-evening.webp' %}" alt="" width="1600" height="720">
+    {% endif %}
+    <div class="co-hero__shade" aria-hidden="true"></div>
+    <div class="co-wrap co-hero__copy">
+      <nav class="co-crumbs" aria-label="Breadcrumb"><a href="{% url 'home' %}">Home</a> <span>›</span> <span aria-current="page">Contact Us</span></nav>
+      <h1>{{ page.contact_hero_title|default:"Get in Touch" }}</h1>
+      <p>{{ page.contact_hero_subtitle|default:"We are here to help you with all your real estate queries. Reach out to our experts and we'll get back to you shortly." }}</p>
+    </div>
+  </section>
+
+  <section class="co-wrap co-reach" aria-label="Contact options">
+    <article class="co-reach__card">
+      <span class="co-ico" aria-hidden="true">{% include "realty/partials/co_icon.html" with name="phone" %}</span>
+      <h2>{{ page.contact_call_title|default:"Call Us" }}</h2>
+      {% if settings.phone %}<a href="tel:{{ settings.phone|cut:' ' }}">{{ settings.phone }}</a>{% else %}<p class="co-muted">Published in Site Settings</p>{% endif %}
+    </article>
+    <article class="co-reach__card">
+      <span class="co-ico" aria-hidden="true">{% include "realty/partials/co_icon.html" with name="mail" %}</span>
+      <h2>{{ page.contact_email_title|default:"Email Us" }}</h2>
+      {% if settings.email %}<a href="mailto:{{ settings.email }}">{{ settings.email }}</a>{% else %}<p class="co-muted">Published in Site Settings</p>{% endif %}
+      {% if page.office_hours %}<p class="co-hours">{{ page.office_hours }}</p>{% endif %}
+    </article>
+    <article class="co-reach__card">
+      <span class="co-ico" aria-hidden="true">{% include "realty/partials/co_icon.html" with name="pin" %}</span>
+      <h2>{{ page.contact_visit_title|default:"Visit Our Office" }}</h2>
+      {% if settings.address %}<p>{{ settings.address }}</p>{% else %}<p class="co-muted">Noida, Uttar Pradesh, India</p>{% endif %}
+    </article>
+    <article class="co-reach__card">
+      <span class="co-ico" aria-hidden="true">{% include "realty/partials/co_icon.html" with name="chat" %}</span>
+      <h2>{{ page.contact_chat_title|default:"Live Chat" }}</h2>
+      {% if settings.whatsapp_url %}
+        <a href="{{ settings.whatsapp_url }}" target="_blank" rel="noopener noreferrer">Chat with our team</a>
+        <p class="co-hours">{{ page.contact_chat_text|default:"Instant assistance" }}</p>
+      {% else %}
+        <p>Chat with our team</p>
+        <p class="co-hours">{{ page.contact_chat_text|default:"Instant assistance" }}</p>
+      {% endif %}
+    </article>
+  </section>
+
+  <section class="co-wrap co-form-grid" aria-labelledby="co-form-title">
+    <div>
+      <h2 id="co-form-title">{{ page.contact_form_title|default:"Send Us a Message" }}</h2>
+      <form class="co-form" method="post" action="{% url 'contact_us' %}" novalidate data-contact-form>
+        {% csrf_token %}
+        <input type="hidden" name="form_nonce" value="{{ form_nonce }}">
+        <p class="co-hp" aria-hidden="true"><label>Website {{ form.company_website }}</label></p>
+        {% if form.non_field_errors %}<div class="co-alert co-alert--err" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+        <div class="co-form__row">
+          <p class="co-field{% if form.full_name.errors %} has-error{% endif %}">
+            <label for="{{ form.full_name.id_for_label }}">Full Name</label>
+            {{ form.full_name }}
+            {% for e in form.full_name.errors %}<span class="co-err">{{ e }}</span>{% endfor %}
+          </p>
+          <p class="co-field{% if form.email.errors %} has-error{% endif %}">
+            <label for="{{ form.email.id_for_label }}">Email Address</label>
+            {{ form.email }}
+            {% for e in form.email.errors %}<span class="co-err">{{ e }}</span>{% endfor %}
+          </p>
+        </div>
+        <div class="co-form__row">
+          <p class="co-field{% if form.phone.errors %} has-error{% endif %}">
+            <label for="{{ form.phone.id_for_label }}">Phone Number</label>
+            {{ form.phone }}
+            {% for e in form.phone.errors %}<span class="co-err">{{ e }}</span>{% endfor %}
+          </p>
+          <p class="co-field{% if form.subject.errors %} has-error{% endif %}">
+            <label for="{{ form.subject.id_for_label }}">Subject</label>
+            {{ form.subject }}
+            {% for e in form.subject.errors %}<span class="co-err">{{ e }}</span>{% endfor %}
+          </p>
+        </div>
+        <p class="co-field{% if form.message.errors %} has-error{% endif %}">
+          <label for="{{ form.message.id_for_label }}">Your Message</label>
+          {{ form.message }}
+          {% for e in form.message.errors %}<span class="co-err">{{ e }}</span>{% endfor %}
+        </p>
+        <label class="co-consent{% if form.consent.errors %} has-error{% endif %}">
+          {{ form.consent }}
+          <span>{{ form.consent.label }}</span>
+        </label>
+        {% for e in form.consent.errors %}<span class="co-err">{{ e }}</span>{% endfor %}
+        <button class="lp-btn lp-btn--navy" type="submit">Send Message</button>
+      </form>
+    </div>
+    <aside class="co-map" aria-label="Office map">
+      <div class="co-map__tabs">
+        <span class="is-on">Our Office</span>
+        <span>Our Presence</span>
+      </div>
+      {% if map_src %}
+      <iframe title="Office location" src="{{ map_src }}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+      {% endif %}
+      <div class="co-map__card">
+        <strong>{{ page.contact_map_title|default:"HouseThat Office" }}</strong>
+        <p>{% if settings.address %}{{ settings.address }}{% else %}Address appears here after it is published in Site Settings.{% endif %}</p>
+        {% if settings.address %}
+        <a href="https://maps.google.com/?q={{ settings.address|urlencode }}" target="_blank" rel="noopener noreferrer">{{ page.contact_map_link_label|default:"View on Google Maps" }}</a>
+        {% endif %}
+      </div>
+    </aside>
+  </section>
+
+  {% if faqs %}
+  <section class="co-wrap co-faq" aria-labelledby="co-faq-title">
+    <h2 id="co-faq-title">{{ page.contact_faq_title|default:"Frequently Asked Questions" }}</h2>
+    <p class="co-lead">{{ page.contact_faq_lead|default:"Find quick answers to common questions. For more details, feel free to contact our team." }}</p>
+    <div class="co-faq__grid">
+      {% for faq in faqs %}
+      <details>
+        <summary>{{ faq.question }}</summary>
+        <p>{{ faq.answer }}</p>
+      </details>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</article>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'realty/js/company.js' %}?v=20261022c" defer></script>
+{% endblock %}

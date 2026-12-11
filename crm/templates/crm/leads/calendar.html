@@ -1,0 +1,33 @@
+{% extends "crm/base.html" %}
+{% load crm_tags %}
+{% block title %}Lead Calendar{% endblock %}
+{% block content %}
+<div class="d-page-head">
+  <div>
+    <h1 class="d-page-title">Lead Management</h1>
+    <p class="d-page-sub">Site visits and follow-ups for {{ month_label }}.</p>
+  </div>
+  <div class="d-page-actions">
+    <a class="btn btn-ghost" href="?year={{ prev.year }}&amp;month={{ prev.month }}">Previous</a>
+    <a class="btn btn-ghost" href="?year={{ next.year }}&amp;month={{ next.month }}">Next</a>
+    {% if perms.realty.add_lead %}<a class="btn btn-gold" href="{% url 'crm:lead_create' %}">{% icon "plus" 16 %} Add Lead</a>{% endif %}
+  </div>
+</div>
+<section class="d-card d-card--flush">
+  {% include "crm/partials/lead_view_tabs.html" %}
+  <div class="cal-grid" role="grid" aria-label="{{ month_label }}">
+    {% for name in weekday_names %}<div class="cal-head">{{ name }}</div>{% endfor %}
+    {% for day in days %}
+      <div class="cal-day{% if not day.in_month %} is-muted{% endif %}{% if day.is_today %} is-today{% endif %}">
+        <span class="cal-day__n">{{ day.date.day }}</span>
+        {% for item in day.items %}
+          <a class="cal-item tone-{{ item.tone }}" href="{{ item.url }}">
+            <strong>{{ item.title }}</strong>
+            <small>{{ item.when }} · {{ item.kind }}</small>
+          </a>
+        {% endfor %}
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "crm/auth/base_auth.html" %}
+{% block title %}Set up two-step verification{% endblock %}
+{% block card %}
+<h1>Set up two-step verification</h1>
+<p class="lead">{% if required %}Your role can see every lead and manage the team, so a second sign-in step is required.{% else %}Add a second step to protect your account.{% endif %}</p>
+<ol class="auth-steps">
+  <li>Open an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, Authy).</li>
+  <li>Choose “Enter a setup key” and type the key below. Use a time-based key.</li>
+  <li>Enter the 6-digit code the app shows.</li>
+</ol>
+<p class="auth-secret" aria-label="Setup key">{{ secret }}</p>
+<p class="d-help" style="margin:8px 0 16px"><a href="{{ uri }}" style="color:var(--blue);font-weight:600">Open in authenticator app</a> (on this device)</p>
+<form method="post" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  {% include "crm/partials/field.html" with field=form.code %}
+  <button type="submit" class="btn btn-primary">Turn on verification</button>
+</form>
+<div class="auth-links">
+  <form method="post" action="{% url 'crm:logout' %}">{% csrf_token %}<button type="submit" class="d-linkbtn">Sign out</button></form>
+  {% if not required %}<a href="{% url 'crm:account_security' %}">Not now</a>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,412 @@
+{% extends "realty/base.html" %}
+{% load static realty_tags %}
+
+{% block title %}{{ project.resolved_seo_title }}{% if not project.seo_title %} in {{ project.location.name }}, {{ project.location.city }}{% endif %} | {{ site_settings.company_name|default:"HouseThat Realtors" }}{% endblock %}
+{% block meta_description %}{{ project.resolved_seo_excerpt }}{% endblock %}
+{% block meta_keywords %}{% if project.resolved_seo_keywords %}<meta name="keywords" content="{{ project.resolved_seo_keywords }}">{% endif %}{% endblock %}
+{% block meta_author %}<meta name="author" content="{{ project.resolved_meta_author }}">{% endblock %}
+{% block meta_publisher %}<meta name="publisher" content="{{ project.resolved_meta_publisher }}">{% endblock %}
+{% block meta_language %}{{ project.resolved_meta_language }}{% endblock %}
+{% block canonical %}{{ canonical_url }}{% endblock %}
+{% block og_title %}{{ project.resolved_og_title }}{% endblock %}
+{% block og_description %}{{ project.resolved_og_description }}{% endblock %}
+{% block og_url %}{{ canonical_url }}{% endblock %}
+{% block twitter_card %}{{ project.resolved_twitter_card }}{% endblock %}
+{% block twitter_title %}{{ project.resolved_twitter_title }}{% endblock %}
+{% block twitter_description %}{{ project.resolved_twitter_description }}{% endblock %}
+{% block robots_meta %}<meta name="robots" content="{% if preview %}noindex, nofollow{% else %}{{ project.resolved_meta_robots }}{% endif %}">{% endblock %}
+{% block og_image_meta %}
+  {% if project.og_image %}
+  <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ project.og_image|webp:1280 }}">
+  {% elif photos %}
+  <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ photos.0.image|webp:1280 }}">
+  {% endif %}
+  {% with tw_img=project.resolved_twitter_image %}
+  {% if tw_img %}
+  <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{{ tw_img|webp:1280 }}">
+  {% elif photos %}
+  <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{{ photos.0.image|webp:1280 }}">
+  {% endif %}
+  {% endwith %}
+  <meta property="article:modified_time" content="{{ project.resolved_last_modified|date:'c' }}">
+{% endblock %}
+{% block custom_head_scripts %}{{ project.custom_head_scripts|safe }}{% endblock %}
+
+{% block extra_head %}
+  {% if project.resolved_schema_json %}
+  <script type="application/ld+json">{{ project.resolved_schema_json|safe }}</script>
+  {% endif %}
+  {% if project_schema_json %}
+  <script type="application/ld+json">{{ project_schema_json|safe }}</script>
+  {% endif %}
+  {% if project_faq_json %}
+  <script type="application/ld+json">{{ project_faq_json|safe }}</script>
+  {% endif %}
+  <link rel="stylesheet" href="{% static 'realty/css/listing.css' %}?v=20261021e">
+  <link rel="stylesheet" href="{% static 'realty/css/project.css' %}?v=20261210e">
+{% endblock %}
+
+{% block footer %}{% include "realty/partials/site_footer.html" %}{% endblock %}
+
+{% block content %}
+{% if preview %}
+<div class="pj-preview" role="status">Preview — not public. This project is “{{ project.get_publication_status_display }}”. <a href="{% url 'crm:project_site' project.pk %}">Back to editor</a></div>
+{% endif %}
+<article class="pj">
+
+  <section class="pj-hero" aria-label="{{ project.name }}">
+    {% if photos %}
+      <img class="pj-hero__bg" id="pj-hero-img" src="{{ photos.0.image|webp:1440 }}" alt="{{ photos.0.alt }}" width="1440" height="640">
+    {% else %}
+      <div class="pj-hero__bg pj-hero__bg--empty" role="img" aria-label="Project photo not uploaded yet"></div>
+    {% endif %}
+    <div class="pj-hero__shade" aria-hidden="true"></div>
+    {% if photos|length > 1 %}
+      <button type="button" class="pj-hero-arrow pj-hero-arrow--prev" data-hero-prev aria-label="Previous photo">‹</button>
+      <button type="button" class="pj-hero-arrow pj-hero-arrow--next" data-hero-next aria-label="Next photo">›</button>
+    {% endif %}
+    <div class="pj-wrap pj-hero__grid">
+      <div class="pj-hero__copy">
+        <nav class="pj-crumbs" aria-label="Breadcrumb">
+          <a href="{% url 'home' %}">Home</a>
+          <a href="{% url 'listing' %}">Projects</a>
+          <a href="{% url 'listing' %}?city={{ project.location.city|urlencode }}">{{ project.location.city }}</a>
+          <a href="{% url 'listing' %}?sector={{ project.location.pk }}">{{ project.location.name }}</a>
+          <span aria-current="page">{{ project.resolved_breadcrumb_title }}</span>
+        </nav>
+        {% if project.featured %}<p class="pj-kicker">Premium project</p>{% endif %}
+        <h1>{{ project.resolved_h1 }}</h1>
+        <p class="pj-by">{% if project.rera_number %}RERA {{ project.rera_number }} <span>·</span> {% endif %}{{ project.location.name }}, {{ project.location.city }}</p>
+        {% if project.short_description or project.description %}
+          <p class="pj-lead">{{ project.short_description|default:project.description|truncatewords:40 }}</p>
+        {% endif %}
+        <ul class="pj-stats">
+          {% if project.bhk %}<li><strong>{{ project.bhk }}</strong><span>Configurations</span></li>{% endif %}
+          {% if project.land_area %}<li><strong>{{ project.land_area }}</strong><span>Land area</span></li>{% endif %}
+          {% if towers %}<li><strong>{{ towers|length }}</strong><span>Towers</span></li>{% endif %}
+          {% if project.possession_label %}<li><strong>{{ project.possession_label }}</strong><span>Possession</span></li>{% endif %}
+        </ul>
+        {% if photos|length > 1 %}
+        <div class="pj-thumbs" role="tablist" aria-label="Project photos">
+          {% for photo in photos %}
+            <button type="button" role="tab" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}" data-src="{{ photo.image|webp:1440 }}" data-alt="{{ photo.alt }}">
+              <img src="{{ photo.image|webp:480 }}" alt="" width="120" height="72">
+            </button>
+          {% endfor %}
+          <button type="button" class="pj-thumb-nav" data-hero-next aria-label="Next gallery photo">›</button>
+        </div>
+        {% endif %}
+      </div>
+
+      <aside class="pj-enquiry" id="enquiry" aria-labelledby="pj-enquiry-title">
+        <p class="pj-enquiry__label">Starting price</p>
+        {% if project.price_from %}
+          <p class="pj-price">{{ project.price_from|inr_short }} <em>Onwards</em></p>
+          {% if project.price_per_sqft %}<p class="pj-rate">₹{{ project.price_per_sqft|floatformat:"0" }} / Sq.Ft.{% if project.rate_basis %} ({{ project.get_rate_basis_display }}){% endif %}</p>{% endif %}
+        {% else %}
+          <p class="pj-price">On request</p>
+        {% endif %}
+        <h2 id="pj-enquiry-title">Get project details</h2>
+        <p class="pj-enquiry__meta">Request a call back from our property experts.</p>
+        <form id="pj-enquiry" method="post" action="{% url 'inquiry' %}">
+          {% csrf_token %}
+          <input type="hidden" name="project" value="{{ project.pk }}">
+          <input type="hidden" name="source" value="Project page">
+          <input type="hidden" name="next" value="{{ request.path }}">
+          <div class="pj-hp" aria-hidden="true"><label>Company website<input type="text" name="company_website" tabindex="-1" autocomplete="off"></label></div>
+          <label class="pj-field"><span class="sr-only">Full name</span><input name="name" required maxlength="120" placeholder="Full Name *" autocomplete="name"></label>
+          <label class="pj-field pj-field--phone"><span>+91</span><input name="phone" required inputmode="tel" autocomplete="tel" placeholder="Phone Number *" maxlength="20"></label>
+          <label class="pj-field"><span class="sr-only">Email</span><input type="email" name="email" maxlength="254" placeholder="Email (Optional)" autocomplete="email"></label>
+          {% if interest_options %}
+          <label class="pj-field"><span class="sr-only">Interested configuration</span>
+            <select name="interest" data-interest>
+              <option value="">I am interested in</option>
+              {% for option in interest_options %}<option value="{{ option }}">{{ option }}</option>{% endfor %}
+            </select>
+          </label>
+          {% else %}
+          <label class="pj-field"><span class="sr-only">Interested configuration</span><input name="interest" maxlength="80" placeholder="I am interested in" data-interest></label>
+          {% endif %}
+          <button class="pj-btn pj-btn--navy pj-visit" hidden type="submit" name="intent" value="site_visit">Confirm site visit</button>
+          <label class="pj-consent"><input type="checkbox" name="consent" value="on" required><span>I agree to be contacted by {{ site_settings.company_name|default:"HouseThat Realtors" }} about this project.</span></label>
+          <button class="pj-btn pj-btn--gold" type="submit" name="intent" value="callback">Request Call Back →</button>
+          <p class="pj-fine">By submitting, you agree to our <a href="{% url 'privacy' %}">Privacy Policy</a>.</p>
+        </form>
+      </aside>
+    </div>
+  </section>
+
+  <nav class="pj-tabs" aria-label="Project sections">
+    <div class="pj-wrap">
+      <a href="#overview">Overview</a>
+      <a href="#plans">Configuration and Floor Plans</a>
+      <a href="#master">Master Plan</a>
+      <a href="#towers">Towers</a>
+      <a href="#amenities">Amenities</a>
+      <a href="#location">Location</a>
+      <a href="#updates">Construction Updates</a>
+      <a href="#faqs">FAQs</a>
+    </div>
+  </nav>
+
+  <section class="pj-section" id="overview">
+    <div class="pj-wrap pj-split">
+      <div>
+        <h2>Project overview</h2>
+        {% if project.description %}
+          <div class="pj-prose">{{ project.description|linebreaks }}</div>
+        {% elif project.short_description %}
+          <p>{{ project.short_description }}</p>
+        {% else %}
+          <p class="pj-muted">A full description will appear once it is added for this project.</p>
+        {% endif %}
+        {% if project.highlight_list %}
+        <ul class="pj-features">
+          {% for line in project.highlight_list|slice:":4" %}<li>{{ line }}</li>{% endfor %}
+        </ul>
+        {% endif %}
+        <div class="pj-actions">
+          {% if project.brochure %}
+            <a class="pj-btn pj-btn--navy" href="{{ project.brochure.url }}">Download brochure</a>
+          {% else %}
+            <a class="pj-btn pj-btn--navy" href="#enquiry">Request brochure</a>
+          {% endif %}
+          <button class="pj-btn pj-btn--line" type="button" data-schedule>Schedule a site visit</button>
+        </div>
+      </div>
+      <div>
+        {% if project.video_embed_url %}
+          <div class="pj-video"><iframe src="{{ project.video_embed_url }}" title="{{ project.name }} walkthrough" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe><p>Project walkthrough</p></div>
+        {% elif photos|length > 1 %}
+          <figure class="pj-video pj-video--still"><img src="{{ photos.1.image|webp:960 }}" alt="{{ photos.1.alt }}"><figcaption>Project gallery</figcaption></figure>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <section class="pj-section pj-section--soft" id="master">
+    <div class="pj-wrap pj-split">
+      <div>
+        <h2>Master plan and site layout</h2>
+        {% if project.master_plan %}
+          <a class="pj-plan" href="{{ project.master_plan.url }}" target="_blank" rel="noopener">
+            <img src="{{ project.master_plan|webp:960 }}" alt="{{ project.master_plan_alt|default:project.name|add:' master plan' }}">
+            <span>View full master plan</span>
+          </a>
+        {% else %}
+          <p class="pj-empty">Master plan will appear here once it is uploaded.</p>
+        {% endif %}
+        <ul class="pj-notes">
+          {% if project.land_area %}<li><strong>{{ project.land_area }}</strong><span>Land area</span></li>{% endif %}
+          {% if towers %}<li><strong>{{ towers|length }}</strong><span>Towers</span></li>{% endif %}
+          {% if project.open_space_note %}<li><strong>{{ project.open_space_note }}</strong><span>Open space</span></li>{% endif %}
+          {% if project.clubhouse_note %}<li><strong>{{ project.clubhouse_note }}</strong><span>Clubhouse</span></li>{% endif %}
+        </ul>
+      </div>
+      <div id="towers">
+        <h2>Towers and unit distribution</h2>
+        {% if towers %}
+        <div class="pj-table-wrap">
+          <table class="pj-table">
+            <thead><tr><th>Tower</th><th>Configurations</th><th>Total units</th><th>Status</th></tr></thead>
+            <tbody>{% for tower in towers %}
+              <tr>
+                <td>{{ tower.name }}</td>
+                <td>{{ tower.configurations|default:"—" }}</td>
+                <td>{{ tower.total_units|default:"—" }}</td>
+                <td>{% if tower.status %}<span class="pj-status pj-status--{{ tower.status }}">{{ tower.get_status_display }}</span>{% else %}—{% endif %}</td>
+              </tr>
+            {% endfor %}</tbody>
+          </table>
+        </div>
+        {% else %}
+          <p class="pj-empty">Tower details have not been added for this project.</p>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <section class="pj-section" id="plans">
+    <div class="pj-wrap pj-split">
+      <div>
+        <h2>Configuration and floor plans</h2>
+        {% if plan_groups %}
+          <div class="pj-config-tabs" role="tablist">
+            {% for name, group in plan_groups.items %}
+              <button type="button" role="tab" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}" data-plan="{{ forloop.counter }}">{{ name }}</button>
+            {% endfor %}
+          </div>
+          {% for name, group in plan_groups.items %}
+          <div class="pj-plan-panel" data-plan-panel="{{ forloop.counter }}"{% if not forloop.first %} hidden{% endif %}>
+            {% for plan in group %}
+            <article class="pj-floor">
+              {% if plan.image %}<img src="{{ plan.image|webp:640 }}" alt="{{ plan.title|default:plan.configuration }} floor plan">{% else %}<div class="pj-floor__blank">Floor plan image not uploaded</div>{% endif %}
+              <div>
+                <h3>{{ plan.title|default:plan.configuration }}</h3>
+                <ul>
+                  <li><span>Super area</span><strong>{% if plan.super_area_sqft %}{{ plan.super_area_sqft|floatformat:"-2" }} Sq.Ft.{% else %}On request{% endif %}</strong></li>
+                  <li><span>Carpet area</span><strong>{% if plan.carpet_area_sqft %}{{ plan.carpet_area_sqft|floatformat:"-2" }} Sq.Ft.{% else %}On request{% endif %}</strong></li>
+                  <li><span>Price</span><strong>{% if plan.price %}{{ plan.price|inr_short }} Onwards{% else %}On request{% endif %}</strong></li>
+                </ul>
+                <div class="pj-actions">
+                  {% if plan.image %}<a class="pj-btn pj-btn--ghost" href="{{ plan.image.url }}" target="_blank" rel="noopener">View floor plan</a>{% endif %}
+                  <a class="pj-btn pj-btn--gold" href="#enquiry" data-pick="{{ plan.configuration }}">Enquire now</a>
+                </div>
+              </div>
+            </article>
+            {% endfor %}
+          </div>
+          {% endfor %}
+        {% else %}
+          <p class="pj-empty">Floor plans will be listed once they are added.</p>
+        {% endif %}
+      </div>
+      <div id="inventory">
+        <h2>Unit inventory</h2>
+        <p class="pj-muted">Only units approved for the website are listed.</p>
+        {% if unit_total %}
+        <form class="pj-filters" method="get" action="#inventory">
+          <select name="configuration" aria-label="Configuration"><option value="">Configuration</option>{% for item in unit_configurations %}<option value="{{ item }}"{% if unit_filters.configuration == item %} selected{% endif %}>{{ item }}</option>{% endfor %}</select>
+          <select name="tower" aria-label="Tower"><option value="">Tower</option>{% for tower in towers %}<option value="{{ tower.pk }}"{% if unit_filters.tower == tower.pk|stringformat:"s" %} selected{% endif %}>{{ tower.name }}</option>{% endfor %}</select>
+          <select name="floor" aria-label="Floor"><option value="">Floor</option>{% for item in unit_floors %}<option value="{{ item }}"{% if unit_filters.floor == item %} selected{% endif %}>{{ item }}</option>{% endfor %}</select>
+          <select name="status" aria-label="Availability"><option value="">Availability</option>{% for value, label in unit_statuses %}<option value="{{ value }}"{% if unit_filters.status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+          <button class="pj-btn pj-btn--gold" type="submit">Check availability</button>
+        </form>
+        <div class="pj-table-wrap">
+          <table class="pj-table">
+            <thead><tr><th>Unit</th><th>Tower</th><th>Floor</th><th>Area</th><th>Price</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+              {% for unit in units %}
+              <tr>
+                <td>{{ unit.unit_number }}</td>
+                <td>{{ unit.tower.name|default:"—" }}</td>
+                <td>{{ unit.floor|default:"—" }}</td>
+                <td>{% if unit.super_area_sqft %}{{ unit.super_area_sqft|floatformat:"-2" }} Sq.Ft.{% else %}—{% endif %}</td>
+                <td>{% if unit.price %}{{ unit.price|inr_short }}{% else %}On request{% endif %}</td>
+                <td><span class="pj-status pj-status--{{ unit.status }}">{{ unit.get_status_display }}</span></td>
+                <td><a href="#enquiry" data-pick="{{ unit.configuration_label }}">Enquire</a></td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="7">No public units match these filters.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+          <p class="pj-empty">No units have been approved for public display.</p>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <section class="pj-section pj-section--soft" id="amenities">
+    <div class="pj-wrap">
+      <h2>Amenities and lifestyle</h2>
+      {% if project.project_amenities.all %}
+      <ul class="pj-amenities">
+        {% for item in project.project_amenities.all %}
+          <li><span class="pj-amenity-icon" data-kind="{{ item.kind }}" aria-hidden="true"></span>{{ item.label }}</li>
+        {% endfor %}
+      </ul>
+      {% else %}
+        <p class="pj-empty">Amenities will be listed once the developer confirms them.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="pj-section" id="updates">
+    <div class="pj-wrap">
+      <h2>Construction updates</h2>
+      {% if updates %}
+      <div class="pj-updates">
+        {% for item in updates %}
+        <article class="pj-update">
+          {% if item.image %}<img src="{{ item.image|webp:640 }}" alt="">{% else %}<div class="pj-update__blank" aria-hidden="true"></div>{% endif %}
+          <p>{{ item.happened_on|date:"M Y" }}</p>
+          <h3>{{ item.title }}</h3>
+          {% if item.body %}<p>{{ item.body }}</p>{% endif %}
+        </article>
+        {% endfor %}
+      </div>
+      {% else %}
+        <p class="pj-empty">Construction updates will appear here when they are published.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="pj-section pj-section--soft" id="location">
+    <div class="pj-wrap pj-split">
+      <div>
+        <h2>Location and connectivity</h2>
+        <p class="pj-muted">{{ project.location.name }}, {{ project.location.city }}{% if project.location.summary %} — {{ project.location.summary }}{% endif %}</p>
+        {% if connectivity %}
+          {% for group, places in connectivity.items %}
+          <h3>{{ group }}</h3>
+          <ul class="pj-places">{% for place in places %}<li><span>{{ place.name }}</span>{% if place.distance_note %}<strong>{{ place.distance_note }}</strong>{% endif %}</li>{% endfor %}</ul>
+          {% endfor %}
+        {% else %}
+          <p class="pj-empty">Nearby places will be listed once they are recorded for this location.</p>
+        {% endif %}
+      </div>
+      <div>
+        {% if map_embed_url %}
+          <iframe class="pj-map" title="Map of {{ project.name }}" src="{{ map_embed_url }}" loading="lazy"></iframe>
+        {% else %}
+          <p class="pj-empty">The map pin will appear once coordinates are recorded.</p>
+        {% endif %}
+        <a class="pj-btn pj-btn--ghost" href="{{ maps_url }}" target="_blank" rel="noopener">Open in Google Maps</a>
+      </div>
+    </div>
+  </section>
+
+  {% if builder_projects %}
+  <section class="pj-section" id="more-projects">
+    <div class="pj-wrap">
+      <h3>More projects</h3>
+      <div class="pj-cards">
+        {% for item in builder_projects %}
+          {% include "realty/partials/project_mini.html" with item=item %}
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if similar %}
+  <section class="pj-section pj-section--soft" id="similar">
+    <div class="pj-wrap">
+      <h2>Similar projects{% if project.location.city %} in {{ project.location.city }}{% endif %}</h2>
+      <div class="pj-cards">
+        {% for item in similar %}
+          {% include "realty/partials/project_mini.html" with item=item %}
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="pj-section" id="faqs">
+    <div class="pj-wrap pj-faqs">
+      <h2>Frequently asked questions</h2>
+      {% if project.faqs.all %}
+        {% for faq in project.faqs.all %}
+        <details class="pj-faq"><summary>{{ faq.question }}</summary><p>{{ faq.answer }}</p></details>
+        {% endfor %}
+      {% else %}
+        <p class="pj-empty">Questions for this project will appear here once they are published.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="pj-cta">
+    <div class="pj-wrap pj-cta__inner">
+      <div>
+        <h2>Need help choosing the right project?</h2>
+        <p>Our experts will help you compare options, understand pricing and schedule site visits.</p>
+      </div>
+      <a class="pj-btn pj-btn--gold" href="#enquiry">Talk to a HouseThat expert →</a>
+    </div>
+  </section>
+</article>
+<script src="{% static 'realty/js/project.js' %}?v=20261210h" defer></script>
+{% endblock %}

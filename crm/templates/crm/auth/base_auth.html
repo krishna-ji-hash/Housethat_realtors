@@ -1,0 +1,42 @@
+{% load static crm_tags %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>{% block title %}Sign in{% endblock %} · HouseThat CRM</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'crm/css/dashboard.css' %}?v=20261021p">
+</head>
+<body class="d-body">
+  {% include "crm/partials/icons.html" %}
+  <div class="auth-body">
+    <aside class="auth-side">
+      <div class="auth-brand d-brand">
+        <span class="d-brand__mark">{% icon "logo" 26 %}</span>
+        <span class="d-brand__text"><strong>HouseThat</strong><small>Realtors</small></span>
+      </div>
+      <div>
+        <h2>Staff workspace for leads, site visits and listings.</h2>
+        <p>Access is limited to authorised team members. Every sign-in and sensitive change is recorded.</p>
+        <ul>
+          <li>{% icon "shield" 18 %} Role-based access to customer records</li>
+          <li>{% icon "lock" 18 %} Two-step verification for privileged accounts</li>
+          <li>{% icon "clock" 18 %} Sessions end automatically after inactivity</li>
+        </ul>
+      </div>
+      <p><a href="/" style="color:var(--gold)">← Back to website</a></p>
+    </aside>
+    <main class="auth-main" id="main">
+      <div class="auth-card">
+        {% block card %}{% endblock %}
+      </div>
+    </main>
+  </div>
+  {% include "crm/partials/toasts.html" %}
+  <script src="{% static 'crm/js/dashboard.js' %}?v=20261021p" defer></script>
+</body>
+</html>

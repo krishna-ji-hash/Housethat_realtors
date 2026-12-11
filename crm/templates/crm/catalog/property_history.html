@@ -1,0 +1,56 @@
+{% extends "crm/base.html" %}
+{% load crm_tags %}
+{% block title %}History · {{ project.name }}{% endblock %}
+{% block content %}
+<div class="d-page-head">
+  <div>
+    <h1 class="d-page-title">Audit history</h1>
+    <p class="d-page-sub">{{ project.name }} · {{ project.get_publication_status_display }}{% if project.status_changed_at %} · last change {{ project.status_changed_at|date:"d M Y, h:i A" }}{% if project.status_changed_by %} by {{ project.status_changed_by.get_full_name|default:project.status_changed_by.username }}{% endif %}{% endif %}</p>
+  </div>
+  <div class="d-page-actions">
+    <a class="btn btn-ghost" href="{% url 'crm:project_list' %}">All properties</a>
+    <a class="btn btn-gold" href="{% url 'crm:project_edit' project.slug %}">Edit property</a>
+  </div>
+</div>
+<section class="d-card d-card--flush">
+  <header class="d-card__head" style="padding:18px 20px 0"><h2 class="d-card__title">Publication changes</h2></header>
+  {% if changes %}
+  <div class="d-card__table"><div class="d-table-wrap">
+    <table class="d-table d-table--stack">
+      <thead><tr><th scope="col">When</th><th scope="col">From</th><th scope="col">To</th><th scope="col">By</th><th scope="col">Note</th></tr></thead>
+      <tbody>{% for row in changes %}
+        <tr>
+          <td data-label="When">{{ row.created_at|date:"d M Y, h:i A" }}</td>
+          <td data-label="From">{{ row.get_from_status_display|default:"New" }}</td>
+          <td data-label="To">{{ row.get_to_status_display }}</td>
+          <td data-label="By">{% if row.changed_by %}{{ row.changed_by.get_full_name|default:row.changed_by.username }}{% else %}System{% endif %}</td>
+          <td data-label="Note">{{ row.note|default:"—" }}</td>
+        </tr>{% endfor %}
+      </tbody>
+    </table>
+  </div></div>
+  {% else %}
+    {% include "crm/partials/empty.html" with icon_name="clock" title="No publication changes yet" text="Status changes are recorded when a property is saved, submitted, published, unpublished or archived." %}
+  {% endif %}
+</section>
+<section class="d-card d-card--flush" style="margin-top:16px">
+  <header class="d-card__head" style="padding:18px 20px 0"><h2 class="d-card__title">Activity</h2><p class="d-card__sub">Edits, images, floor plans and workflow actions for this property.</p></header>
+  {% if logs %}
+  <div class="d-card__table"><div class="d-table-wrap">
+    <table class="d-table d-table--stack">
+      <thead><tr><th scope="col">When</th><th scope="col">Action</th><th scope="col">Summary</th><th scope="col">By</th></tr></thead>
+      <tbody>{% for row in logs %}
+        <tr>
+          <td data-label="When">{{ row.created_at|date:"d M Y, h:i A" }}</td>
+          <td data-label="Action"><span class="badge">{{ row.action }}</span></td>
+          <td data-label="Summary">{{ row.summary }}</td>
+          <td data-label="By">{% if row.actor %}{{ row.actor.get_full_name|default:row.actor.username }}{% else %}{{ row.actor_label|default:"—" }}{% endif %}</td>
+        </tr>{% endfor %}
+      </tbody>
+    </table>
+  </div></div>
+  {% else %}
+    {% include "crm/partials/empty.html" with icon_name="activity" title="No activity recorded" text="Changes made from the dashboard are written here." %}
+  {% endif %}
+</section>
+{% endblock %}

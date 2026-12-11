@@ -1,0 +1,6 @@
+<div class="d-field{% if field.errors %} has-error{% endif %}">
+  <label class="d-label" for="{{ field.id_for_label }}">{{ field.label }}{% if auto %} <span class="pe-auto" data-auto-label hidden>(Auto)</span>{% endif %}{% if field.field.required %} <span class="req" aria-hidden="true">*</span>{% endif %}</label>
+  <div class="d-affix"><span class="d-affix__pre" aria-hidden="true">{{ prefix }}</span>{{ field }}</div>
+  {% if field.help_text %}<p class="d-help" id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</p>{% endif %}
+  {% for error in field.errors %}<p class="d-error" role="alert">{{ error }}</p>{% endfor %}
+</div>

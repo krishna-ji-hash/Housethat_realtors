@@ -1,0 +1,31 @@
+{% extends "crm/base.html" %}
+{% load crm_tags %}
+{% block title %}Amenities{% endblock %}
+{% block content %}
+<div class="d-page-head">
+  <div>
+    <h1 class="d-page-title">Properties Management</h1>
+    <p class="d-page-sub">Amenities already attached to properties. Counts come from saved catalogue records.</p>
+  </div>
+</div>
+<section class="d-card d-card--flush">
+  {% include "crm/partials/catalog_tabs.html" %}
+  {% if rows %}
+  <div class="d-card__table"><div class="d-table-wrap">
+    <table class="d-table d-table--stack">
+      <thead><tr><th>Amenity</th><th class="num">Properties</th></tr></thead>
+      <tbody>
+      {% for row in rows %}
+        <tr>
+          <td data-label="Amenity"><span class="cell-main">{{ row.label }}</span></td>
+          <td data-label="Properties" class="num">{{ row.count }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div></div>
+  {% else %}
+    {% include "crm/partials/empty.html" with icon_name="grid" title="No amenities recorded" text="Select amenities on a property record and they will appear here." %}
+  {% endif %}
+</section>
+{% endblock %}

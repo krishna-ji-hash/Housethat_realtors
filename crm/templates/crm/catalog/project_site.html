@@ -1,0 +1,86 @@
+{% extends "crm/base.html" %}
+{% load crm_tags %}
+{% block title %}Project page · {{ project.name }}{% endblock %}
+{% block content %}
+<div class="d-page-head">
+  <div>
+    <h1 class="d-page-title">Project page</h1>
+    <p class="d-page-sub">{{ project.name }} · towers, units, master plan and construction updates. Blank fields stay hidden on the website. Units and updates stay private until you mark them public.</p>
+  </div>
+  <div class="d-page-actions">
+    <a class="btn btn-ghost" href="{% url 'crm:project_edit' project.slug %}">Edit property</a>
+    <a class="btn btn-gold" href="{{ public_project_url }}" target="_blank" rel="noopener">{% icon "eye" 16 %} View project page</a>
+  </div>
+</div>
+
+<section class="d-card pe-card">
+  <h2 class="d-card__title">Site details</h2>
+  <form method="post" enctype="multipart/form-data" class="pe-fields">{% csrf_token %}
+    <input type="hidden" name="action" value="details">
+    {% for field in site_form %}{% include "crm/partials/field.html" with field=field %}{% endfor %}
+    <div class="span-2"><button class="btn btn-primary" type="submit">Save site details</button></div>
+  </form>
+</section>
+
+<section class="d-card" style="margin-top:16px">
+  <h2 class="d-card__title">Towers</h2>
+  {% if towers %}
+  <div class="d-table-wrap"><table class="d-table d-table--stack">
+    <thead><tr><th>Name</th><th>Configurations</th><th>Units</th><th>Status</th><th>On website</th><th></th></tr></thead>
+    <tbody>{% for tower in towers %}<tr>
+      <td data-label="Name">{{ tower.name }}</td>
+      <td data-label="Configurations">{{ tower.configurations|default:"—" }}</td>
+      <td data-label="Units">{{ tower.total_units|default:"—" }}</td>
+      <td data-label="Status">{{ tower.get_status_display|default:"—" }}</td>
+      <td data-label="On website">{% if tower.is_published %}Yes{% else %}Hidden{% endif %}</td>
+      <td><form method="post">{% csrf_token %}<input type="hidden" name="action" value="tower_delete"><input type="hidden" name="row" value="{{ tower.pk }}"><button class="btn btn-sm btn-ghost" type="submit">Remove</button></form></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="d-help">No towers yet. The public page hides the tower table until you add one.</p>{% endif %}
+  <form method="post" class="pe-fields" style="margin-top:14px">{% csrf_token %}
+    <input type="hidden" name="action" value="tower">
+    {% for field in tower_form %}{% include "crm/partials/field.html" with field=field %}{% endfor %}
+    <div class="span-2"><button class="btn btn-primary" type="submit">Add tower</button></div>
+  </form>
+</section>
+
+<section class="d-card" style="margin-top:16px">
+  <h2 class="d-card__title">Unit inventory</h2>
+  <p class="d-help">A unit appears on the website only when “Public on the project page” is checked.</p>
+  {% if units %}
+  <div class="d-table-wrap"><table class="d-table d-table--stack">
+    <thead><tr><th>Unit</th><th>Tower</th><th>Floor</th><th>Configuration</th><th>Status</th><th>Public</th><th></th></tr></thead>
+    <tbody>{% for unit in units %}<tr>
+      <td data-label="Unit">{{ unit.unit_number }}</td>
+      <td data-label="Tower">{{ unit.tower.name|default:"—" }}</td>
+      <td data-label="Floor">{{ unit.floor|default:"—" }}</td>
+      <td data-label="Configuration">{{ unit.configuration_label|default:"—" }}</td>
+      <td data-label="Status">{{ unit.get_status_display }}</td>
+      <td data-label="Public">{% if unit.is_public %}Yes{% else %}No{% endif %}</td>
+      <td><form method="post">{% csrf_token %}<input type="hidden" name="action" value="unit_delete"><input type="hidden" name="row" value="{{ unit.pk }}"><button class="btn btn-sm btn-ghost" type="submit">Remove</button></form></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+  <form method="post" class="pe-fields" style="margin-top:14px">{% csrf_token %}
+    <input type="hidden" name="action" value="unit">
+    {% for field in unit_form %}{% include "crm/partials/field.html" with field=field %}{% endfor %}
+    <div class="span-2"><button class="btn btn-primary" type="submit">Add unit</button></div>
+  </form>
+</section>
+
+<section class="d-card" style="margin-top:16px">
+  <h2 class="d-card__title">Construction updates</h2>
+  {% if updates %}
+  <ul class="d-notes">{% for item in updates %}<li>
+    <strong>{{ item.happened_on|date:"d M Y" }} · {{ item.title }}</strong>
+    <small>{% if item.is_published %}Published{% else %}Hidden{% endif %}</small>
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="update_delete"><input type="hidden" name="row" value="{{ item.pk }}"><button class="btn btn-sm btn-ghost" type="submit">Remove</button></form>
+  </li>{% endfor %}</ul>
+  {% else %}<p class="d-help">No updates yet.</p>{% endif %}
+  <form method="post" enctype="multipart/form-data" class="pe-fields" style="margin-top:14px">{% csrf_token %}
+    <input type="hidden" name="action" value="update">
+    {% for field in update_form %}{% include "crm/partials/field.html" with field=field %}{% endfor %}
+    <div class="span-2"><button class="btn btn-primary" type="submit">Add update</button></div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% load crm_tags %}
+<header class="d-topbar">
+  <button type="button" class="d-iconbtn d-topbar__menu" data-sidebar-open aria-controls="d-sidebar" aria-expanded="false" aria-label="Open navigation">{% icon "menu" 20 %}</button>
+  <form class="d-search" action="{% url 'crm:search' %}" method="get" role="search">
+    <label for="d-search-input" class="sr-only">Search leads, projects, builders and blogs</label>
+    {% icon "search" 18 "d-search__icon" %}
+    <input id="d-search-input" type="search" name="q" value="{{ q|default:'' }}" placeholder="Search leads, customers, phone, email…" autocomplete="off" minlength="2" maxlength="80">
+    <kbd class="d-search__kbd" aria-hidden="true">Ctrl K</kbd>
+  </form>
+
+  <div class="d-topbar__actions">
+    {% if perms.crm.view_sitevisit %}
+    <a class="d-iconbtn" href="{% url 'crm:visit_list' %}" aria-label="Calendar and site visits">{% icon "calendar" 20 %}</a>
+    {% endif %}
+    <div class="d-pop" data-pop>
+      <button type="button" class="d-iconbtn d-bell" data-notif-toggle aria-haspopup="dialog" aria-expanded="false" aria-controls="d-notif-panel"
+              aria-label="Notifications{% if crm_unread %}, {{ crm_unread }} unread{% endif %}" data-panel-url="{% url 'crm:notification_panel' %}">
+        {% icon "bell" 20 %}
+        <span class="d-bell__count" data-unread-count{% if not crm_unread %} hidden{% endif %}>{% if crm_unread > 99 %}99+{% else %}{{ crm_unread }}{% endif %}</span>
+      </button>
+      <div class="d-pop__panel d-notif-panel" id="d-notif-panel" role="dialog" aria-label="Notifications" hidden>
+        <div class="d-notif-panel__head">
+          <strong>Notifications</strong>
+          <form method="post" action="{% url 'crm:notification_read_all' %}" data-ajax-form="read-all">
+            {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button type="submit" class="d-linkbtn">Mark all as read</button>
+          </form>
+        </div>
+        <div class="d-notif-panel__body" data-notif-body aria-live="polite">
+          <p class="d-notif-panel__loading">Loading notifications…</p>
+        </div>
+        <a class="d-notif-panel__foot" href="{% url 'crm:notifications' %}">View all notifications {% icon "chevron-right" 14 %}</a>
+      </div>
+    </div>
+    <div class="d-pop" data-pop>
+      <button type="button" class="d-profile" data-pop-toggle aria-haspopup="menu" aria-expanded="false" aria-controls="d-profile-menu">
+        <span class="avatar" aria-hidden="true">{{ crm_user_initials }}</span>
+        <span class="d-profile__who"><strong>{{ crm_user_name }}</strong><small>{{ crm_role }}</small></span>
+        {% icon "chevron-down" 16 "d-profile__caret" %}
+      </button>
+      <div class="d-pop__panel d-menu" id="d-profile-menu" role="menu" hidden>
+        <div class="d-menu__head"><strong>{{ crm_user_name }}</strong><small>{{ request.user.email|default:crm_role }}</small></div>
+        <a role="menuitem" href="/" target="_blank" rel="noopener">{% icon "external" 16 %} View website</a>
+        <a role="menuitem" href="{% url 'crm:account_security' %}">{% icon "shield" 16 %} Account security</a>
+        <a role="menuitem" href="{% url 'crm:password_change' %}">{% icon "key" 16 %} Change password</a>
+        {% if request.user.is_superuser %}<a role="menuitem" href="{% url 'admin:app_list' 'realty' %}">{% icon "settings" 16 %} Django admin</a>{% endif %}
+        <form method="post" action="{% url 'crm:logout' %}">
+          {% csrf_token %}
+          <button type="submit" role="menuitem">{% icon "logout" 16 %} Sign out</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</header>

@@ -1,0 +1,30 @@
+{% load static %}
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Preview · {{ title }}</title>
+  <link rel="stylesheet" href="{% static 'realty/css/insights.css' %}?v=20261124a">
+  <style>
+    body { margin: 0; background: #FAF8F4; color: #14263B; font-family: "DM Sans", system-ui, sans-serif; }
+    .preview-wrap { max-width: 860px; margin: 0 auto; padding: 24px 18px 48px; }
+    .preview-kicker { color: #C6A15B; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .preview-wrap h1 { font-family: "Manrope", "DM Sans", sans-serif; font-size: 34px; font-weight: 700; line-height: 1.2; color: #0B1F33; margin: 8px 0 12px; }
+    .preview-excerpt { color: #5B6B7F; font-size: 17px; }
+    .preview-byline { margin: 12px 0 22px; color: #64748B; font-size: 13px; }
+    .preview-cover { width: 100%; max-height: 320px; object-fit: cover; border-radius: 16px; margin-bottom: 22px; }
+  </style>
+</head>
+<body>
+  <article class="preview-wrap">
+    {% if category %}<p class="preview-kicker">{{ category }}</p>{% endif %}
+    <h1>{{ title }}</h1>
+    {% if excerpt %}<p class="preview-excerpt">{{ excerpt }}</p>{% endif %}
+    <p class="preview-byline">{% if author %}<b>{{ author }}</b>{% if author_role %} · {{ author_role }}{% endif %}{% endif %}{% if published_at %} · {{ published_at }}{% endif %}</p>
+    {% if image_url %}<img class="preview-cover" src="{{ image_url }}" alt="">{% endif %}
+    <div class="prose" data-article-body>{{ body|safe }}</div>
+  </article>
+</body>
+</html>

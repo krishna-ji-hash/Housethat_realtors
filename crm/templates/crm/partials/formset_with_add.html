@@ -1,0 +1,51 @@
+{# Generic formset block with optional Add button. Expects `group` dict. #}
+{% load crm_tags %}
+{% with fs=group.formset %}
+<div class="d-form-section"{% if group.allow_add %} data-formset data-formset-prefix="{{ fs.prefix }}"{% if group.max_forms %} data-formset-max="{{ group.max_forms }}"{% endif %}{% endif %}>
+  <h2 class="d-card__title">{{ group.title }}</h2>
+  {% if group.hint %}<p class="d-help" style="margin:0 0 var(--s4)">{{ group.hint }}</p>{% endif %}
+  {{ fs.management_form }}
+  {% if fs.non_form_errors %}<div class="d-form-errors" role="alert">{% for e in fs.non_form_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+  <div data-formset-body>
+    {% for item in fs %}
+      {% for hidden in item.hidden_fields %}{{ hidden }}{% endfor %}
+      {% if item.non_field_errors %}<div class="d-form-errors" role="alert">{% for e in item.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+      <div class="{% if group.show_instance_label %}d-section-card{% endif %}" data-formset-row>
+        {% if group.show_instance_label and item.instance.pk %}
+          <div class="d-section-card__meta">
+            <div>
+              <h3 class="d-card__title">{{ item.instance }}</h3>
+              {% if item.placement %}<p class="d-section-card__where">Shows on: {{ item.placement }}</p>{% endif %}
+            </div>
+            {% if item.public_path %}<a class="d-card__link" href="{{ item.public_path }}" target="_blank" rel="noopener">View this block</a>{% endif %}
+          </div>
+        {% endif %}
+        <div class="d-form-grid">
+          {% for field in item.visible_fields %}
+            {% include "crm/partials/field.html" with field=field %}
+          {% endfor %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+  {% if group.allow_add %}
+  <template data-formset-empty>
+    <div class="{% if group.show_instance_label %}d-section-card{% endif %}" data-formset-row>
+      {% with item=fs.empty_form %}
+      {% for hidden in item.hidden_fields %}{{ hidden }}{% endfor %}
+      <div class="d-form-grid">
+        {% for field in item.visible_fields %}
+          {% include "crm/partials/field.html" with field=field %}
+        {% endfor %}
+      </div>
+      {% endwith %}
+    </div>
+  </template>
+  <div class="pe-faq-actions">
+    <button type="button" class="btn btn-ghost" data-formset-add>{% icon "plus" 16 %} Add{% if group.add_label %} {{ group.add_label }}{% endif %}</button>
+    {% if group.max_forms %}<p class="d-help pe-faq-actions__hint">Up to {{ group.max_forms }}. Tick Delete on a row to remove it on save.</p>{% endif %}
+    <p class="d-help" data-formset-max-note hidden>Maximum reached.</p>
+  </div>
+  {% endif %}
+</div>
+{% endwith %}

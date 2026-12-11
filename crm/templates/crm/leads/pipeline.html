@@ -1,0 +1,80 @@
+{% extends "crm/base.html" %}
+{% load crm_tags %}
+{% block title %}Lead Management{% endblock %}
+{% block content %}
+<div class="d-page-head">
+  <div>
+    <h1 class="d-page-title">Lead Management</h1>
+    <p class="d-page-sub">Manage, assign and convert your real estate leads efficiently.</p>
+  </div>
+  <div class="d-page-actions">
+    <a class="btn btn-ghost" href="{% url 'crm:lead_export' %}?{{ request.GET.urlencode }}">{% icon "download" 16 %} Export</a>
+    {% if perms.realty.add_lead %}<a class="btn btn-gold" href="{% url 'crm:lead_create' %}">{% icon "plus" 16 %} Add Lead</a>{% endif %}
+  </div>
+</div>
+
+<section class="d-card d-card--flush" style="margin-bottom:18px">
+  {% include "crm/partials/lead_view_tabs.html" %}
+  <form class="d-toolbar" method="get" role="search" aria-label="Filter leads">
+    <div class="d-field"><label class="d-label" for="p-source">Source</label>
+      <select id="p-source" class="d-input d-input--sm d-select" name="source" data-autosubmit>
+        <option value="">All sources</option>{% for s in sources %}<option value="{{ s }}"{% if filters.source == s %} selected{% endif %}>{{ s }}</option>{% endfor %}
+      </select></div>
+    {% if owners %}
+    <div class="d-field"><label class="d-label" for="p-owner">Agent</label>
+      <select id="p-owner" class="d-input d-input--sm d-select" name="owner" data-autosubmit>
+        <option value="">All agents</option>
+        {% for u in owners %}<option value="{{ u.pk }}"{% if filters.owner == u.pk|stringformat:'s' %} selected{% endif %}>{{ u|display_name }}</option>{% endfor %}
+      </select></div>
+    {% endif %}
+    <div class="d-field"><label class="d-label" for="p-project">Project</label>
+      <select id="p-project" class="d-input d-input--sm d-select" name="project" data-autosubmit>
+        <option value="">All projects</option>{% for p in projects %}<option value="{{ p.pk }}"{% if filters.project == p.pk|stringformat:'s' %} selected{% endif %}>{{ p.name }}</option>{% endfor %}
+      </select></div>
+    <div class="d-field"><label class="d-label" for="p-stage">Status</label>
+      <select id="p-stage" class="d-input d-input--sm d-select" name="stage" data-autosubmit>
+        <option value="">All status</option>{% for key, label in stages %}<option value="{{ key }}"{% if filters.stage == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select></div>
+    <div class="d-field d-field--grow"><label class="d-label" for="p-q">Search</label><input id="p-q" class="d-input d-input--sm" type="search" name="q" value="{{ filters.q }}" placeholder="Search leads"></div>
+    <div class="d-toolbar__actions"><button class="btn btn-sm btn-primary" type="submit">Apply</button></div>
+  </form>
+</section>
+
+<div class="pipeline" role="list" aria-label="Pipeline stages" data-kanban{% if can_move %} data-kanban-move{% endif %}>
+  {% for col in columns %}
+  <section class="pipe-col is-{{ col.key }}" role="listitem" aria-labelledby="col-{{ col.key }}" data-drop-stage="{{ col.drop_stage }}">
+    <header class="pipe-col__head">
+      <span id="col-{{ col.key }}"><i class="tone-{{ col.key|tone }}" style="background:currentColor"></i>{{ col.label }} ({{ col.count }})</span>
+    </header>
+    {% for lead in col.leads %}
+      <article class="pipe-card" {% if can_move %}draggable="true" data-lead-id="{{ lead.pk }}" data-stage="{{ lead.stage }}"{% endif %}>
+        <div class="pipe-card__top">
+          <span class="avatar avatar--sm" aria-hidden="true">{{ lead.name|initials }}</span>
+          <span>
+            <a class="pipe-card__name" href="{% url 'crm:lead_detail' lead.pk %}">{{ lead.name }}</a>
+            {% if lead.phone %}<p class="pipe-card__meta">+•• •••• {{ lead.phone|slice:"-4:" }}</p>{% endif %}
+            {% if lead.email %}<p class="pipe-card__meta">{{ lead.email }}</p>{% endif %}
+            <span class="pipe-card__chip badge badge--sm tone-{{ lead.stage|tone }}">{{ lead.source }}</span>
+          </span>
+        </div>
+        <p class="pipe-card__foot">
+          <span>{{ lead.project.name|default:"No project" }}</span>
+          <span>{% if lead.assigned_to %}{{ lead.assigned_to|display_name }}{% else %}Unassigned{% endif %}</span>
+        </p>
+      </article>
+    {% empty %}
+      <p class="d-help" style="text-align:center;padding:16px 0">No leads</p>
+    {% endfor %}
+    {% if col.count > col.leads|length %}<a class="pipe-col__more" href="{% url 'crm:lead_list' %}?stage={{ col.drop_stage }}">View all {{ col.count }}</a>{% endif %}
+  </section>
+  {% endfor %}
+</div>
+
+<section class="d-card d-card--flush" style="margin-top:22px">
+  <header class="d-card__head" style="padding:18px 22px 0">
+    <h2 class="d-card__title">Lead List ({{ lead_total }} lead{{ lead_total|pluralize }})</h2>
+    <a class="d-card__link" href="{% url 'crm:lead_list' %}">Table view</a>
+  </header>
+  {% include "crm/partials/lead_table.html" %}
+</section>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% load static realty_tags %}
+<a class="ins-story" href="{{ item.url }}">
+  {% if item.static_image %}<img src="{% static item.static_image %}" alt="" width="360" height="640" loading="lazy" decoding="async">{% elif item.image %}<img src="{{ item.image|webp:480 }}" alt="" width="360" height="640" loading="lazy" decoding="async">{% else %}<span class="ins-story__ph" aria-hidden="true"></span>{% endif %}
+  <span class="ins-story__shade" aria-hidden="true"></span>
+  {% if item.badge %}<b>{{ item.badge }}</b>{% endif %}
+  <span class="ins-story__copy">
+    <small>{{ item.category }}</small>
+    <h3>{{ item.title }}</h3>
+    <em>{% if item.date_label %}{{ item.date_label }} · {% endif %}{{ item.slides }} slides</em>
+  </span>
+</a>
