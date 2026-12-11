@@ -22,7 +22,7 @@ class LocationManagerTests(CRMTestCase):
         url = reverse("crm:location_edit", args=[self.location.pk])
         html = self.client.get(url).content.decode()
         for text in (
-            "Location Manager",
+            "Sector Page Manager",
             "Location Name",
             "Country",
             "State",
@@ -34,13 +34,20 @@ class LocationManagerTests(CRMTestCase):
             "Google Maps URL",
             "Google Business Profile URL",
             "Service Areas",
-            "Location Image",
+            "Hero / cover image",
             "Opening Hours",
-            "Location Description",
+            "Sector overview",
+            "Hero heading (H1)",
+            "Location advantages",
+            "Infrastructure developments",
+            "Nearby landmarks",
+            "Section visibility",
             "Location SEO Title",
             "Location Meta Description",
+            "Canonical URL",
             "Enable automatic schema",
-            "Save Location Settings",
+            "Save Sector Settings",
+            "Sector image gallery",
         ):
             self.assertIn(text, html)
 
@@ -54,10 +61,13 @@ class LocationManagerTests(CRMTestCase):
             "postal_code": "201310",
             "slug": self.location.slug,
             "eyebrow": "",
+            "hero_title": "",
             "summary": "Prime residential sector.",
             "about": "Connected sector with metro and expressway access.",
             "highlights": "",
             "reasons": "",
+            "infrastructure": "",
+            "landmarks": "",
             "video_url": "",
             "latitude": "28.420100",
             "longitude": "77.520200",
@@ -68,14 +78,29 @@ class LocationManagerTests(CRMTestCase):
             "opening_hours": "Mo-Sa 10:00-19:00",
             "seo_title": "Sector 150 Noida Homes",
             "seo_description": "Explore projects and connectivity in Sector 150, Noida.",
+            "canonical_url": "",
             "schema_auto": "on",
             "schema_type": "Place",
             "display_order": "0",
             "is_featured": "on",
+            "show_overview": "on",
+            "show_advantages": "on",
+            "show_connectivity": "on",
+            "show_infrastructure": "on",
+            "show_landmarks": "on",
+            "show_projects": "on",
+            "show_gallery": "on",
+            "show_faqs": "on",
+            "show_prices": "on",
+            "show_nearby": "on",
+            "show_launches": "on",
+            "show_map": "on",
+            "sections_order": "overview,projects,faqs,prices,connectivity,map,advantages,launches,gallery,infrastructure,landmarks",
         }
         payload.update(self._formset_prefix("faqs"))
         payload.update(self._formset_prefix("places"))
         payload.update(self._formset_prefix("prices"))
+        payload.update(self._formset_prefix("gallery"))
         response = self.client.post(url, payload)
         self.assertEqual(response.status_code, 302, response.content.decode()[:500])
 

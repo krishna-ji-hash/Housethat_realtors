@@ -121,10 +121,15 @@ class SectorPageTests(TestCase):
     def test_dashboard_edits_sector_questions(self):
         user = User.objects.create_superuser("sector-editor", "editor@example.com", "pass")
         self.client.force_login(user)
+        session = self.client.session
+        session["crm_mfa_verified"] = True
+        session.save()
         response = self.client.get(reverse("crm:location_edit", args=[self.location.pk]))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Frequently asked questions")
         self.assertContains(response, "Sourced price records")
+        self.assertContains(response, "Sector image gallery")
+        self.assertContains(response, "Section visibility")
         self.assertContains(response, reverse("sector_page", kwargs={"slug": "sector-150"}))
 
     def test_empty_sector_does_not_invent_inventory(self):
@@ -146,3 +151,97 @@ class SectorPageTests(TestCase):
         response = self.page()
         self.assertContains(response, "Sector 148 Metro")
         self.assertNotContains(response, "mins")
+
+    def test_sector_cms_hero_visibility_order_and_copy(self):
+        self.location.hero_title = "Sector 150 Living"
+        self.location.infrastructure = "Metro extension recorded\nExpressway widening"
+        self.location.landmarks = "Botanical Garden"
+        self.location.show_overview = False
+        self.location.sections_order = "landmarks,infrastructure,projects,connectivity,faqs,prices,map,advantages,launches,gallery,overview"
+        self.location.save()
+        response = self.page()
+        html = response.content.decode()
+        self.assertContains(response, "Sector 150 Living")
+        self.assertContains(response, "Metro extension recorded")
+        self.assertContains(response, "Botanical Garden")
+        self.assertNotContains(response, 'id="about"')
+        self.assertLess(html.find("Nearby landmarks"), html.find("Infrastructure developments"))
+        self.assertLess(html.find("Infrastructure developments"), html.find("Properties in Sector 150"))
+
+    def test_crm_can_save_sector_cms_fields(self):
+        user = User.objects.create_superuser("sector-cms", "cms@example.com", "pass")
+        self.client.force_login(user)
+        session = self.client.session
+        session["crm_mfa_verified"] = True
+        session.save()
+        url = reverse("crm:location_edit", args=[self.location.slug])
+        response = self.client.post(url, {
+            "name": self.location.name,
+            "country": "India",
+            "state": "Uttar Pradesh",
+            "city": self.location.city,
+            "area": "",
+            "address": "",
+            "postal_code": "",
+            "slug": self.location.slug,
+            "eyebrow": "Recorded sector",
+            "hero_title": "CMS Hero Title",
+            "summary": "A recorded residential sector.",
+            "about": "Wide roads are recorded for this sector.",
+            "highlights": "Green and well planned",
+            "reasons": "Along the expressway",
+            "infrastructure": "Metro link",
+            "landmarks": "Park Gate",
+            "video_url": "",
+            "latitude": "",
+            "longitude": "",
+            "business_phone": "",
+            "google_maps_url": "",
+            "google_business_url": "",
+            "opening_hours": "",
+            "seo_title": "Sector 150 SEO",
+            "seo_description": "Homes in Sector 150.",
+            "canonical_url": "",
+            "schema_auto": "on",
+            "schema_type": "",
+            "display_order": "0",
+            "show_overview": "on",
+            "show_advantages": "on",
+            "show_connectivity": "on",
+            "show_infrastructure": "on",
+            "show_landmarks": "on",
+            "show_projects": "on",
+            "show_gallery": "on",
+            "show_faqs": "on",
+            "show_prices": "on",
+            "show_nearby": "on",
+            "show_launches": "on",
+            "show_map": "on",
+            "sections_order": "overview,projects,faqs,prices,connectivity,map,advantages,launches,gallery,infrastructure,landmarks",
+            "faqs-TOTAL_FORMS": "0",
+            "faqs-INITIAL_FORMS": "0",
+            "faqs-MIN_NUM_FORMS": "0",
+            "faqs-MAX_NUM_FORMS": "10",
+            "places-TOTAL_FORMS": "0",
+            "places-INITIAL_FORMS": "0",
+            "places-MIN_NUM_FORMS": "0",
+            "places-MAX_NUM_FORMS": "1000",
+            "prices-TOTAL_FORMS": "0",
+            "prices-INITIAL_FORMS": "0",
+            "prices-MIN_NUM_FORMS": "0",
+            "prices-MAX_NUM_FORMS": "1000",
+            "gallery-TOTAL_FORMS": "0",
+            "gallery-INITIAL_FORMS": "0",
+            "gallery-MIN_NUM_FORMS": "0",
+            "gallery-MAX_NUM_FORMS": "24",
+        })
+        self.assertEqual(response.status_code, 302, getattr(response, "context", None) and response.context.get("form") and response.context["form"].errors)
+        self.location.refresh_from_db()
+        self.assertEqual(self.location.hero_title, "CMS Hero Title")
+        self.assertEqual(self.location.infrastructure, "Metro link")
+        self.assertEqual(self.location.landmarks, "Park Gate")
+        self.assertEqual(self.location.seo_title, "Sector 150 SEO")
+        public = self.page()
+        self.assertContains(public, "CMS Hero Title")
+        self.assertContains(public, "Metro link")
+        self.assertContains(public, "Park Gate")

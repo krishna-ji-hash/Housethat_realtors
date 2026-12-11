@@ -67,6 +67,10 @@ class Location(TimeStamped):
     )
     seo_title = models.CharField(max_length=170, blank=True)
     seo_description = models.CharField(max_length=300, blank=True)
+    canonical_url = models.URLField(
+        blank=True,
+        help_text="Optional absolute canonical. Blank uses the public /locations/<slug>/ URL.",
+    )
     schema_auto = models.BooleanField(
         default=True,
         help_text="ON = generate LocalBusiness / subtype schema from location data.",
@@ -79,6 +83,52 @@ class Location(TimeStamped):
     is_featured = models.BooleanField(
         default=False,
         help_text="Show this location on homepage Explore by Location (up to four).",
+    )
+    # Sector page CMS (per-location; not global SiteSection keys).
+    hero_title = models.CharField(
+        max_length=160,
+        blank=True,
+        help_text="Optional H1 override. Blank uses city + location name.",
+    )
+    infrastructure = models.TextField(
+        blank=True,
+        help_text="Infrastructure developments for this sector, one point per line.",
+    )
+    landmarks = models.TextField(
+        blank=True,
+        help_text="Nearby landmarks, one per line. Leave blank if unverified.",
+    )
+    show_overview = models.BooleanField(default=True, help_text="Show About / overview when content exists.")
+    show_advantages = models.BooleanField(default=True, help_text="Show Why consider / advantages.")
+    show_connectivity = models.BooleanField(default=True, help_text="Show connectivity list.")
+    show_infrastructure = models.BooleanField(default=True, help_text="Show infrastructure developments.")
+    show_landmarks = models.BooleanField(default=True, help_text="Show landmarks list.")
+    show_projects = models.BooleanField(default=True, help_text="Show properties grid.")
+    show_gallery = models.BooleanField(default=True, help_text="Show sector image gallery.")
+    show_faqs = models.BooleanField(default=True, help_text="Show FAQs.")
+    show_prices = models.BooleanField(default=True, help_text="Show sourced price trends.")
+    show_nearby = models.BooleanField(default=True, help_text="Show nearby sectors.")
+    show_launches = models.BooleanField(default=True, help_text="Show new / under-construction launches.")
+    show_map = models.BooleanField(default=True, help_text="Show map and social infrastructure.")
+    sections_order = models.CharField(
+        max_length=240,
+        blank=True,
+        default="overview,projects,faqs,prices,connectivity,map,advantages,launches,gallery,infrastructure,landmarks",
+        help_text="Comma-separated section keys controlling public page order.",
+    )
+
+    SECTOR_SECTION_KEYS = (
+        "overview",
+        "projects",
+        "faqs",
+        "prices",
+        "connectivity",
+        "map",
+        "advantages",
+        "launches",
+        "gallery",
+        "infrastructure",
+        "landmarks",
     )
 
     class Meta:
@@ -97,6 +147,39 @@ class Location(TimeStamped):
     @property
     def reason_list(self):
         return [line.strip(" •-\t") for line in self.reasons.splitlines() if line.strip(" •-\t")]
+
+    @property
+    def infrastructure_list(self):
+        return [line.strip(" •-\t") for line in self.infrastructure.splitlines() if line.strip(" •-\t")]
+
+    @property
+    def landmark_list(self):
+        return [line.strip(" •-\t") for line in self.landmarks.splitlines() if line.strip(" •-\t")]
+
+    def resolved_hero_title(self):
+        title = (self.hero_title or "").strip()
+        if title:
+            return title
+        if self.city and self.city.lower() not in self.name.lower():
+            return f"{self.city} {self.name}"
+        return self.name
+
+    def resolved_canonical(self, fallback_absolute=""):
+        url = (self.canonical_url or "").strip()
+        return url or fallback_absolute
+
+    def parsed_sections_order(self):
+        raw = (self.sections_order or "").strip()
+        keys = [part.strip().lower() for part in raw.split(",") if part.strip()]
+        known = set(self.SECTOR_SECTION_KEYS)
+        ordered = [key for key in keys if key in known]
+        for key in self.SECTOR_SECTION_KEYS:
+            if key not in ordered:
+                ordered.append(key)
+        return ordered
+
+    def section_enabled(self, key):
+        return bool(getattr(self, f"show_{key}", True))
 
     @property
     def has_coordinates(self):
@@ -305,6 +388,24 @@ class LocationFAQ(TimeStamped):
 
     def __str__(self):
         return self.question
+
+
+class LocationImage(TimeStamped):
+    """Sector page gallery images (independent of project galleries)."""
+
+    location = models.ForeignKey(Location, on_delete=models.CASCADE, related_name="gallery")
+    image = models.ImageField(upload_to=UploadTo("locations/gallery"))
+    caption = models.CharField(max_length=160, blank=True)
+    alt_text = models.CharField(max_length=160, blank=True)
+    display_order = models.PositiveSmallIntegerField(default=0)
+    is_published = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["display_order", "pk"]
+        verbose_name = "Location gallery image"
+
+    def __str__(self):
+        return self.caption or f"Gallery image for {self.location_id}"
 
 
 class BuilderQuerySet(models.QuerySet):

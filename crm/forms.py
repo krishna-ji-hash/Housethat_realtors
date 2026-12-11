@@ -1265,13 +1265,30 @@ class LocationForm(FieldGroupsMixin, StyledMixin, ImageValidationMixin, SlugMixi
         ),
         (
             "Coverage and media",
-            "Service areas (multi-select), image, hours and description.",
+            "Service areas (multi-select), hero image, hours and overview.",
             ["service_areas", "image", "opening_hours", "about"],
         ),
         (
+            "Sector page hero & copy",
+            "Hero heading, summary, advantages, infrastructure and landmarks for /locations/<slug>/.",
+            [
+                "hero_title", "eyebrow", "summary", "highlights", "reasons",
+                "infrastructure", "landmarks", "video_url",
+            ],
+        ),
+        (
+            "Sector section visibility",
+            "Hide a section even when content exists. Empty sections stay hidden automatically.",
+            [
+                "show_overview", "show_projects", "show_faqs", "show_prices", "show_connectivity",
+                "show_map", "show_advantages", "show_launches", "show_gallery",
+                "show_infrastructure", "show_landmarks", "show_nearby", "sections_order",
+            ],
+        ),
+        (
             "Location SEO",
-            "Manual title and meta description for search results.",
-            ["seo_title", "seo_description"],
+            "Manual title, meta description and optional canonical for search results.",
+            ["seo_title", "seo_description", "canonical_url"],
         ),
         (
             "Location schema",
@@ -1279,9 +1296,9 @@ class LocationForm(FieldGroupsMixin, StyledMixin, ImageValidationMixin, SlugMixi
             ["schema_auto", "schema_type"],
         ),
         (
-            "Page content",
-            "Optional sector page extras.",
-            ["slug", "eyebrow", "summary", "highlights", "reasons", "video_url"],
+            "URL",
+            "Slug for the public sector page.",
+            ["slug"],
         ),
     )
 
@@ -1289,10 +1306,14 @@ class LocationForm(FieldGroupsMixin, StyledMixin, ImageValidationMixin, SlugMixi
         model = Location
         fields = [
             "name", "country", "state", "city", "area", "address", "postal_code", "slug",
-            "eyebrow", "summary", "about", "highlights", "reasons", "video_url", "image",
+            "eyebrow", "hero_title", "summary", "about", "highlights", "reasons",
+            "infrastructure", "landmarks", "video_url", "image",
             "latitude", "longitude", "business_phone", "google_maps_url", "google_business_url",
-            "service_areas", "opening_hours", "seo_title", "seo_description",
+            "service_areas", "opening_hours", "seo_title", "seo_description", "canonical_url",
             "schema_auto", "schema_type", "display_order", "is_featured",
+            "show_overview", "show_advantages", "show_connectivity", "show_infrastructure",
+            "show_landmarks", "show_projects", "show_gallery", "show_faqs", "show_prices",
+            "show_nearby", "show_launches", "show_map", "sections_order",
         ]
         labels = {
             "name": "Location Name",
@@ -1303,22 +1324,49 @@ class LocationForm(FieldGroupsMixin, StyledMixin, ImageValidationMixin, SlugMixi
             "google_maps_url": "Google Maps URL",
             "google_business_url": "Google Business Profile URL",
             "service_areas": "Service Areas",
-            "image": "Location Image",
+            "image": "Hero / cover image",
             "opening_hours": "Opening Hours",
-            "about": "Location Description",
+            "about": "Sector overview",
+            "hero_title": "Hero heading (H1)",
+            "summary": "Hero description",
+            "highlights": "Hero highlight points",
+            "reasons": "Location advantages",
+            "infrastructure": "Infrastructure developments",
+            "landmarks": "Nearby landmarks",
             "seo_title": "Location SEO Title",
             "seo_description": "Location Meta Description",
+            "canonical_url": "Canonical URL",
             "schema_auto": "Enable automatic schema",
             "schema_type": "Schema Type",
             "is_featured": "Show on homepage Explore by Location",
             "display_order": "Homepage / list order",
+            "sections_order": "Section order",
+            "show_overview": "Show overview",
+            "show_advantages": "Show advantages",
+            "show_connectivity": "Show connectivity",
+            "show_infrastructure": "Show infrastructure",
+            "show_landmarks": "Show landmarks",
+            "show_projects": "Show projects",
+            "show_gallery": "Show gallery",
+            "show_faqs": "Show FAQs",
+            "show_prices": "Show price trends",
+            "show_nearby": "Show nearby sectors",
+            "show_launches": "Show launches",
+            "show_map": "Show map block",
         }
         widgets = {
             "about": forms.Textarea(attrs={"rows": 4}),
             "highlights": forms.Textarea(attrs={"rows": 4}),
             "reasons": forms.Textarea(attrs={"rows": 4}),
+            "infrastructure": forms.Textarea(attrs={"rows": 4, "placeholder": "One development per line"}),
+            "landmarks": forms.Textarea(attrs={"rows": 3, "placeholder": "One landmark per line"}),
+            "sections_order": forms.TextInput(attrs={
+                "placeholder": "overview,projects,faqs,prices,connectivity,map,advantages,launches,gallery,infrastructure,landmarks",
+            }),
             "seo_title": forms.TextInput(attrs={"maxlength": 170, "data-count": "60"}),
             "seo_description": forms.Textarea(attrs={"rows": 3, "maxlength": 300, "data-count": "160"}),
+            "canonical_url": forms.URLInput(attrs={"placeholder": "https://… leave blank for automatic"}),
+            "hero_title": forms.TextInput(attrs={"placeholder": "Blank = city + sector name"}),
             "service_areas": forms.SelectMultiple(attrs={"size": 6}),
             "address": forms.TextInput(attrs={"placeholder": "Plot / street / landmark"}),
             "opening_hours": forms.TextInput(attrs={"placeholder": "Mo-Sa 10:00-19:00"}),
@@ -1367,6 +1415,17 @@ class LocationForm(FieldGroupsMixin, StyledMixin, ImageValidationMixin, SlugMixi
             )
         if cleaned.get("schema_auto"):
             cleaned["schema_type"] = ""
+        order = (cleaned.get("sections_order") or "").strip()
+        if order:
+            parts = [part.strip().lower() for part in order.split(",") if part.strip()]
+            unknown = [part for part in parts if part not in Location.SECTOR_SECTION_KEYS]
+            if unknown:
+                self.add_error(
+                    "sections_order",
+                    "Unknown section key(s): " + ", ".join(unknown) + ". Use known keys only.",
+                )
+            else:
+                cleaned["sections_order"] = ",".join(parts)
         return cleaned
 
     def save(self, commit=True):

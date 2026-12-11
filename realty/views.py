@@ -18,8 +18,8 @@ from . import compare_data, insights_views, listing as listing_utils
 from .company_data import features as company_features
 from .forms import LeadForm, NewsletterForm, PropertySearchForm, SiteVisitForm
 from .models import (
-    Article, Builder, CompanyPage, ConstructionUpdate, InventoryUnit, Location, LocationAmenity, NewsletterSubscriber,
-    PriceTrend, Project, ProjectFAQ, SiteSetting, Testimonial, Tower,
+    Article, Builder, CompanyPage, ConstructionUpdate, InventoryUnit, Location, LocationAmenity, LocationFAQ,
+    LocationImage, NewsletterSubscriber, PriceTrend, Project, ProjectFAQ, SiteSetting, Testimonial, Tower,
     banner_photos, build_project_photos, floorplan_section_photo, gallery_section_photos,
     overview_side_photo, photo_category_groups,
     section_photo, story_secondary_photo,
@@ -599,15 +599,26 @@ def _map_links(lat, lon, query):
 def sector_page(request, slug):
     from .placement import projects_for_section
 
-    location = get_object_or_404(Location, slug=slug)
+    location = get_object_or_404(
+        Location.objects.prefetch_related(
+            Prefetch("amenities", queryset=LocationAmenity.objects.filter(is_published=True)),
+            Prefetch("faqs", queryset=LocationFAQ.objects.filter(is_published=True)),
+            Prefetch("gallery", queryset=LocationImage.objects.filter(is_published=True)),
+            Prefetch(
+                "price_trends",
+                queryset=PriceTrend.objects.filter(is_published=True).exclude(source_note="").order_by("year", "pk"),
+            ),
+        ),
+        slug=slug,
+    )
     projects = projects_for_section("sector", location=location)
     launches = [project for project in projects if project.status in {"new", "construction"}][:4]
-    amenities = list(location.amenities.filter(is_published=True))
+    amenities = list(location.amenities.all())
     social_categories = {"school", "hospital", "mall", "park"}
-    trends = list(
-        location.price_trends.filter(is_published=True).exclude(source_note="").order_by("year", "pk")
-    )
+    trends = list(location.price_trends.all())
     series = [trend for trend in trends if trend.price_per_sqft is not None]
+    gallery = list(location.gallery.all())
+    faqs = list(location.faqs.all())
     pinned = [project for project in projects if project.has_coordinates]
     if location.has_coordinates:
         lat, lon = float(location.latitude), float(location.longitude)
@@ -628,22 +639,48 @@ def sector_page(request, slug):
             if item.image:
                 hero_image = item.image
                 break
+    chart = _price_chart(series)
+    latest_price = series[-1] if series else None
+    connectivity = amenities[:6]
+    social = [place for place in amenities if place.category in social_categories][:4]
+    has_content = {
+        "overview": bool(
+            location.about or location.summary or location.highlight_list or location.image or location.video_embed_url
+        ),
+        "projects": True,  # always render when enabled (honest empty state)
+        "faqs": bool(faqs),
+        "prices": bool(chart or latest_price),
+        "connectivity": bool(connectivity),
+        "map": bool(map_embed_url or pinned or social),
+        "advantages": bool(location.reason_list or (nearby and location.show_nearby)),
+        "launches": bool(launches),
+        "gallery": bool(gallery),
+        "infrastructure": bool(location.infrastructure_list),
+        "landmarks": bool(location.landmark_list),
+    }
+    sector_sections = [
+        key
+        for key in location.parsed_sections_order()
+        if location.section_enabled(key) and has_content.get(key)
+    ]
+    auto_canonical = request.build_absolute_uri(reverse("sector_page", kwargs={"slug": location.slug}))
     return render(request, "realty/sector_page.html", {
         "location": location,
         "projects": projects[:12],
         "project_count": len(projects),
         "launches": launches,
-        "connectivity": amenities[:6],
-        "social": [place for place in amenities if place.category in social_categories][:4],
-        "faqs": list(location.faqs.filter(is_published=True)),
-        "chart": _price_chart(series),
-        "latest_price": series[-1] if series else None,
+        "connectivity": connectivity,
+        "social": social,
+        "faqs": faqs,
+        "gallery": gallery,
+        "chart": chart,
+        "latest_price": latest_price,
         "price_points": len(series),
         "growth": growth,
         "map_embed_url": map_embed_url,
         "maps_url": maps_url,
         "map_places": pinned[:8],
-        "nearby": nearby,
+        "nearby": nearby if location.show_nearby else [],
         "hero_image": hero_image,
         "search_locations": Location.objects.order_by("city", "display_order", "name"),
         "property_types": Project.PROPERTY_TYPES,
@@ -651,8 +688,9 @@ def sector_page(request, slug):
         "price_presets": listing_utils.PRICE_PRESETS,
         "favorite_ids": set(_session_id_list(request, "favorites")),
         "sector_projects": projects,
-        "canonical_url": request.build_absolute_uri(reverse("sector_page", kwargs={"slug": location.slug})),
-        **_location_schema_context(request, location, faqs=list(location.faqs.filter(is_published=True))),
+        "sector_sections": sector_sections,
+        "canonical_url": location.resolved_canonical(auto_canonical),
+        **_location_schema_context(request, location, faqs=faqs),
     })
 
 

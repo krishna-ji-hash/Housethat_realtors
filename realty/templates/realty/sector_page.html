@@ -47,10 +47,7 @@
         <span aria-current="page">{{ location.name }}</span>
       </nav>
       {% if location.eyebrow %}<p class="sc-badge">{{ location.eyebrow }}</p>{% endif %}
-      <h1>
-        {% if location.city|lower not in location.name|lower %}<span>{{ location.city }}</span>{% endif %}
-        <span>{{ location.name }}</span>
-      </h1>
+      <h1>{{ location.resolved_hero_title }}</h1>
       {% if location.summary %}
         <p class="sc-hero__lead">{{ location.summary }}</p>
       {% elif location.about %}
@@ -114,7 +111,9 @@
     </div>
   </section>
 
-  {% if location.about or location.summary or location.highlight_list or location.image or location.video_embed_url %}
+  {% for section in sector_sections %}
+
+  {% if section == "overview" %}
   <section class="sc-block" id="about" aria-labelledby="sc-about-title">
     <div class="sc-wrap sc-about">
       <div>
@@ -149,6 +148,7 @@
   </section>
   {% endif %}
 
+  {% if section == "projects" %}
   <section class="sc-block sc-block--tight" id="properties" aria-labelledby="sc-properties-title">
     <div class="sc-wrap">
       <header class="sc-head">
@@ -169,8 +169,9 @@
       {% endif %}
     </div>
   </section>
+  {% endif %}
 
-  {% if faqs %}
+  {% if section == "faqs" %}
   <section class="sc-block" id="faqs" aria-labelledby="sc-faq-title">
     <div class="sc-wrap">
       <header class="sc-head">
@@ -191,7 +192,7 @@
   </section>
   {% endif %}
 
-  {% if chart or latest_price %}
+  {% if section == "prices" %}
   <section class="sc-block" aria-labelledby="sc-price-title">
     <div class="sc-wrap">
       <header class="sc-head">
@@ -239,7 +240,7 @@
   </section>
   {% endif %}
 
-  {% if connectivity %}
+  {% if section == "connectivity" %}
   <section class="sc-block" aria-labelledby="sc-connect-title">
     <div class="sc-wrap">
       <header class="sc-head">
@@ -261,7 +262,7 @@
   </section>
   {% endif %}
 
-  {% if map_embed_url or map_places or social %}
+  {% if section == "map" %}
   <section class="sc-block" aria-labelledby="sc-map-title">
     <div class="sc-wrap sc-place{% if not social %} sc-place--solo{% endif %}">
       {% if map_embed_url or map_places %}
@@ -322,7 +323,7 @@
   </section>
   {% endif %}
 
-  {% if location.reason_list or nearby %}
+  {% if section == "advantages" %}
   <section class="sc-block" aria-labelledby="sc-why-title">
     <div class="sc-wrap sc-why{% if not location.reason_list or not nearby %} sc-why--solo{% endif %}">
       {% if location.reason_list %}
@@ -359,7 +360,7 @@
   </section>
   {% endif %}
 
-  {% if launches %}
+  {% if section == "launches" %}
   <section class="sc-block" id="launches" aria-labelledby="sc-launch-title">
     <div class="sc-wrap">
       <header class="sc-head">
@@ -377,6 +378,68 @@
     </div>
   </section>
   {% endif %}
+
+  {% if section == "gallery" %}
+  <section class="sc-block" id="gallery" aria-labelledby="sc-gallery-title">
+    <div class="sc-wrap">
+      <header class="sc-head">
+        <div>
+          <h2 id="sc-gallery-title">{{ location.name }} gallery</h2>
+          <p>Photos published for this sector.</p>
+        </div>
+      </header>
+      <div class="sc-grid sc-grid--4">
+        {% for shot in gallery %}
+        <figure class="sc-gallery-item">
+          <img src="{{ shot.image|webp:640 }}" alt="{{ shot.alt_text|default:shot.caption|default:location.name }}" width="640" height="420" loading="lazy">
+          {% if shot.caption %}<figcaption>{{ shot.caption }}</figcaption>{% endif %}
+        </figure>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if section == "infrastructure" %}
+  <section class="sc-block" id="infrastructure" aria-labelledby="sc-infra-title">
+    <div class="sc-wrap">
+      <header class="sc-head">
+        <div>
+          <h2 id="sc-infra-title">Infrastructure developments</h2>
+          <p>Recorded developments for {{ location.name }}.</p>
+        </div>
+      </header>
+      <ul class="sc-features">
+        {% for line in location.infrastructure_list %}
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M6 16V9m4 7V5m4 11v-6m4 6V7"/></svg><span>{{ line }}</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if section == "landmarks" %}
+  <section class="sc-block" id="landmarks" aria-labelledby="sc-land-title">
+    <div class="sc-wrap">
+      <header class="sc-head">
+        <div>
+          <h2 id="sc-land-title">Nearby landmarks</h2>
+          <p>Places recorded near {{ location.name }}.</p>
+        </div>
+      </header>
+      <ul class="sc-connect">
+        {% for line in location.landmark_list %}
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.2"/></svg>
+          <strong>{{ line }}</strong>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+  {% endif %}
+
+  {% endfor %}
 
   <section class="sc-cta" aria-labelledby="sc-cta-title">
     <div class="sc-wrap sc-cta__row">

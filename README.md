@@ -50,8 +50,9 @@ The homepage hero uses a local brand image (`realty/img/hero-family-balcony.webp
 
 ## Local architecture notes
 
-- **Canonical project URL:** `/properties/<slug>/`. The showcase at `/project/<slug>/` remains for backlinks with `canonical` + `noindex,follow` (optional hard 301 is a business decision).
+- **Canonical project URL:** `/properties/<slug>/`. The showcase at `/project/<slug>/` remains for backlinks with `canonical` + `noindex,follow` (optional hard 301 is a business decision). See `docs/PROJECT_URLS.md`.
 - **Compare:** public compare UI shows RERA, not builder name. Builder remains on the Project model and other pages.
+- **Sector pages:** edit each `/locations/<slug>/` under CRM **Locations** (hero, sections, gallery, FAQs, connectivity, SEO). Not a duplicate SiteSection system.
 - **Placements:** `home_featured`, `home_launches`, `home_catalog`, `properties`, `builder`, `sector` — unpublished/archived projects stay off the public site.
 - **Leads → site visits:** public Schedule a Visit creates a Lead with `intent=site_visit`. Confirmed calendar appointments are scheduled inside CRM (date/time/assignee), not auto-created from the popup alone.
 - **CRM roles:** Super Admin, Manager, Sales Agent, Content Editor, SEO — enforced in views, not only in the UI.

@@ -619,7 +619,7 @@ def location_create(request):
 def location_edit(request, slug):
     from django.forms import inlineformset_factory
 
-    from realty.models import LocationAmenity, LocationFAQ, PriceTrend
+    from realty.models import LocationAmenity, LocationFAQ, LocationImage, PriceTrend
 
     from .slug_urls import get_content_or_redirect, is_redirect
 
@@ -638,17 +638,30 @@ def location_edit(request, slug):
         fields=("period_label", "year", "price_per_sqft", "change_percent", "source_note", "is_published"),
         extra=1, can_delete=True,
     )
+    gallery_set_class = inlineformset_factory(
+        Location, LocationImage,
+        fields=("image", "caption", "alt_text", "display_order", "is_published"),
+        extra=1, can_delete=True, max_num=24, validate_max=True,
+    )
     form = LocationForm(request.POST or None, request.FILES or None, instance=location)
     faq_set = faq_set_class(request.POST or None, instance=location, prefix="faqs")
     place_set = place_set_class(request.POST or None, request.FILES or None, instance=location, prefix="places")
     price_set = price_set_class(request.POST or None, instance=location, prefix="prices")
+    gallery_set = gallery_set_class(request.POST or None, request.FILES or None, instance=location, prefix="gallery")
     if request.method == "POST":
-        if form.is_valid() and faq_set.is_valid() and place_set.is_valid() and price_set.is_valid():
+        if (
+            form.is_valid()
+            and faq_set.is_valid()
+            and place_set.is_valid()
+            and price_set.is_valid()
+            and gallery_set.is_valid()
+        ):
             saved = _save_with_alerts(request, form, action="location", label="Location", target_label=str(location))
             if saved:
                 faq_set.save()
                 place_set.save()
                 price_set.save()
+                gallery_set.save()
                 messages.success(request, "Location saved.")
                 return redirect("crm:location_list")
         else:
@@ -667,6 +680,7 @@ def location_edit(request, slug):
         "formsets": [
             {"title": "Frequently asked questions", "formset": faq_set, "allow_add": True, "max_forms": 10, "add_label": "FAQ"},
             {"title": "Nearest Connectivity", "formset": place_set, "allow_add": True, "max_forms": 30, "add_label": "place"},
+            {"title": "Sector image gallery", "formset": gallery_set, "allow_add": True, "max_forms": 24, "add_label": "image"},
             {"title": "Sourced price records", "formset": price_set, "allow_add": True, "max_forms": 30, "add_label": "price record"},
         ],
     })
