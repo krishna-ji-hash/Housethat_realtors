@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# HouseThat media backup template. Copies MEDIA_ROOT without modifying originals.
+
+set -euo pipefail
+
+MEDIA_ROOT="${MEDIA_ROOT:-/var/www/housethat/media}"
+BACKUP_ROOT="${BACKUP_ROOT:-/var/backups/housethat}"
+STAMP="$(date +%Y%m%d-%H%M%S)"
+DEST="${BACKUP_ROOT}/${STAMP}/media"
+mkdir -p "${DEST}"
+chmod 700 "${BACKUP_ROOT}" || true
+
+if [[ ! -d "${MEDIA_ROOT}" ]]; then
+  echo "MEDIA_ROOT missing: ${MEDIA_ROOT}" >&2
+  exit 1
+fi
+
+rsync -a --delete "${MEDIA_ROOT}/" "${DEST}/"
+find "${DEST}" -type f | wc -l > "${BACKUP_ROOT}/${STAMP}/media_file_count.txt"
+# Checksum inventory (can be slow on large trees)
+# find "${DEST}" -type f -print0 | sort -z | xargs -0 sha256sum > "${BACKUP_ROOT}/${STAMP}/media.sha256"
+
+echo "Media backup OK: ${DEST}"

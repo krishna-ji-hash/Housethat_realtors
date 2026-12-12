@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# HouseThat PostgreSQL backup template (NOT EXECUTED remotely by this repo).
+# Requires: pg_dump, openssl optional, writable BACKUP_ROOT.
+# Secrets: use .pgpass or env already loaded — do not echo passwords.
+
+set -euo pipefail
+
+APP_ROOT="${APP_ROOT:-/var/www/housethat}"
+BACKUP_ROOT="${BACKUP_ROOT:-/var/backups/housethat}"
+STAMP="$(date +%Y%m%d-%H%M%S)"
+DEST="${BACKUP_ROOT}/${STAMP}"
+mkdir -p "${DEST}"
+chmod 700 "${BACKUP_ROOT}" || true
+chmod 700 "${DEST}"
+
+if [[ -z "${DATABASE_URL:-}" ]]; then
+  echo "DATABASE_URL is required" >&2
+  exit 1
+fi
+
+DUMP="${DEST}/housethat.dump"
+pg_dump --format=custom --file="${DUMP}" "${DATABASE_URL}"
+sha256sum "${DUMP}" > "${DUMP}.sha256"
+
+# Optional: copy release identity
+git -C "${APP_ROOT}" rev-parse HEAD > "${DEST}/git-commit.txt" 2>/dev/null || true
+printf '%s\n' "${STAMP}" > "${DEST}/stamp.txt"
+
+echo "Backup OK: ${DUMP}"
+# Retention (non-destructive default: keep last 14 folders). Enable explicitly:
+# KEEP="${BACKUP_KEEP:-14}"
+# ls -1dt "${BACKUP_ROOT}"/*/ 2>/dev/null | tail -n +$((KEEP+1)) | xargs -r rm -rf

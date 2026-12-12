@@ -1,0 +1,15 @@
+# /etc/systemd/system/housethat-crm-automation.service  (template)
+# Pair with crm-automation.timer.example. Does NOT send SMS/email/WhatsApp.
+
+[Unit]
+Description=HouseThat CRM automation cycle (in-app reminders only)
+After=network.target housethat.service
+
+[Service]
+Type=oneshot
+User=housethat
+Group=housethat
+WorkingDirectory=/var/www/housethat
+EnvironmentFile=/var/www/housethat/.env
+ExecStart=/var/www/housethat/.venv/bin/python manage.py crm_run_automation
+Nice=10

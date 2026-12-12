@@ -1,0 +1,4 @@
+# Production/staging extras (Linux hosts). Install after requirements.txt.
+# Do not require these for local Windows development.
+-r requirements.txt
+gunicorn>=22,<24

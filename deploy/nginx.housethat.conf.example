@@ -1,0 +1,65 @@
+# HouseThat Realtors — Nginx reverse-proxy template (NOT ACTIVE).
+# Replace: server_name, SSL paths, root paths, upstream port.
+# Staging should use a separate server block + auth + noindex header.
+
+upstream housethat_app {
+    server 127.0.0.1:8000 fail_timeout=0;
+}
+
+# Redirect HTTP → HTTPS (enable only after certificates work).
+# server {
+#     listen 80;
+#     server_name housethat.co.in www.housethat.co.in;
+#     return 301 https://$host$request_uri;
+# }
+
+server {
+    listen 443 ssl http2;
+    server_name housethat.co.in www.housethat.co.in;
+
+    # ssl_certificate     /etc/letsencrypt/live/housethat.co.in/fullchain.pem;
+    # ssl_certificate_key /etc/letsencrypt/live/housethat.co.in/privkey.pem;
+
+    client_max_body_size 50m;
+    proxy_read_timeout 60s;
+    proxy_connect_timeout 10s;
+
+    # Public static (after collectstatic)
+    location /static/ {
+        alias /var/www/housethat/staticfiles/;
+        access_log off;
+        expires 7d;
+        add_header Cache-Control "public";
+    }
+
+    # Public uploaded media only (property images, public CMS assets).
+    # Do NOT alias backups/, .env, or private CRM export folders here.
+    location /media/ {
+        alias /var/www/housethat/media/;
+        access_log off;
+        expires 1d;
+    }
+
+    location / {
+        proxy_pass http://housethat_app;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_redirect off;
+    }
+
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-Frame-Options DENY always;
+    add_header Referrer-Policy same-origin always;
+}
+
+# --- Staging example (separate host + basic auth + noindex) ---
+# server {
+#     listen 443 ssl http2;
+#     server_name staging.housethat.co.in;
+#     auth_basic "HouseThat Staging";
+#     auth_basic_user_file /etc/nginx/htpasswd-housethat-staging;
+#     add_header X-Robots-Tag "noindex, nofollow, noarchive" always;
+#     ... same upstream/static/media pattern with staging paths ...
+# }
