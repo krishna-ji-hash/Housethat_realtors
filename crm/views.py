@@ -1,7 +1,11 @@
 from datetime import timedelta
 
 from django.contrib import messages
+from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
+from django.core.exceptions import PermissionDenied
+from django.utils.crypto import get_random_string
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
 from django.http import HttpResponse, JsonResponse
@@ -18,7 +22,8 @@ from .access import can_access_dashboard, leads_for, sees_all_leads, visits_for
 from .decorators import dashboard_view, is_ajax
 from .models import AuditLog, AutomationEvent, AutomationRule, Notification
 from .notifications import notify, refresh_generated_alerts, resolve_link, unread_count, visible_for
-from .roles import ROLE_ORDER, role_names
+from .forms import StaffUserForm, StyledPasswordResetForm
+from .roles import MANAGER, ROLE_ORDER, SUPER_ADMIN, has_role, role_names
 
 
 def paginate(request, qs, per_page=20):
@@ -361,7 +366,123 @@ def team(request):
     mfa_users = set(MFADevice.objects.filter(confirmed_at__isnull=False).values_list("user_id", flat=True))
     for member in users:
         rows.append({"user": member, "roles": role_names(member), "mfa": member.pk in mfa_users})
-    return render(request, "crm/team.html", {"rows": rows, "roles": ROLE_ORDER})
+    can_manage = request.user.is_superuser or has_role(request.user, MANAGER)
+    return render(request, "crm/team.html", {
+        "rows": rows,
+        "roles": ROLE_ORDER,
+        "can_manage": can_manage,
+    })
+
+
+def _can_manage_team(user):
+    return user.has_perm("auth.view_user") and (user.is_superuser or has_role(user, MANAGER))
+
+
+def _save_staff_role(user, role):
+    from .roles import ensure_roles
+
+    ensure_roles()
+    crm_groups = Group.objects.filter(name__in=[name for name in ROLE_ORDER if name != SUPER_ADMIN])
+    user.groups.remove(*crm_groups)
+    if role:
+        user.groups.add(Group.objects.get(name=role))
+
+
+def _issue_staff_access(request, user):
+    """Send a reset link through configured SMTP, otherwise return a one-time password."""
+    temporary_password = get_random_string(18)
+    user.set_password(temporary_password)
+    user.save(update_fields=["password"])
+    backend = getattr(settings, "EMAIL_BACKEND", "")
+    smtp_ready = (
+        backend.endswith("smtp.EmailBackend")
+        and bool(getattr(settings, "EMAIL_HOST", ""))
+        and (
+            bool(getattr(settings, "EMAIL_HOST_PASSWORD", ""))
+            or getattr(settings, "EMAIL_HOST", "") not in ("localhost", "127.0.0.1")
+        )
+    )
+    if smtp_ready and user.email:
+        form = StyledPasswordResetForm({"email": user.email})
+        if form.is_valid():
+            form.save(
+                request=request,
+                use_https=request.is_secure(),
+                email_template_name="crm/auth/password_reset_email.txt",
+                subject_template_name="crm/auth/password_reset_subject.txt",
+            )
+            return None
+    return temporary_password
+
+
+def _team_editor(request, member=None):
+    if not _can_manage_team(request.user):
+        raise PermissionDenied
+    User = get_user_model()
+    member = member or User(is_staff=True, is_active=True)
+    is_new = member.pk is None
+    form = StaffUserForm(request.POST or None, instance=member, actor=request.user)
+    if request.method == "POST" and form.is_valid():
+        member = form.save(commit=False)
+        member.is_staff = True
+        member.save()
+        _save_staff_role(member, form.cleaned_data.get("role"))
+        temporary_password = _issue_staff_access(request, member) if is_new else None
+        audit.log(
+            "team.created" if is_new else "team.updated",
+            f"{'Created' if is_new else 'Updated'} staff account {member.username}",
+            request=request,
+            target=member,
+        )
+        if temporary_password:
+            messages.warning(
+                request,
+                f"Staff account saved. SMTP is not configured; share this temporary password securely: {temporary_password}",
+            )
+        else:
+            messages.success(
+                request,
+                "Staff account saved." + (" A password reset email was sent." if is_new else ""),
+            )
+        return redirect("crm:team")
+    if request.method == "POST":
+        messages.error(request, "Staff account was not saved. Please fix the highlighted fields.")
+    return render(request, "crm/form.html", {
+        "form": form,
+        "title": "Create staff account" if is_new else f"Edit staff · {member.get_username()}",
+        "back_url": "crm:team",
+        "submit": "Create staff" if is_new else "Save staff",
+        "object": None,
+    })
+
+
+@dashboard_view("auth.view_user")
+def team_create(request):
+    return _team_editor(request)
+
+
+@dashboard_view("auth.view_user")
+def team_edit(request, pk):
+    member = get_object_or_404(get_user_model(), pk=pk, is_staff=True)
+    return _team_editor(request, member)
+
+
+@dashboard_view("auth.view_user")
+@require_POST
+def team_reset_password(request, pk):
+    if not _can_manage_team(request.user):
+        raise PermissionDenied
+    member = get_object_or_404(get_user_model(), pk=pk, is_staff=True, is_active=True)
+    temporary_password = _issue_staff_access(request, member)
+    audit.log("team.password_reset", f"Reset password for {member.username}", request=request, target=member, security=True)
+    if temporary_password:
+        messages.warning(
+            request,
+            f"SMTP is not configured; share this temporary password securely: {temporary_password}",
+        )
+    else:
+        messages.success(request, "Password reset email sent.")
+    return redirect("crm:team")
 
 
 def permission_denied(request, exception=None):

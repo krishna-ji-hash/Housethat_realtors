@@ -99,9 +99,13 @@ def _insights_listing(request, *, category_slug="", insight_category=None):
             if getattr(insight_category.hero_image, "name", "")
             else fallback_image
         )
+        # Category CRM hero_* is primary; SiteSection fills gaps (and website CMS
+        # banner saves sync into InsightCategory so both editors stay aligned).
+        section_title = (getattr(page_cms, "title", "") or "").strip() if page_cms else ""
+        section_body = (getattr(page_cms, "body", "") or "").strip() if page_cms else ""
         page_cms = SimpleNamespace(
-            title=insight_category.hero_title or insight_category.name,
-            body=insight_category.hero_subtitle or (getattr(page_cms, "body", "") if page_cms else ""),
+            title=(insight_category.hero_title or "").strip() or section_title or insight_category.name,
+            body=(insight_category.hero_subtitle or "").strip() or section_body,
             image=cat_image,
         )
 
@@ -189,7 +193,13 @@ def insights_category(request, slug):
     from .models import InsightCategory
 
     InsightCategory.ensure_defaults()
-    cat = get_object_or_404(InsightCategory, slug=slug, is_enabled=True)
+    from .slugs import get_slug_object
+
+    cat = get_slug_object(
+        request, InsightCategory.objects.filter(is_enabled=True), slug, viewname="insights_category"
+    )
+    if isinstance(cat, HttpResponse):
+        return cat
     if cat.kind == InsightCategory.KIND_STORY:
         return redirect("web_stories")
     if cat.kind == InsightCategory.KIND_ALL or slug == "all":
@@ -221,6 +231,12 @@ def article_detail(request, slug):
     published = insights_data.insight_queryset()
     article = published.filter(slug=slug).first()
     preview = request.GET.get("preview") == "1" and request.user.is_staff and request.user.has_perm("realty.view_article")
+    if article is None:
+        from .slugs import fetch_slug
+
+        match, legacy = fetch_slug(published, slug)
+        if match is not None and legacy:
+            return redirect(match.get_absolute_url(), permanent=True)
     if article is None:
         alias = ArticleSlugRedirect.objects.filter(old_slug=slug).select_related("article").first()
         if alias:
@@ -358,6 +374,12 @@ def web_story(request, slug):
     )
     article = published.filter(slug=slug).first()
     preview = request.GET.get("preview") == "1" and request.user.is_staff and request.user.has_perm("realty.view_article")
+    if article is None:
+        from .slugs import fetch_slug
+
+        match, legacy = fetch_slug(published, slug)
+        if match is not None and legacy:
+            return redirect(match.get_absolute_url(), permanent=True)
     if article is None and preview:
         article = Article.objects.filter(Q(format=Article.STORY) | Q(category="Web Stories"), slug=slug).first()
     if article:

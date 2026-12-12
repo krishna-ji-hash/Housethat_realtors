@@ -34,5 +34,5 @@ urlpatterns = [
     path("compare/<int:project_id>/toggle/", views.toggle_compare, name="toggle_compare"),
     path("privacy/", RedirectView.as_view(pattern_name="privacy_policy", permanent=True), name="privacy"),
     path("terms/", RedirectView.as_view(pattern_name="terms_and_conditions", permanent=True), name="terms"),
-    path("disclaimer/", views.disclaimer, name="disclaimer"),
+    path("disclaimer/", company_views.disclaimer, name="disclaimer"),
 ]

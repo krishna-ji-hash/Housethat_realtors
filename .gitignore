@@ -12,3 +12,5 @@ staticfiles/
 backups/
 _debug_pe.py
 .DS_Store
+docs/phase5a/_raw/staticfiles_isolated/
+docs/domain_independent/_raw/staticfiles_isolated/

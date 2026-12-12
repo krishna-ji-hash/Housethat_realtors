@@ -67,6 +67,10 @@ class Location(TimeStamped):
     )
     seo_title = models.CharField(max_length=170, blank=True)
     seo_description = models.CharField(max_length=300, blank=True)
+    canonical_url = models.URLField(
+        blank=True,
+        help_text="Optional absolute canonical. Blank uses the public /locations/<slug>/ URL.",
+    )
     schema_auto = models.BooleanField(
         default=True,
         help_text="ON = generate LocalBusiness / subtype schema from location data.",
@@ -79,6 +83,52 @@ class Location(TimeStamped):
     is_featured = models.BooleanField(
         default=False,
         help_text="Show this location on homepage Explore by Location (up to four).",
+    )
+    # Sector page CMS (per-location; not global SiteSection keys).
+    hero_title = models.CharField(
+        max_length=160,
+        blank=True,
+        help_text="Optional H1 override. Blank uses city + location name.",
+    )
+    infrastructure = models.TextField(
+        blank=True,
+        help_text="Infrastructure developments for this sector, one point per line.",
+    )
+    landmarks = models.TextField(
+        blank=True,
+        help_text="Nearby landmarks, one per line. Leave blank if unverified.",
+    )
+    show_overview = models.BooleanField(default=True, help_text="Show About / overview when content exists.")
+    show_advantages = models.BooleanField(default=True, help_text="Show Why consider / advantages.")
+    show_connectivity = models.BooleanField(default=True, help_text="Show connectivity list.")
+    show_infrastructure = models.BooleanField(default=True, help_text="Show infrastructure developments.")
+    show_landmarks = models.BooleanField(default=True, help_text="Show landmarks list.")
+    show_projects = models.BooleanField(default=True, help_text="Show properties grid.")
+    show_gallery = models.BooleanField(default=True, help_text="Show sector image gallery.")
+    show_faqs = models.BooleanField(default=True, help_text="Show FAQs.")
+    show_prices = models.BooleanField(default=True, help_text="Show sourced price trends.")
+    show_nearby = models.BooleanField(default=True, help_text="Show nearby sectors.")
+    show_launches = models.BooleanField(default=True, help_text="Show new / under-construction launches.")
+    show_map = models.BooleanField(default=True, help_text="Show map and social infrastructure.")
+    sections_order = models.CharField(
+        max_length=240,
+        blank=True,
+        default="overview,projects,faqs,prices,connectivity,map,advantages,launches,gallery,infrastructure,landmarks",
+        help_text="Comma-separated section keys controlling public page order.",
+    )
+
+    SECTOR_SECTION_KEYS = (
+        "overview",
+        "projects",
+        "faqs",
+        "prices",
+        "connectivity",
+        "map",
+        "advantages",
+        "launches",
+        "gallery",
+        "infrastructure",
+        "landmarks",
     )
 
     class Meta:
@@ -97,6 +147,39 @@ class Location(TimeStamped):
     @property
     def reason_list(self):
         return [line.strip(" •-\t") for line in self.reasons.splitlines() if line.strip(" •-\t")]
+
+    @property
+    def infrastructure_list(self):
+        return [line.strip(" •-\t") for line in self.infrastructure.splitlines() if line.strip(" •-\t")]
+
+    @property
+    def landmark_list(self):
+        return [line.strip(" •-\t") for line in self.landmarks.splitlines() if line.strip(" •-\t")]
+
+    def resolved_hero_title(self):
+        title = (self.hero_title or "").strip()
+        if title:
+            return title
+        if self.city and self.city.lower() not in self.name.lower():
+            return f"{self.city} {self.name}"
+        return self.name
+
+    def resolved_canonical(self, fallback_absolute=""):
+        url = (self.canonical_url or "").strip()
+        return url or fallback_absolute
+
+    def parsed_sections_order(self):
+        raw = (self.sections_order or "").strip()
+        keys = [part.strip().lower() for part in raw.split(",") if part.strip()]
+        known = set(self.SECTOR_SECTION_KEYS)
+        ordered = [key for key in keys if key in known]
+        for key in self.SECTOR_SECTION_KEYS:
+            if key not in ordered:
+                ordered.append(key)
+        return ordered
+
+    def section_enabled(self, key):
+        return bool(getattr(self, f"show_{key}", True))
 
     @property
     def has_coordinates(self):
@@ -246,10 +329,11 @@ def coords_from_maps_embed(url):
     """Pull lat/lng from common Google Maps embed pb payloads when present."""
     import re
     from decimal import Decimal, InvalidOperation
+    from urllib.parse import unquote
 
     if not url:
         return None, None
-    match = re.search(r"!2d(-?\d+(?:\.\d+)?)!3d(-?\d+(?:\.\d+)?)", url)
+    match = re.search(r"!2d(-?\d+(?:\.\d+)?)!3d(-?\d+(?:\.\d+)?)", unquote(url))
     if not match:
         return None, None
     try:
@@ -305,6 +389,24 @@ class LocationFAQ(TimeStamped):
 
     def __str__(self):
         return self.question
+
+
+class LocationImage(TimeStamped):
+    """Sector page gallery images (independent of project galleries)."""
+
+    location = models.ForeignKey(Location, on_delete=models.CASCADE, related_name="gallery")
+    image = models.ImageField(upload_to=UploadTo("locations/gallery"))
+    caption = models.CharField(max_length=160, blank=True)
+    alt_text = models.CharField(max_length=160, blank=True)
+    display_order = models.PositiveSmallIntegerField(default=0)
+    is_published = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["display_order", "pk"]
+        verbose_name = "Location gallery image"
+
+    def __str__(self):
+        return self.caption or f"Gallery image for {self.location_id}"
 
 
 class BuilderQuerySet(models.QuerySet):
@@ -497,7 +599,7 @@ class Project(TimeStamped):
     RESIDENTIAL_TYPES = ("apartment", "villa", "penthouse")
 
     name = models.CharField("Property title", max_length=180)
-    slug = models.SlugField(unique=True)
+    slug = models.SlugField(max_length=180, unique=True)
     project_name = models.CharField(
         "Project", max_length=150, blank=True, help_text="Project or society name, if different from the title."
     )
@@ -722,14 +824,35 @@ class Project(TimeStamped):
             return self.ARCHIVED
         return self.PUBLISHED if self.is_published else self.DRAFT
 
+    def _apply_embed_coordinates(self, previous_embed):
+        """Pin is taken only from the Google embed. Clearing the embed clears the pin."""
+        raw = (self.maps_embed_url or "").strip()
+        if raw:
+            try:
+                url = normalize_maps_embed_url(raw)
+            except ValueError:
+                return False
+            lat, lon = coords_from_maps_embed(url)
+        elif (previous_embed or "").strip():
+            lat, lon = None, None
+        else:
+            return False
+        if self.latitude == lat and self.longitude == lon:
+            return False
+        self.latitude, self.longitude = lat, lon
+        return True
+
     def save(self, *args, **kwargs):
         """Keep ``publication_status`` and the legacy ``is_published``/``archived_at`` flags in step.
 
         Code that changes the status wins; older code that only flips the flags still works.
+        A Google Maps embed is the only map source: its pin is stored as latitude/longitude.
         """
         previous = None
         if self.pk:
-            previous = type(self).objects.filter(pk=self.pk).values("publication_status", "is_published", "archived_at").first()
+            previous = type(self).objects.filter(pk=self.pk).values(
+                "publication_status", "is_published", "archived_at", "maps_embed_url",
+            ).first()
         status_changed = previous is None or previous["publication_status"] != self.publication_status
         if not self.publication_status or (
             previous and not status_changed
@@ -741,9 +864,13 @@ class Project(TimeStamped):
             self.archived_at = self.archived_at or timezone.now()
         else:
             self.archived_at = None
+        coords_changed = self._apply_embed_coordinates((previous or {}).get("maps_embed_url", ""))
         update_fields = kwargs.get("update_fields")
         if update_fields is not None:
-            kwargs["update_fields"] = list(set(update_fields) | {"publication_status", "is_published", "archived_at"})
+            extra = {"publication_status", "is_published", "archived_at"}
+            if coords_changed:
+                extra |= {"latitude", "longitude"}
+            kwargs["update_fields"] = list(set(update_fields) | extra)
         super().save(*args, **kwargs)
 
     def publish_blockers(self, extra_images=0):
@@ -888,16 +1015,25 @@ class Project(TimeStamped):
         override = (self.schema_type or "").strip()
         if override:
             return override
+        key = (self.property_type or "").strip().casefold()
         mapping = {
             "apartment": "Apartment",
             "villa": "House",
+            "villa / independent": "House",
             "penthouse": "Apartment",
             "plot": "RealEstateListing",
             "office": "RealEstateListing",
             "retail": "RealEstateListing",
             "mixed": "RealEstateListing",
+            "mixed use": "RealEstateListing",
         }
-        return mapping.get(self.property_type, "Residence")
+        if key in mapping:
+            return mapping[key]
+        if "apartment" in key or "flat" in key:
+            return "Apartment"
+        if "villa" in key or "house" in key or "bungalow" in key:
+            return "House"
+        return "Residence"
 
     def resolved_canonical(self, fallback_absolute=""):
         url = (self.canonical_url or "").strip()
@@ -1459,6 +1595,28 @@ class ProjectAmenity(TimeStamped):
         return self.name or self.get_kind_display()
 
 
+class AmenityCatalog(TimeStamped):
+    """Reusable amenity vocabulary; project assignments remain independent."""
+
+    name = models.CharField(max_length=80, unique=True)
+    kind = models.CharField(max_length=20, choices=ProjectAmenity.KINDS, default="other")
+    description = models.CharField(max_length=280, blank=True)
+    icon = models.CharField(
+        max_length=80,
+        blank=True,
+        help_text="Optional icon name used by the website theme.",
+    )
+    display_order = models.PositiveSmallIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["display_order", "name"]
+        verbose_name_plural = "Amenity catalog"
+
+    def __str__(self):
+        return self.name
+
+
 class ProjectStatusChange(models.Model):
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="status_changes")
     from_status = models.CharField(max_length=10, choices=Project.PUBLICATION, blank=True)
@@ -1593,6 +1751,28 @@ class InsightCategory(TimeStamped):
 
     def resolved_cta_url(self):
         return (self.cta_url or "").strip() or self.public_list_path()
+
+    @classmethod
+    def resolve_from_label(cls, label):
+        """Map a posted category name / legacy label to an InsightCategory row."""
+        text = (label or "").strip()
+        if not text:
+            return None
+        cls.ensure_defaults()
+        qs = cls.objects.filter(is_enabled=True).exclude(
+            kind__in=[cls.KIND_STORY, cls.KIND_ALL]
+        )
+        by_name = qs.filter(name__iexact=text).first()
+        if by_name:
+            return by_name
+        needle = text.casefold()
+        for cat in qs:
+            aliases = [n.strip() for n in (cat.legacy_names or "").splitlines() if n.strip()]
+            if any(alias.casefold() == needle for alias in aliases):
+                return cat
+        from django.utils.text import slugify
+
+        return qs.filter(slug=slugify(text)).first()
 
     @classmethod
     def ensure_defaults(cls):
@@ -2136,7 +2316,7 @@ class ContentSlugRedirect(models.Model):
 
     content_type = models.ForeignKey("contenttypes.ContentType", on_delete=models.CASCADE)
     object_id = models.PositiveIntegerField()
-    old_slug = models.SlugField(max_length=80)
+    old_slug = models.SlugField(max_length=180)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -2734,7 +2914,7 @@ LISTING_CHROME_PAGES = [
     ("listing_hero", "All Properties"),
     ("listing_buy", "Buy Properties"),
     ("listing_commercial", "Commercial Properties"),
-    ("listing_residencies", "Residencies"),
+    ("listing_residencies", "Luxury Residencies"),
     ("listing_new", "New Launch"),
     ("listing_pre", "Pre Launch"),
     ("listing_ready", "Ready to Move"),
@@ -2936,6 +3116,17 @@ class CompanyPage(TimeStamped):
     privacy_updated = models.DateField(null=True, blank=True)
     privacy_seo_title = models.CharField(max_length=170, blank=True)
     privacy_seo_description = models.CharField(max_length=300, blank=True)
+    disclaimer_hero_title = models.CharField(max_length=120, blank=True, default="Disclaimer")
+    disclaimer_hero_subtitle = models.CharField(
+        max_length=280,
+        blank=True,
+        default="Important information about property listings, prices and website tools.",
+    )
+    disclaimer_body = models.TextField(blank=True)
+    disclaimer_effective = models.DateField(null=True, blank=True)
+    disclaimer_updated = models.DateField(null=True, blank=True)
+    disclaimer_seo_title = models.CharField(max_length=170, blank=True)
+    disclaimer_seo_description = models.CharField(max_length=300, blank=True)
 
     class Meta:
         verbose_name = "Company page"

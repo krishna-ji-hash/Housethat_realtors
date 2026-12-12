@@ -118,7 +118,7 @@ class PropertyEditorTests(MediaTestCase):
         response = self.new_property(gallery_images=[png("a.png"), png("b.png", color="teal")], amenities=["pool", "gym"])
         project = Project.objects.get(name="Skyline Residency")
         self.assertEqual(response.status_code, 302)
-        self.assertIn(f"/dashboard/projects/{project.pk}/", response.url)
+        self.assertIn(f"/dashboard/projects/{project.slug}/", response.url)
         self.assertEqual(project.publication_status, Project.DRAFT)
         self.assertFalse(project.is_published)
         project.refresh_from_db()
@@ -204,7 +204,7 @@ class PropertyEditorTests(MediaTestCase):
         for text in (
             "SEO Manager", "SEO Title", "Meta Description", "Focus Keyword", "Secondary Keywords",
             "SEO Slug", "Canonical URL", "Robots Index", "Link Following",
-            "Manual — search", "Manual — social", "Manual — FAQs", "Open Graph Title", "OG Image",
+            "Manual — search", "Manual — Open Graph", "Manual — FAQs", "Open Graph Title", "OG Image",
             "Enable automatic schema", "Automatic overrides", "Save SEO Settings",
         ):
             self.assertIn(text, html)
@@ -289,7 +289,16 @@ class PropertyEditorTests(MediaTestCase):
         self.assertFalse(Project.objects.filter(name="Skyline Residency").exists())
         form = response.context["form"]
         self.assertIn("price_from", form.errors)
-        self.assertIn("carpet_area_sqft", form.errors)
+        created = self.new_property(name="Area Check", price_from="1000000")
+        self.assertEqual(created.status_code, 302)
+        project = Project.objects.get(name="Area Check")
+        edit = reverse("crm:project_edit", args=[project.slug])
+        bad_carpet = self.client.post(
+            f"{edit}?section=basic",
+            self.form_data(project, section="basic", carpet_area_sqft="-5", price_from="1000000"),
+        )
+        self.assertEqual(bad_carpet.status_code, 200)
+        self.assertIn("carpet_area_sqft", bad_carpet.context["form"].errors)
 
     def test_fake_and_oversized_uploads_are_rejected(self):
         self.login(self.editor)
@@ -435,7 +444,7 @@ class PropertyEditorTests(MediaTestCase):
         response = self.new_property(gallery_images=[png("gone.png"), png("extra.png", color="teal")], name="Delete Me Tower")
         project = Project.objects.get(name="Delete Me Tower")
         self.assertEqual(response.status_code, 302)
-        self.assertIn(f"/dashboard/projects/{project.pk}/", response.url)
+        self.assertIn(f"/dashboard/projects/{project.slug}/", response.url)
         slug = project.slug
         gallery_name = project.gallery.get().image.name
 
@@ -759,3 +768,138 @@ class BulkHistoryInventoryTests(MediaTestCase):
             "scheduled_at": later, "status": "scheduled",
         })
         self.assertEqual(SiteVisit.objects.filter(agent=self.agent).count(), 2)
+
+
+EMBED = (
+    '<iframe src="https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d3504'
+    '!2d77.391029!3d28.535516!3m2!1i1024!2i768" width="600" height="450"></iframe>'
+)
+
+
+class MapEmbedSaveTests(CRMTestCase):
+    def test_location_editor_has_no_coordinate_fields(self):
+        self.login(self.editor)
+        response = self.client.get(reverse("crm:project_edit", args=[self.project.slug]) + "?section=map")
+        self.assertContains(response, "maps_embed_url")
+        self.assertNotContains(response, 'name="latitude"')
+        self.assertNotContains(response, 'name="longitude"')
+
+    def test_iframe_save_stores_pin_and_clearing_it_removes_the_pin(self):
+        project = Project.objects.create(
+            name="Map Villa", slug="map-villa", builder=self.builder, location=self.location,
+            price_from=Decimal("10000000"), bhk="3 BHK", area_sqft=1500,
+            latitude=Decimal("1.000000"), longitude=Decimal("2.000000"),
+            publication_status=Project.DRAFT, is_published=False,
+        )
+        self.login(self.editor)
+        url = reverse("crm:project_edit", args=[project.slug]) + "?section=map"
+        posted = self.client.post(url, {
+            "section": "map",
+            "maps_embed_url": EMBED,
+            "conn-TOTAL_FORMS": "1",
+            "conn-INITIAL_FORMS": "0",
+            "conn-MIN_NUM_FORMS": "0",
+            "conn-MAX_NUM_FORMS": "20",
+            "conn-0-category": "metro",
+            "conn-0-name": "",
+            "conn-0-distance_note": "",
+        })
+        self.assertEqual(posted.status_code, 302, posted.content.decode()[:500] if posted.status_code != 302 else "")
+        project.refresh_from_db()
+        self.assertEqual(project.latitude, Decimal("28.535516"))
+        self.assertEqual(project.longitude, Decimal("77.391029"))
+        self.assertIn("/maps/embed", project.maps_embed_url)
+
+        cleared = self.client.post(url, {
+            "section": "map",
+            "maps_embed_url": "",
+            "conn-TOTAL_FORMS": "1",
+            "conn-INITIAL_FORMS": "0",
+            "conn-MIN_NUM_FORMS": "0",
+            "conn-MAX_NUM_FORMS": "20",
+            "conn-0-category": "metro",
+            "conn-0-name": "",
+            "conn-0-distance_note": "",
+        })
+        self.assertEqual(cleared.status_code, 302)
+        project.refresh_from_db()
+        self.assertEqual(project.maps_embed_url, "")
+        self.assertIsNone(project.latitude)
+        self.assertIsNone(project.longitude)
+
+    def test_manual_pin_without_an_embed_survives_other_edits(self):
+        project = Project.objects.create(
+            name="Old Pin", slug="old-pin", builder=self.builder, location=self.location,
+            price_from=Decimal("9000000"),
+            latitude=Decimal("28.420000"), longitude=Decimal("77.480000"),
+        )
+        project.name = "Old Pin Renamed"
+        project.save(update_fields=["name"])
+        project.refresh_from_db()
+        self.assertEqual(project.latitude, Decimal("28.420000"))
+        self.assertEqual(project.longitude, Decimal("77.480000"))
+
+
+class FullTitleSlugTests(CRMTestCase):
+    TITLE = "Ivory County Sector 150 Noida Luxury Apartments in Noida"
+
+    def test_blank_slug_uses_the_full_title_and_saves(self):
+        from django.utils.text import slugify
+
+        project = Project.objects.create(
+            name=self.TITLE, slug="short-slug", builder=self.builder, location=self.location,
+            price_from=Decimal("10000000"), publication_status=Project.DRAFT, is_published=False,
+        )
+        expected = slugify(self.TITLE)
+        self.assertGreater(len(expected), 50)
+        self.login(self.editor)
+        response = self.client.post(
+            reverse("crm:project_edit", args=[project.slug]) + "?section=seo",
+            {
+                "section": "seo",
+                "slug": expected,
+                "seo_title": "",
+                "seo_description": "",
+                "focus_keyword": "",
+                "secondary_keywords": "",
+                "canonical_url": "",
+                "robots_index": "",
+                "robots_follow": "",
+                "twitter_card": "summary_large_image",
+                "schema_type": "",
+                "custom_schema_json": "",
+                "redirect_url": "",
+                "faqs-TOTAL_FORMS": "0",
+                "faqs-INITIAL_FORMS": "0",
+                "faqs-MIN_NUM_FORMS": "0",
+                "faqs-MAX_NUM_FORMS": "10",
+            },
+        )
+        form = response.context.get("form") if response.context else None
+        self.assertEqual(response.status_code, 302, form.errors if form else response.status_code)
+        project.refresh_from_db()
+        self.assertEqual(project.slug, expected)
+        self.assertEqual(project.get_absolute_url(), f"/properties/{expected}/")
+
+        form = ProjectForm({"slug": ""}, instance=project, only_fields=["slug"])
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data["slug"], expected)
+
+    def test_short_unique_prefix_opens_the_full_slug(self):
+        from django.utils.text import slugify
+
+        full = slugify(self.TITLE)
+        project = Project.objects.create(
+            name=self.TITLE, slug=full, builder=self.builder, location=self.location,
+            price_from=Decimal("10000000"), publication_status=Project.PUBLISHED, is_published=True,
+        )
+        self.login(self.editor)
+        short = "/dashboard/projects/ivory-county-sector-150-noida/?section=publish"
+        response = self.client.get(short)
+        self.assertEqual(response.status_code, 301)
+        self.assertIn(f"/dashboard/projects/{full}/", response.url)
+        self.assertIn("section=publish", response.url)
+        self.assertEqual(self.client.get(response.url).status_code, 200)
+        public = self.client.get("/properties/ivory-county-sector-150-noida/")
+        self.assertEqual(public.status_code, 301)
+        self.assertEqual(public.url, project.get_absolute_url())

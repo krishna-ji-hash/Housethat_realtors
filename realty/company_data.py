@@ -106,6 +106,15 @@ DEFAULT_PRIVACY = """
 <p>Use the Contact page or the email and phone published in Site Settings.</p>
 """
 
+DEFAULT_DISCLAIMER = """
+<h2 id="property-information">1. Property Information</h2>
+<p>Listings on this website describe projects as recorded in our catalog. Prices, configurations, areas, possession timelines, RERA numbers and images are indicative and may change without notice. Please confirm every detail with the developer and the relevant RERA authority before making a decision.</p>
+<h2 id="images-and-tools">2. Images and Website Tools</h2>
+<p>Images may be artistic impressions and are not an offer, contract or guarantee. EMI, comparison and ROI tools give illustrations only and are not financial advice.</p>
+<h2 id="independent-verification">3. Independent Verification</h2>
+<p>HouseThat Realtors is not responsible for decisions made solely on the basis of website content. Have counsel review this disclaimer before public launch.</p>
+"""
+
 
 def toc_from_html(html):
     items = []
@@ -162,8 +171,13 @@ def features(page):
 
 
 def legal_html(page, kind):
-    raw = page.terms_body if kind == "terms" else page.privacy_body
-    html = sanitize_html(raw) if raw.strip() else (DEFAULT_TERMS if kind == "terms" else DEFAULT_PRIVACY)
+    if kind == "terms":
+        raw, fallback = page.terms_body, DEFAULT_TERMS
+    elif kind == "privacy":
+        raw, fallback = page.privacy_body, DEFAULT_PRIVACY
+    else:
+        raw, fallback = page.disclaimer_body, DEFAULT_DISCLAIMER
+    html = sanitize_html(raw) if raw.strip() else fallback
     return html, toc_from_html(html)
 
 

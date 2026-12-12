@@ -172,14 +172,14 @@ WEBSITE_PAGES = [
     },
     {
         "slug": "residencies",
-        "label": "Residencies",
+        "label": "Luxury Residencies",
         "group": "Header ▸ Properties",
         "public_url": "/properties/?segment=residential",
         "perm": "realty.change_sitesetting",
         "parts": [
-            {"slug": "banner", "label": "Top banner — photo and heading", "where": "Residencies page top", "kind": "sections", "keys": ["listing_residencies"]},
-            listing_filter_part("listing_residencies", "Residencies search + filter drawer only"),
-            listing_cta_part("listing_residencies_cta", "Residencies bottom banner only"),
+            {"slug": "banner", "label": "Top banner — photo and heading", "where": "Luxury Residencies page top", "kind": "sections", "keys": ["listing_residencies"]},
+            listing_filter_part("listing_residencies", "Luxury Residencies search + filter drawer only"),
+            listing_cta_part("listing_residencies_cta", "Luxury Residencies bottom banner only"),
         ],
     },
     {
@@ -366,6 +366,17 @@ WEBSITE_PAGES = [
         "parts": [
             {"slug": "banner", "label": "Hero title and subtitle", "where": "/privacy-policy/ top", "kind": "company", "fields": ["privacy_hero_title", "privacy_hero_subtitle"]},
             {"slug": "copy", "label": "Legal copy", "where": "/privacy-policy/", "kind": "company", "fields": ["privacy_body", "privacy_effective", "privacy_updated", "privacy_seo_title", "privacy_seo_description"]},
+        ],
+    },
+    {
+        "slug": "disclaimer",
+        "label": "Disclaimer",
+        "group": "Other public pages",
+        "public_url": "/disclaimer/",
+        "perm": "realty.change_companypage",
+        "parts": [
+            {"slug": "banner", "label": "Hero title and subtitle", "where": "/disclaimer/ top", "kind": "company", "fields": ["disclaimer_hero_title", "disclaimer_hero_subtitle"]},
+            {"slug": "copy", "label": "Legal copy", "where": "/disclaimer/", "kind": "company", "fields": ["disclaimer_body", "disclaimer_effective", "disclaimer_updated", "disclaimer_seo_title", "disclaimer_seo_description"]},
         ],
     },
 ]

@@ -1,0 +1,25 @@
+# /etc/systemd/system/housethat.service  (template — NOT INSTALLED)
+# systemctl enable --now housethat  (only after host approval)
+
+[Unit]
+Description=HouseThat Realtors (Gunicorn)
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+User=housethat
+Group=housethat
+WorkingDirectory=/var/www/housethat
+EnvironmentFile=/var/www/housethat/.env
+ExecStart=/var/www/housethat/.venv/bin/gunicorn -c deploy/gunicorn.conf.py config.wsgi:application
+ExecReload=/bin/kill -s HUP $MAINPID
+Restart=on-failure
+RestartSec=5
+KillMode=mixed
+TimeoutStopSec=30
+# Hardening (adjust after verifying uploads/logs)
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

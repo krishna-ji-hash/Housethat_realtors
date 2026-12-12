@@ -17,7 +17,7 @@ from django.views.decorators.http import require_POST
 
 from realty.editorial import record_slug_redirect, snapshot_revision
 from realty.cms_sync import sync_homepage_cms
-from realty.models import Article, ArticleRevision, Builder, CompanyPage, FloorPlan, Location, Project, ProjectAmenity, SiteSection, SiteSetting, Testimonial
+from realty.models import AmenityCatalog, Article, ArticleRevision, Builder, CompanyPage, FloorPlan, Location, Project, ProjectAmenity, SiteSection, SiteSetting, Testimonial
 from realty.placement import PLACEMENT_SECTIONS
 from realty.sanitize import sanitize_html
 
@@ -26,7 +26,7 @@ from .website_menu import page_by_slug, part_by_slug, picker_context, website_hr
 from .decorators import dashboard_view
 from .uploads import validate_image
 from .forms import (
-    ArticleForm, BuilderForm, CompanyPageForm, ContactPageForm, ContactSiteForm, FAQFormSet, GlobalSEOSettingsForm,
+    AmenityCatalogForm, ArticleForm, BuilderForm, CompanyPageForm, ContactPageForm, ContactSiteForm, FAQFormSet, GlobalSEOSettingsForm,
     HomeInsightCardFormSet, InsightCategoryForm, ListingPageChromeForm, LocationForm,
     MilestoneFormSet, SiteSectionFormSet, SiteSettingForm, StorySlideFormSet, TeamFormSet, TestimonialForm,
 )
@@ -382,7 +382,7 @@ def seo_manager(request):
     schema_sections = [
         {"name": "Organization", "where": "Every public page", "auto": True, "note": "Stable @id from Global SEO"},
         {"name": "WebSite + SearchAction", "where": "Every public page", "auto": True, "note": "Sitelinks search box → /properties/?q={search_term_string}"},
-        {"name": "SiteNavigationElement (sitelinks)", "where": "Every public page", "auto": True, "note": "Buy, Commercial, Residencies, Insights, Builders, Contact…"},
+        {"name": "SiteNavigationElement (sitelinks)", "where": "Every public page", "auto": True, "note": "Buy, Commercial, Luxury Residencies, Insights, Builders, Contact…"},
         {"name": "Service", "where": "Every public page", "auto": True, "note": "Advisory + site visit services"},
         {"name": "CollectionPage + ItemList", "where": "Properties, Insights, Stories, Builders, Compare", "auto": True, "note": "Hub listing schema"},
         {"name": "BlogPosting / Article", "where": "Insight articles & web stories", "auto": True, "note": "From published content"},
@@ -483,17 +483,66 @@ def builder_list(request):
     )
 
 
-@dashboard_view("realty.view_project")
+@dashboard_view("realty.view_amenitycatalog")
 def amenity_list(request):
-    counts = (
-        ProjectAmenity.objects.exclude(project__publication_status=Project.ARCHIVED)
-        .values("kind")
-        .annotate(n=Count("project", distinct=True))
-        .order_by("-n", "kind")
-    )
     labels = dict(ProjectAmenity.KINDS)
-    rows = [{"label": labels.get(row["kind"], row["kind"]), "count": row["n"]} for row in counts]
-    return render(request, "crm/catalog/amenities.html", {"rows": rows, "catalog_tab": "amenities"})
+    rows = []
+    for amenity in AmenityCatalog.objects.all():
+        names = Q(name=amenity.name)
+        if amenity.name == labels.get(amenity.kind):
+            names |= Q(name="")
+        count = (
+            ProjectAmenity.objects.filter(kind=amenity.kind)
+            .filter(names)
+            .exclude(project__publication_status=Project.ARCHIVED)
+            .values("project_id")
+            .distinct()
+            .count()
+        )
+        rows.append({"amenity": amenity, "count": count})
+    return render(request, "crm/catalog/amenities.html", {
+        "rows": rows,
+        "catalog_tab": "amenities",
+        "can_add": request.user.has_perm("realty.add_amenitycatalog"),
+        "can_change": request.user.has_perm("realty.change_amenitycatalog"),
+    })
+
+
+@dashboard_view("realty.add_amenitycatalog")
+def amenity_create(request):
+    return _simple_form(
+        request,
+        form_class=AmenityCatalogForm,
+        title="Add amenity",
+        back_url="crm:amenity_list",
+        action="amenity",
+        label="Amenity",
+    )
+
+
+@dashboard_view("realty.change_amenitycatalog")
+def amenity_edit(request, pk):
+    amenity = get_object_or_404(AmenityCatalog, pk=pk)
+    return _simple_form(
+        request,
+        form_class=AmenityCatalogForm,
+        instance=amenity,
+        title=f"Edit amenity · {amenity.name}",
+        back_url="crm:amenity_list",
+        action="amenity",
+        label="Amenity",
+    )
+
+
+@dashboard_view("realty.change_amenitycatalog")
+@require_POST
+def amenity_deactivate(request, pk):
+    amenity = get_object_or_404(AmenityCatalog, pk=pk)
+    amenity.is_active = False
+    amenity.save(update_fields=["is_active", "updated_at"])
+    audit.log("amenity.deactivated", f"Deactivated amenity {amenity.name}", request=request, target=amenity)
+    messages.success(request, f"Amenity “{amenity.name}” deactivated. Existing project assignments were kept.")
+    return redirect("crm:amenity_list")
 
 
 @dashboard_view("realty.add_builder")
@@ -570,7 +619,7 @@ def location_create(request):
 def location_edit(request, slug):
     from django.forms import inlineformset_factory
 
-    from realty.models import LocationAmenity, LocationFAQ, PriceTrend
+    from realty.models import LocationAmenity, LocationFAQ, LocationImage, PriceTrend
 
     from .slug_urls import get_content_or_redirect, is_redirect
 
@@ -589,17 +638,30 @@ def location_edit(request, slug):
         fields=("period_label", "year", "price_per_sqft", "change_percent", "source_note", "is_published"),
         extra=1, can_delete=True,
     )
+    gallery_set_class = inlineformset_factory(
+        Location, LocationImage,
+        fields=("image", "caption", "alt_text", "display_order", "is_published"),
+        extra=1, can_delete=True, max_num=24, validate_max=True,
+    )
     form = LocationForm(request.POST or None, request.FILES or None, instance=location)
     faq_set = faq_set_class(request.POST or None, instance=location, prefix="faqs")
     place_set = place_set_class(request.POST or None, request.FILES or None, instance=location, prefix="places")
     price_set = price_set_class(request.POST or None, instance=location, prefix="prices")
+    gallery_set = gallery_set_class(request.POST or None, request.FILES or None, instance=location, prefix="gallery")
     if request.method == "POST":
-        if form.is_valid() and faq_set.is_valid() and place_set.is_valid() and price_set.is_valid():
+        if (
+            form.is_valid()
+            and faq_set.is_valid()
+            and place_set.is_valid()
+            and price_set.is_valid()
+            and gallery_set.is_valid()
+        ):
             saved = _save_with_alerts(request, form, action="location", label="Location", target_label=str(location))
             if saved:
                 faq_set.save()
                 place_set.save()
                 price_set.save()
+                gallery_set.save()
                 messages.success(request, "Location saved.")
                 return redirect("crm:location_list")
         else:
@@ -618,6 +680,7 @@ def location_edit(request, slug):
         "formsets": [
             {"title": "Frequently asked questions", "formset": faq_set, "allow_add": True, "max_forms": 10, "add_label": "FAQ"},
             {"title": "Nearest Connectivity", "formset": place_set, "allow_add": True, "max_forms": 30, "add_label": "place"},
+            {"title": "Sector image gallery", "formset": gallery_set, "allow_add": True, "max_forms": 24, "add_label": "image"},
             {"title": "Sourced price records", "formset": price_set, "allow_add": True, "max_forms": 30, "add_label": "price record"},
         ],
     })
@@ -1231,6 +1294,39 @@ def _section_formset(request, keys, prefix="sections"):
     )
 
 
+# Website CMS banner bands that mirror InsightCategory hero chrome.
+_INSIGHT_BANNER_SECTION_TO_SLUG = {
+    "insights_market": "market-updates",
+    "insights_case": "case-study",
+}
+
+
+def _sync_insight_banner_sections(keys):
+    """Keep InsightCategory hero copy aligned when website banner sections are saved."""
+    from realty.models import InsightCategory
+
+    InsightCategory.ensure_defaults()
+    for key in keys or []:
+        cat_slug = _INSIGHT_BANNER_SECTION_TO_SLUG.get(key)
+        if not cat_slug:
+            continue
+        section = SiteSection.objects.filter(key=key).first()
+        cat = InsightCategory.objects.filter(slug=cat_slug).first()
+        if not section or not cat:
+            continue
+        title = (section.title or "").strip()
+        body = (section.body or "").strip()
+        updates = []
+        if title and cat.hero_title != title:
+            cat.hero_title = title
+            updates.append("hero_title")
+        if body and cat.hero_subtitle != body:
+            cat.hero_subtitle = body
+            updates.append("hero_subtitle")
+        if updates:
+            cat.save(update_fields=[*updates, "updated_at"])
+
+
 def _website_redirect(page, part):
     return redirect(website_href(page, part))
 
@@ -1392,6 +1488,7 @@ def website_content(request):
                 from realty.placement import bust_placement_cache
 
                 bust_placement_cache()
+                _sync_insight_banner_sections(keys)
             messages.success(request, f"{page['label']} → {part['label']} saved. Refresh the public page to see it.")
             return redirect(website_href(page["slug"], part["slug"]))
         messages.error(request, "Changes were not saved. Please fix the highlighted fields.")

@@ -309,7 +309,7 @@ def column_from_project(project):
         gallery = list(project.gallery.all())
         if gallery:
             column["image"] = gallery[0].image
-    column["url"] = reverse("project_page", kwargs={"slug": project.slug})
+    column["url"] = project.get_absolute_url()
     if project.price_from and project.price_from > 0:
         column["price"] = money(project.price_from)
     column["rate"] = _rate(project.price_per_sqft)

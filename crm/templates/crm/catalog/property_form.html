@@ -393,8 +393,8 @@
 
   {% elif editor_section == "map" %}
   <section class="d-card pe-card" aria-labelledby="pe-map-title">
-    <header class="pe-card__head"><p class="pe-site-tag">Website → Location</p><h2 class="d-card__title" id="pe-map-title">Location map pin</h2><p class="d-card__sub">{{ editor_section_meta.hint }}</p></header>
-    <p class="d-help pe-panel__intro">Sector name comes from Details. Paste a Google Maps embed — the website shows it on the right. Lat/long are an optional OpenStreetMap backup and for the “View on Google Maps” button.</p>
+    <header class="pe-card__head"><p class="pe-site-tag">Website → Location</p><h2 class="d-card__title" id="pe-map-title">Location map</h2><p class="d-card__sub">{{ editor_section_meta.hint }}</p></header>
+    <p class="d-help pe-panel__intro">Sector name comes from Details. Paste the Google Maps iframe — that is the map on the website. Save reads the pin from the iframe. No separate latitude or longitude.</p>
     <div class="pe-fields pe-fields--one">
       {% include "crm/partials/field.html" with field=form.maps_embed_url wide=True %}
     </div>
@@ -403,10 +403,6 @@
         <iframe src="{{ project.google_maps_embed_url }}" title="Map preview" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
       </div>
     {% endif %}
-    <div class="pe-fields">
-      {% include "crm/partials/field.html" with field=form.latitude %}
-      {% include "crm/partials/field.html" with field=form.longitude %}
-    </div>
     <a class="btn btn-sm btn-ghost pe-map-link" href="https://www.google.com/maps" target="_blank" rel="noopener" data-map-link>{% icon "pin" 14 %} Check pin on Google Maps</a>
   </section>
 

@@ -1,0 +1,14 @@
+# /etc/systemd/system/housethat-crm-automation.timer  (template — NOT ACTIVE)
+
+[Unit]
+Description=Run HouseThat CRM automation every 15 minutes
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=15min
+AccuracySec=1min
+Persistent=true
+Unit=housethat-crm-automation.service
+
+[Install]
+WantedBy=timers.target

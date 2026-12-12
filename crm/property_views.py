@@ -37,6 +37,7 @@ from .notifications import notify
 from .models import AuditLog
 from .publishing import TRANSITIONS, WorkflowError, allowed_actions, record, set_status, transition
 from .roles import SEO_MANAGER, has_role
+from .slug_urls import is_redirect
 from realty.placement import (
     bust_placement_cache,
     ensure_placements,
@@ -133,8 +134,8 @@ EDITOR_SECTIONS = {
         "label": "Location",
         "short": "Website",
         "site": "Location",
-        "hint": "Map pin + Nearest Connectivity list on the Location tab. Sector comes from Details → Location.",
-        "fields": ["latitude", "longitude", "maps_embed_url"],
+        "hint": "Paste a Google Maps iframe. The pin is saved from that embed. Sector comes from Details → Location.",
+        "fields": ["maps_embed_url"],
         "extras": ("connectivity",),
         "needed": False,
     },
@@ -1028,8 +1029,6 @@ def _seo_edit(request, project):
 
 
 def _editable_project(request, slug, *, viewname="crm:project_edit", **extra):
-    from .slug_urls import is_redirect
-
     if _seo_only(request.user):
         raise PermissionDenied
     project = _resolve_project(request, slug, viewname=viewname, **extra)
@@ -1100,6 +1099,8 @@ def _purge_project(project, *, request=None, user=None):
 @require_POST
 def project_image_delete(request, slug, image_pk):
     project = _editable_project(request, slug)
+    if is_redirect(project):
+        return project
     gallery = list(project.gallery.all())
     removing_cover = image_pk == 0
     remaining = len(gallery) + (1 if project.image else 0) - 1
@@ -1141,6 +1142,8 @@ def project_image_delete(request, slug, image_pk):
 def project_images_delete_all(request, slug):
     """Remove cover + every gallery image in one action (blocked while published)."""
     project = _editable_project(request, slug)
+    if is_redirect(project):
+        return project
     if project.publication_status == Project.PUBLISHED:
         messages.error(request, "Cannot remove all images from a live property. Unpublish first.")
         return _back_to_editor(project)
@@ -1176,6 +1179,8 @@ def project_images_delete_all(request, slug):
 @require_POST
 def project_image_cover(request, slug, image_pk):
     project = _editable_project(request, slug)
+    if is_redirect(project):
+        return project
     photo = get_object_or_404(ProjectImage, pk=image_pk, project=project)
     with transaction.atomic():
         new_cover, new_alt = photo.image.name, photo.alt_text
@@ -1195,6 +1200,8 @@ def project_image_cover(request, slug, image_pk):
 @require_POST
 def project_image_move(request, slug, image_pk):
     project = _editable_project(request, slug)
+    if is_redirect(project):
+        return project
     gallery = list(project.gallery.all())
     index = next((i for i, p in enumerate(gallery) if p.pk == image_pk), None)
     if index is None:
@@ -1225,7 +1232,9 @@ def _pop_floorplan_form(request):
 @dashboard_view("realty.change_project")
 @require_http_methods(["GET", "POST"])
 def floorplan_add(request, slug):
-    project = _editable_project(request, slug)
+    project = _editable_project(request, slug, viewname="crm:floorplan_add")
+    if is_redirect(project):
+        return project
     # Tabs use ?section=… relative links. If a failed POST left the browser on this
     # URL, a later GET must not 405 — send them back to the editor.
     if request.method == "GET":
@@ -1259,6 +1268,8 @@ def floorplan_add(request, slug):
 @require_POST
 def floorplan_delete(request, slug, plan_pk):
     project = _editable_project(request, slug)
+    if is_redirect(project):
+        return project
     plan = get_object_or_404(FloorPlan, pk=plan_pk, project=project)
     image = plan.image
     label = plan.title or plan.configuration
@@ -1273,6 +1284,8 @@ def floorplan_delete(request, slug, plan_pk):
 @require_POST
 def project_status(request, slug):
     project = _editable_project(request, slug)
+    if is_redirect(project):
+        return project
     form = StatusActionForm(request.POST)
     if not form.is_valid():
         messages.error(request, "Unknown publication action.")
@@ -1295,6 +1308,8 @@ def project_status(request, slug):
 def project_archive(request, slug):
     """Older one-click archive / restore endpoint, now routed through the workflow."""
     project = _editable_project(request, slug)
+    if is_redirect(project):
+        return project
     action = "restore" if project.publication_status == Project.ARCHIVED else "archive"
     try:
         text = transition(project, action, request.user, request=request)
@@ -1477,5 +1492,5 @@ def project_site(request, slug):
         "towers": project.towers.all(),
         "units": project.units.select_related("tower"),
         "updates": project.construction_updates.all(),
-        "public_project_url": reverse("project_page", kwargs={"slug": project.slug}) + ("" if project.publication_status == Project.PUBLISHED else "?preview=1"),
+        "public_project_url": project.get_absolute_url() + ("" if project.publication_status == Project.PUBLISHED else "?preview=1"),
     })

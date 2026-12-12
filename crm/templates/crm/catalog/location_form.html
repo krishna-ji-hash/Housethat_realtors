@@ -6,7 +6,7 @@
 <div class="d-page-head">
   <div>
     <h1 class="d-page-title">{{ title }}</h1>
-    <p class="d-page-sub">Manual location data plus automatic LocalBusiness schema.</p>
+    <p class="d-page-sub">Sector page CMS — hero, sections, gallery, SEO and schema for /locations/…</p>
   </div>
   <div class="d-page-actions">
     {% if public_url %}<a class="btn btn-ghost" href="{{ public_url }}" target="_blank" rel="noopener">{% icon "external" 16 %} View on website</a>{% endif %}
@@ -25,14 +25,14 @@
   {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
 
   <header class="pe-card__head pe-seo__head" style="padding:24px 24px 0">
-    <p class="pe-site-tag">Edit Page → Location Settings</p>
-    <h2 class="d-card__title">Location Manager</h2>
-    <p class="d-card__sub">Address, contact, service areas, SEO and schema for this sector page.</p>
+    <p class="pe-site-tag">Edit Page → Sector / Location</p>
+    <h2 class="d-card__title">Sector Page Manager</h2>
+    <p class="d-card__sub">Manage this sector’s public page independently. Empty or unpublished content stays hidden.</p>
   </header>
 
   <div class="pe-seo-panel">
     <h3 class="pe-seo-panel__title">Homepage · Explore by Location</h3>
-    <p class="d-help" style="margin:0 0 12px">Tick Featured to show this sector on the homepage (up to four cards). Lower order numbers appear first. Project Website Display Settings do not control these cards.</p>
+    <p class="d-help" style="margin:0 0 12px">Tick Featured to show this sector on the homepage (up to four cards). Lower order numbers appear first.</p>
     <div class="pe-fields">
       {% include "crm/partials/field.html" with field=form.is_featured %}
       {% include "crm/partials/field.html" with field=form.display_order %}
@@ -64,12 +64,46 @@
   </div>
 
   <div class="pe-seo-panel">
-    <h3 class="pe-seo-panel__title">Coverage &amp; Media</h3>
+    <h3 class="pe-seo-panel__title">Hero banner &amp; overview</h3>
     <div class="pe-fields pe-fields--one">
-      {% include "crm/partials/field.html" with field=form.service_areas %}
       {% include "crm/partials/field.html" with field=form.image %}
-      {% include "crm/partials/field.html" with field=form.opening_hours %}
+      {% include "crm/partials/field.html" with field=form.hero_title %}
+      {% include "crm/partials/field.html" with field=form.eyebrow %}
+      {% include "crm/partials/field.html" with field=form.summary %}
       {% include "crm/partials/field.html" with field=form.about %}
+      {% include "crm/partials/field.html" with field=form.highlights %}
+      {% include "crm/partials/field.html" with field=form.video_url %}
+      {% include "crm/partials/field.html" with field=form.service_areas %}
+      {% include "crm/partials/field.html" with field=form.opening_hours %}
+    </div>
+  </div>
+
+  <div class="pe-seo-panel">
+    <h3 class="pe-seo-panel__title">Advantages, infrastructure &amp; landmarks</h3>
+    <div class="pe-fields pe-fields--one">
+      {% include "crm/partials/field.html" with field=form.reasons %}
+      {% include "crm/partials/field.html" with field=form.infrastructure %}
+      {% include "crm/partials/field.html" with field=form.landmarks %}
+    </div>
+  </div>
+
+  <div class="pe-seo-panel">
+    <h3 class="pe-seo-panel__title">Section visibility &amp; order</h3>
+    <p class="d-help" style="margin:0 0 12px">Untick to hide a block on the public page. Section order uses comma-separated keys (overview, projects, faqs, prices, connectivity, map, advantages, launches, gallery, infrastructure, landmarks).</p>
+    <div class="pe-fields">
+      {% include "crm/partials/field.html" with field=form.show_overview %}
+      {% include "crm/partials/field.html" with field=form.show_projects %}
+      {% include "crm/partials/field.html" with field=form.show_faqs %}
+      {% include "crm/partials/field.html" with field=form.show_prices %}
+      {% include "crm/partials/field.html" with field=form.show_connectivity %}
+      {% include "crm/partials/field.html" with field=form.show_map %}
+      {% include "crm/partials/field.html" with field=form.show_advantages %}
+      {% include "crm/partials/field.html" with field=form.show_launches %}
+      {% include "crm/partials/field.html" with field=form.show_gallery %}
+      {% include "crm/partials/field.html" with field=form.show_infrastructure %}
+      {% include "crm/partials/field.html" with field=form.show_landmarks %}
+      {% include "crm/partials/field.html" with field=form.show_nearby %}
+      {% include "crm/partials/field.html" with field=form.sections_order wide=True %}
     </div>
   </div>
 
@@ -78,6 +112,7 @@
     <div class="pe-fields pe-fields--one">
       {% include "crm/partials/field.html" with field=form.seo_title %}
       {% include "crm/partials/field.html" with field=form.seo_description %}
+      {% include "crm/partials/field.html" with field=form.canonical_url %}
     </div>
   </div>
 
@@ -99,11 +134,11 @@
   </div>
 
   <div class="pe-seo-actions" style="padding:0 24px 8px">
-    <button type="submit" class="btn btn-gold btn-lg">{% icon "save" 16 %} Save Location Settings</button>
+    <button type="submit" class="btn btn-gold btn-lg">{% icon "save" 16 %} Save Sector Settings</button>
   </div>
 
   <details class="pe-more-fields pe-seo-more" style="margin:0 24px 24px">
-    <summary>More page options</summary>
+    <summary>URL options</summary>
     <div class="pe-fields">
       {% include "crm/partials/field.html" with field=form.slug %}
       {% if form.auto_redirect_on_slug_change %}
@@ -116,11 +151,6 @@
         </span>
       </label>
       {% endif %}
-      {% include "crm/partials/field.html" with field=form.eyebrow %}
-      {% include "crm/partials/field.html" with field=form.summary wide=True %}
-      {% include "crm/partials/field.html" with field=form.highlights wide=True %}
-      {% include "crm/partials/field.html" with field=form.reasons wide=True %}
-      {% include "crm/partials/field.html" with field=form.video_url wide=True %}
     </div>
   </details>
 

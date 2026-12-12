@@ -1,0 +1,23 @@
+{
+  "created": "2026-12-12T11:05:22",
+  "backup_db": "D:\\HouseThat_Backups\\HouseThat_Phase5A_DB_2026-12-12_11-05-20\\db.sqlite3",
+  "integrity": "ok",
+  "sha256": "2c2c4d6793555113f90b31f1b30dd50d7d3747a15c4d546049c95a8eae4cb9a3",
+  "bytes": 2187264,
+  "sizes": {
+    "db_sqlite_bytes": 2187264,
+    "media_files": 4486,
+    "media_bytes": 980045502,
+    "staticfiles_files": 0,
+    "staticfiles_bytes": 0
+  },
+  "inventory_counts": {
+    "projects": 6,
+    "projects_published": 6,
+    "builders": 8,
+    "locations": 7,
+    "leads": 3,
+    "articles": 3,
+    "users": 4
+  }
+}

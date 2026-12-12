@@ -43,36 +43,40 @@ RESERVED_SLUGS = frozenset(
 )
 
 
-def normalize_slug(value, *, fallback="item"):
-    slug = slugify((value or "").strip())[:80]
-    return slug or slugify(fallback)[:80] or "item"
+def normalize_slug(value, *, fallback="item", max_length=180):
+    """Slugify text and keep the whole title, up to the field limit."""
+    limit = max_length or 180
+    slug = slugify((value or "").strip())[:limit]
+    return slug or slugify(fallback)[:limit] or "item"
 
 
 def is_reserved_slug(slug):
     return (slug or "").strip().lower() in RESERVED_SLUGS
 
 
+def slug_max_length(model):
+    field = model._meta.get_field("slug")
+    return field.max_length or 50
+
+
 def make_unique_slug(model, base, *, exclude_pk=None, fallback="item"):
-    """Generate a unique, non-reserved slug for model."""
-    candidate = normalize_slug(base, fallback=fallback)
+    """Generate a unique, non-reserved slug for model, as long as its slug field allows."""
+    limit = slug_max_length(model)
+    candidate = normalize_slug(base, fallback=fallback, max_length=limit)
     if is_reserved_slug(candidate):
-        candidate = f"{candidate}-page"
-    return unique_slug(model, candidate, exclude_pk=exclude_pk)
+        candidate = normalize_slug(f"{candidate}-page", max_length=limit)
+    return unique_slug(model, candidate, exclude_pk=exclude_pk, max_length=limit)
 
 
-def resolve_by_slug_or_pk(model, value, *, slug_field="slug"):
+def fetch_slug(qs, token, *, slug_field="slug"):
+    """Exact slug, numeric pk, or the single longer slug that starts with this one.
+
+    A shorter unique prefix (an older or cut-off link) is treated as legacy so
+    the caller can 301 to the full slug.
     """
-    Resolve a content object from a URL token.
-
-    Prefer exact slug match. If the token is numeric and no slug matches,
-    fall back to primary key (legacy CRM / public URLs).
-
-    Returns (obj, is_legacy_pk).
-    """
-    token = (value or "").strip()
+    token = (token or "").strip()
     if not token:
-        raise Http404("Not found")
-    qs = model.objects.all()
+        return None, False
     obj = qs.filter(**{slug_field: token}).first()
     if obj is not None:
         return obj, False
@@ -80,7 +84,51 @@ def resolve_by_slug_or_pk(model, value, *, slug_field="slug"):
         obj = qs.filter(pk=int(token)).first()
         if obj is not None:
             return obj, True
-    # Former slug → current record (when tracked).
+    if len(token) >= 8:
+        matches = list(qs.filter(**{f"{slug_field}__startswith": f"{token}-"})[:2])
+        if len(matches) == 1:
+            return matches[0], True
+    return None, False
+
+
+def get_slug_object(request, qs, slug, *, viewname, url_kwarg="slug", **extra):
+    """Return the object, or a 301 when the URL slug is a unique shorter prefix or an old slug."""
+    token = (slug or "").strip()
+    if not token:
+        raise Http404("Not found")
+    obj, legacy = fetch_slug(qs, token)
+    if obj is None:
+        redirected_obj = lookup_slug_redirect(qs.model, token)
+        if redirected_obj is not None:
+            obj = qs.filter(pk=redirected_obj.pk).first() or redirected_obj
+            legacy = True
+    if obj is None:
+        raise Http404("Not found")
+    if legacy and not token.isdigit():
+        redirected = maybe_canonical_slug_redirect(
+            request, viewname, obj, url_kwarg=url_kwarg, **extra
+        )
+        if redirected is not None:
+            return redirected
+    return obj
+
+
+def resolve_by_slug_or_pk(model, value, *, slug_field="slug"):
+    """
+    Resolve a content object from a URL token.
+
+    Prefer exact slug match. If the token is numeric and no slug matches,
+    fall back to primary key (legacy CRM / public URLs). A unique longer
+    slug that starts with the token also resolves.
+
+    Returns (obj, is_legacy).
+    """
+    token = (value or "").strip()
+    if not token:
+        raise Http404("Not found")
+    obj, legacy = fetch_slug(model.objects.all(), token, slug_field=slug_field)
+    if obj is not None:
+        return obj, legacy
     redirected = lookup_slug_redirect(model, token)
     if redirected is not None:
         return redirected, True

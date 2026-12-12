@@ -2,6 +2,8 @@
 
 This file is an operations checklist. It does not deploy, migrate, or schedule jobs.
 
+**Phase 5A (2026-12-12):** deployment templates and guides live under `deploy/` and `docs/PHASE_5A_PRODUCTION_READINESS.md`. Hostnames and cutover still require approval; nothing was deployed remotely.
+
 Do not claim the live site is secure until HTTPS, secrets, backups, and a reviewed host configuration are in place.
 
 ## Environment variables

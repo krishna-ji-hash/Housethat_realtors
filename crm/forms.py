@@ -14,7 +14,7 @@ from realty.editorial import unique_slug
 
 from realty.forms import PHONE_RE, normalize_phone
 from realty.models import (
-    Article, Builder, CompanyMilestone, CompanyPage, ConstructionUpdate, ContactFAQ, FloorPlan, HomeInsightCard,
+    AmenityCatalog, Article, Builder, CompanyMilestone, CompanyPage, ConstructionUpdate, ContactFAQ, FloorPlan, HomeInsightCard,
     InsightCategory, InventoryUnit, Lead, ListingPageChrome, Location, LocationAmenity, Project, ProjectFAQ,
     ProjectImage, ProjectSpecification, SiteSection, SiteSetting, StorySlide, TeamMember, Testimonial, Tower,
 )
@@ -169,6 +169,80 @@ class StyledSetPasswordForm(StyledMixin, SetPasswordForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.style()
+
+
+class StaffUserForm(StyledMixin, forms.ModelForm):
+    role = forms.ChoiceField(label="CRM role", required=False)
+
+    class Meta:
+        model = User
+        fields = ["username", "first_name", "last_name", "email", "is_active"]
+
+    def __init__(self, *args, actor=None, **kwargs):
+        from .roles import ROLE_ORDER, SUPER_ADMIN, primary_role
+
+        self.actor = actor
+        super().__init__(*args, **kwargs)
+        self.fields["role"].choices = [("", "No CRM role")] + [
+            (name, name) for name in ROLE_ORDER if name != SUPER_ADMIN
+        ]
+        if self.instance and self.instance.pk:
+            role = primary_role(self.instance)
+            self.initial["role"] = "" if role in ("Staff", SUPER_ADMIN) else role
+        if self.instance and self.instance.pk == getattr(actor, "pk", None):
+            self.fields["role"].disabled = True
+            self.fields["is_active"].disabled = True
+            self.fields["role"].help_text = "You cannot change your own role."
+            self.fields["is_active"].help_text = "You cannot deactivate your own account."
+        self.fields["email"].required = True
+        self.style()
+
+    def clean_is_active(self):
+        active = self.cleaned_data["is_active"]
+        user = self.instance
+        if user.pk and user.is_superuser and user.is_active and not active:
+            if not User.objects.filter(is_superuser=True, is_active=True).exclude(pk=user.pk).exists():
+                raise forms.ValidationError("The last active superuser cannot be deactivated.")
+        return active
+
+    def save(self, commit=True):
+        from django.contrib.auth.models import Group
+
+        from .roles import ROLE_ORDER, SUPER_ADMIN
+
+        user = super().save(commit=False)
+        user.is_staff = True
+        if commit:
+            user.save()
+            if not self.fields["role"].disabled:
+                role = (self.cleaned_data.get("role") or "").strip()
+                crm_groups = Group.objects.filter(name__in=[n for n in ROLE_ORDER if n != SUPER_ADMIN])
+                user.groups.remove(*crm_groups)
+                if role and role != SUPER_ADMIN:
+                    group = Group.objects.filter(name=role).first()
+                    if group:
+                        user.groups.add(group)
+        return user
+
+
+class AmenityCatalogForm(StyledMixin, forms.ModelForm):
+    class Meta:
+        model = AmenityCatalog
+        fields = ["name", "kind", "description", "icon", "display_order", "is_active"]
+        widgets = {"description": forms.Textarea(attrs={"rows": 3})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.style()
+
+    def clean_name(self):
+        name = self.cleaned_data["name"].strip()
+        duplicate = AmenityCatalog.objects.filter(name__iexact=name)
+        if self.instance.pk:
+            duplicate = duplicate.exclude(pk=self.instance.pk)
+        if duplicate.exists():
+            raise forms.ValidationError("An amenity with this name already exists.")
+        return name
 
 
 class LeadForm(StyledMixin, forms.ModelForm):
@@ -341,17 +415,22 @@ class SlugMixin:
     slug_fallback = "item"
 
     def clean_slug(self):
-        from realty.slugs import is_reserved_slug, make_unique_slug, normalize_slug
+        from realty.slugs import is_reserved_slug, make_unique_slug, normalize_slug, slug_max_length
 
-        raw = self.cleaned_data.get("slug") or self.data.get(self.slug_source, "")
-        slug = normalize_slug(raw, fallback=self.slug_fallback)
+        model = self._meta.model
+        limit = slug_max_length(model)
+        raw = (self.cleaned_data.get("slug") or "").strip()
+        if not raw:
+            raw = (self.data.get(self.slug_source) or "").strip()
+        if not raw:
+            raw = str(getattr(self.instance, self.slug_source, "") or "").strip()
+        slug = normalize_slug(raw, fallback=self.slug_fallback, max_length=limit)
         if not slug:
             raise forms.ValidationError("Enter a URL slug.")
         if is_reserved_slug(slug):
             raise forms.ValidationError(
                 f"“{slug}” is reserved for system URLs. Choose a different slug."
             )
-        model = self._meta.model
         clash = model.objects.filter(slug=slug)
         if self.instance.pk:
             clash = clash.exclude(pk=self.instance.pk)
@@ -383,7 +462,7 @@ PROJECT_FIELDS = [
     "carpet_area_sqft", "carpet_area_max_sqft", "area_sqft", "area_max_sqft",
     "land_area", "total_units", "price_from", "pre_launch_price", "price_per_sqft", "rate_basis",
     "floor", "facing", "availability", "possession_date", "possession_note", "rera_number", "rera_verified_at", "verified_at",
-    "short_description", "description", "highlights", "latitude", "longitude", "maps_embed_url", "video_url", "brochure",
+    "short_description", "description", "highlights", "maps_embed_url", "video_url", "brochure",
     "image_alt", "featured", "slug", "seo_title", "seo_description",
     "focus_keyword", "secondary_keywords", "seo_keywords", "seo_excerpt",
     "canonical_url", "meta_robots", "robots_index", "robots_follow",
@@ -396,7 +475,7 @@ PROJECT_FIELDS = [
 VERIFICATION_FIELDS = ("rera_verified_at", "verified_at")
 DECIMAL_DISPLAY_FIELDS = (
     "carpet_area_sqft", "carpet_area_max_sqft", "area_sqft", "area_max_sqft",
-    "price_from", "pre_launch_price", "price_per_sqft", "latitude", "longitude",
+    "price_from", "pre_launch_price", "price_per_sqft",
 )
 LABELS = {
     "name": "Property Title",
@@ -616,7 +695,11 @@ class ProjectForm(LimitFieldsMixin, StyledMixin, ImageValidationMixin, SlugMixin
                 self.fields[name].label = label
         if "slug" in self.fields:
             self.fields["slug"].required = False
-            self.fields["slug"].help_text = "Leave blank to create it from the title. Changing it breaks old links unless auto-redirect is on."
+            self.fields["slug"].help_text = (
+                "Auto from the property title — the full slug, same length as the title (up to 180 characters). "
+                "Leave blank to rebuild it. Changing it breaks old links unless auto-redirect is on."
+            )
+            self.fields["slug"].widget.attrs["maxlength"] = "180"
         attach_auto_redirect_field(self)
         if "seo_title" in self.fields:
             self.fields["seo_title"].help_text = ""
@@ -697,8 +780,8 @@ class ProjectForm(LimitFieldsMixin, StyledMixin, ImageValidationMixin, SlugMixin
         if "maps_embed_url" in self.fields:
             self.fields["maps_embed_url"].required = False
             self.fields["maps_embed_url"].help_text = (
-                "Google Maps → Share → Embed a map → copy the iframe (or just the embed URL). "
-                "The website Location tab shows this Google map; if blank, lat/long uses OpenStreetMap."
+                "Google Maps → Share → Embed a map → paste the iframe (or the embed URL). "
+                "This is the only map input. The pin is read from the iframe when you save."
             )
         self.builder_suggestions = list(Builder.objects.order_by("name").values_list("name", flat=True))
         self.location_suggestions = [
@@ -1009,15 +1092,7 @@ class ProjectForm(LimitFieldsMixin, StyledMixin, ImageValidationMixin, SlugMixin
         cleaned = super().clean()
         if cleaned.get("schema_auto") and "schema_type" in self.fields:
             cleaned["schema_type"] = ""
-        if "maps_embed_url" in cleaned and cleaned.get("maps_embed_url"):
-            from realty.models import coords_from_maps_embed
-
-            embed_lat, embed_lon = coords_from_maps_embed(cleaned["maps_embed_url"])
-            if cleaned.get("latitude") is None and embed_lat is not None:
-                cleaned["latitude"] = embed_lat
-            if cleaned.get("longitude") is None and embed_lon is not None:
-                cleaned["longitude"] = embed_lon
-        if "price_from" not in self.fields and "latitude" not in self.fields and "maps_embed_url" not in self.fields:
+        if "price_from" not in self.fields and "maps_embed_url" not in self.fields:
             return cleaned
         if "price_from" in self.fields:
             price = cleaned.get("price_from")
@@ -1027,6 +1102,8 @@ class ProjectForm(LimitFieldsMixin, StyledMixin, ImageValidationMixin, SlugMixin
             largest = cleaned.get("area_max_sqft")
             if price is not None and price <= 0:
                 self.add_error("price_from", "Enter the starting price in rupees.")
+            if carpet is not None and carpet < 0:
+                self.add_error("carpet_area_sqft", "Carpet area cannot be negative.")
             if carpet and super_area and carpet > super_area:
                 self.add_error("carpet_area_sqft", "Carpet area cannot be larger than the super area.")
             if carpet_max and carpet and carpet_max < carpet:
@@ -1043,10 +1120,6 @@ class ProjectForm(LimitFieldsMixin, StyledMixin, ImageValidationMixin, SlugMixin
                 area = super_area if basis == "super" else carpet
                 if area:
                     cleaned["price_per_sqft"] = (price / area).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-        if "latitude" in self.fields or "longitude" in self.fields:
-            lat, lon = cleaned.get("latitude"), cleaned.get("longitude")
-            if (lat is None) != (lon is None):
-                self.add_error("longitude" if lon is None else "latitude", "Enter both latitude and longitude, or neither.")
         return cleaned
 
     def save(self, commit=True):
@@ -1189,13 +1262,30 @@ class LocationForm(FieldGroupsMixin, StyledMixin, ImageValidationMixin, SlugMixi
         ),
         (
             "Coverage and media",
-            "Service areas (multi-select), image, hours and description.",
+            "Service areas (multi-select), hero image, hours and overview.",
             ["service_areas", "image", "opening_hours", "about"],
         ),
         (
+            "Sector page hero & copy",
+            "Hero heading, summary, advantages, infrastructure and landmarks for /locations/<slug>/.",
+            [
+                "hero_title", "eyebrow", "summary", "highlights", "reasons",
+                "infrastructure", "landmarks", "video_url",
+            ],
+        ),
+        (
+            "Sector section visibility",
+            "Hide a section even when content exists. Empty sections stay hidden automatically.",
+            [
+                "show_overview", "show_projects", "show_faqs", "show_prices", "show_connectivity",
+                "show_map", "show_advantages", "show_launches", "show_gallery",
+                "show_infrastructure", "show_landmarks", "show_nearby", "sections_order",
+            ],
+        ),
+        (
             "Location SEO",
-            "Manual title and meta description for search results.",
-            ["seo_title", "seo_description"],
+            "Manual title, meta description and optional canonical for search results.",
+            ["seo_title", "seo_description", "canonical_url"],
         ),
         (
             "Location schema",
@@ -1203,9 +1293,9 @@ class LocationForm(FieldGroupsMixin, StyledMixin, ImageValidationMixin, SlugMixi
             ["schema_auto", "schema_type"],
         ),
         (
-            "Page content",
-            "Optional sector page extras.",
-            ["slug", "eyebrow", "summary", "highlights", "reasons", "video_url"],
+            "URL",
+            "Slug for the public sector page.",
+            ["slug"],
         ),
     )
 
@@ -1213,10 +1303,14 @@ class LocationForm(FieldGroupsMixin, StyledMixin, ImageValidationMixin, SlugMixi
         model = Location
         fields = [
             "name", "country", "state", "city", "area", "address", "postal_code", "slug",
-            "eyebrow", "summary", "about", "highlights", "reasons", "video_url", "image",
+            "eyebrow", "hero_title", "summary", "about", "highlights", "reasons",
+            "infrastructure", "landmarks", "video_url", "image",
             "latitude", "longitude", "business_phone", "google_maps_url", "google_business_url",
-            "service_areas", "opening_hours", "seo_title", "seo_description",
+            "service_areas", "opening_hours", "seo_title", "seo_description", "canonical_url",
             "schema_auto", "schema_type", "display_order", "is_featured",
+            "show_overview", "show_advantages", "show_connectivity", "show_infrastructure",
+            "show_landmarks", "show_projects", "show_gallery", "show_faqs", "show_prices",
+            "show_nearby", "show_launches", "show_map", "sections_order",
         ]
         labels = {
             "name": "Location Name",
@@ -1227,22 +1321,49 @@ class LocationForm(FieldGroupsMixin, StyledMixin, ImageValidationMixin, SlugMixi
             "google_maps_url": "Google Maps URL",
             "google_business_url": "Google Business Profile URL",
             "service_areas": "Service Areas",
-            "image": "Location Image",
+            "image": "Hero / cover image",
             "opening_hours": "Opening Hours",
-            "about": "Location Description",
+            "about": "Sector overview",
+            "hero_title": "Hero heading (H1)",
+            "summary": "Hero description",
+            "highlights": "Hero highlight points",
+            "reasons": "Location advantages",
+            "infrastructure": "Infrastructure developments",
+            "landmarks": "Nearby landmarks",
             "seo_title": "Location SEO Title",
             "seo_description": "Location Meta Description",
+            "canonical_url": "Canonical URL",
             "schema_auto": "Enable automatic schema",
             "schema_type": "Schema Type",
             "is_featured": "Show on homepage Explore by Location",
             "display_order": "Homepage / list order",
+            "sections_order": "Section order",
+            "show_overview": "Show overview",
+            "show_advantages": "Show advantages",
+            "show_connectivity": "Show connectivity",
+            "show_infrastructure": "Show infrastructure",
+            "show_landmarks": "Show landmarks",
+            "show_projects": "Show projects",
+            "show_gallery": "Show gallery",
+            "show_faqs": "Show FAQs",
+            "show_prices": "Show price trends",
+            "show_nearby": "Show nearby sectors",
+            "show_launches": "Show launches",
+            "show_map": "Show map block",
         }
         widgets = {
             "about": forms.Textarea(attrs={"rows": 4}),
             "highlights": forms.Textarea(attrs={"rows": 4}),
             "reasons": forms.Textarea(attrs={"rows": 4}),
+            "infrastructure": forms.Textarea(attrs={"rows": 4, "placeholder": "One development per line"}),
+            "landmarks": forms.Textarea(attrs={"rows": 3, "placeholder": "One landmark per line"}),
+            "sections_order": forms.TextInput(attrs={
+                "placeholder": "overview,projects,faqs,prices,connectivity,map,advantages,launches,gallery,infrastructure,landmarks",
+            }),
             "seo_title": forms.TextInput(attrs={"maxlength": 170, "data-count": "60"}),
             "seo_description": forms.Textarea(attrs={"rows": 3, "maxlength": 300, "data-count": "160"}),
+            "canonical_url": forms.URLInput(attrs={"placeholder": "https://… leave blank for automatic"}),
+            "hero_title": forms.TextInput(attrs={"placeholder": "Blank = city + sector name"}),
             "service_areas": forms.SelectMultiple(attrs={"size": 6}),
             "address": forms.TextInput(attrs={"placeholder": "Plot / street / landmark"}),
             "opening_hours": forms.TextInput(attrs={"placeholder": "Mo-Sa 10:00-19:00"}),
@@ -1291,6 +1412,17 @@ class LocationForm(FieldGroupsMixin, StyledMixin, ImageValidationMixin, SlugMixi
             )
         if cleaned.get("schema_auto"):
             cleaned["schema_type"] = ""
+        order = (cleaned.get("sections_order") or "").strip()
+        if order:
+            parts = [part.strip().lower() for part in order.split(",") if part.strip()]
+            unknown = [part for part in parts if part not in Location.SECTOR_SECTION_KEYS]
+            if unknown:
+                self.add_error(
+                    "sections_order",
+                    "Unknown section key(s): " + ", ".join(unknown) + ". Use known keys only.",
+                )
+            else:
+                cleaned["sections_order"] = ",".join(parts)
         return cleaned
 
     def save(self, commit=True):
@@ -1422,7 +1554,8 @@ class ArticleForm(StyledMixin, ImageValidationMixin, SlugMixin, forms.ModelForm)
                     .exclude(kind__in=[InsightCategory.KIND_STORY, InsightCategory.KIND_ALL])
                     .order_by("display_order", "name")
                 )
-                self.fields["insight_category"].required = True
+                # Required in clean() after legacy `category` label resolution.
+                self.fields["insight_category"].required = False
                 self.fields["insight_category"].label = "Category"
                 self.fields["insight_category"].help_text = (
                     "Required. Chooses where this blog appears in Insights "
@@ -1681,7 +1814,19 @@ class ArticleForm(StyledMixin, ImageValidationMixin, SlugMixin, forms.ModelForm)
                 "AI-assisted answers need human review before publish. Tick the review box after editing them.",
             )
         if not self.is_story and "insight_category" in self.fields and not data.get("insight_category"):
-            self.add_error("insight_category", "Choose a category so this blog shows in the right Insights list.")
+            from realty.models import InsightCategory
+
+            legacy = (self.data.get("category") or "").strip()
+            resolved = InsightCategory.resolve_from_label(legacy) if legacy else None
+            if resolved is None and self.instance and self.instance.insight_category_id:
+                resolved = self.instance.insight_category
+            if resolved is not None:
+                data["insight_category"] = resolved
+            else:
+                self.add_error(
+                    "insight_category",
+                    "Choose a category so this blog shows in the right Insights list.",
+                )
         return data
 
     def save(self, commit=True):
@@ -2384,6 +2529,15 @@ class CompanyPageForm(LimitFieldsMixin, FieldGroupsMixin, StyledMixin, ImageVali
                 "privacy_body", "privacy_effective", "privacy_updated", "privacy_seo_title", "privacy_seo_description",
             ],
         ),
+        (
+            "Disclaimer page — /disclaimer/",
+            "Hero + legal copy. Empty fields keep the seeded notice.",
+            [
+                "disclaimer_hero_title", "disclaimer_hero_subtitle",
+                "disclaimer_body", "disclaimer_effective", "disclaimer_updated",
+                "disclaimer_seo_title", "disclaimer_seo_description",
+            ],
+        ),
     )
 
     class Meta:
@@ -2406,6 +2560,9 @@ class CompanyPageForm(LimitFieldsMixin, FieldGroupsMixin, StyledMixin, ImageVali
             "terms_body", "terms_effective", "terms_updated", "terms_seo_title", "terms_seo_description",
             "privacy_hero_title", "privacy_hero_subtitle",
             "privacy_body", "privacy_effective", "privacy_updated", "privacy_seo_title", "privacy_seo_description",
+            "disclaimer_hero_title", "disclaimer_hero_subtitle",
+            "disclaimer_body", "disclaimer_effective", "disclaimer_updated",
+            "disclaimer_seo_title", "disclaimer_seo_description",
         ]
         labels = {
             "about_hero_image": "About banner image",
@@ -2462,19 +2619,30 @@ class CompanyPageForm(LimitFieldsMixin, FieldGroupsMixin, StyledMixin, ImageVali
             "privacy_updated": "Privacy last updated",
             "privacy_seo_title": "Privacy SEO title",
             "privacy_seo_description": "Privacy SEO description",
+            "disclaimer_hero_title": "Disclaimer hero title",
+            "disclaimer_hero_subtitle": "Disclaimer hero subtitle",
+            "disclaimer_body": "Disclaimer",
+            "disclaimer_effective": "Disclaimer effective date",
+            "disclaimer_updated": "Disclaimer last updated",
+            "disclaimer_seo_title": "Disclaimer SEO title",
+            "disclaimer_seo_description": "Disclaimer SEO description",
         }
         widgets = {
             "about_hero_subtitle": forms.Textarea(attrs={"rows": 3}),
             "who_we_are": forms.Textarea(attrs={"rows": 5}),
             "terms_body": forms.Textarea(attrs={"rows": 10}),
             "privacy_body": forms.Textarea(attrs={"rows": 10}),
+            "disclaimer_body": forms.Textarea(attrs={"rows": 10}),
             "about_seo_description": forms.Textarea(attrs={"rows": 2}),
             "terms_seo_description": forms.Textarea(attrs={"rows": 2}),
             "privacy_seo_description": forms.Textarea(attrs={"rows": 2}),
+            "disclaimer_seo_description": forms.Textarea(attrs={"rows": 2}),
             "terms_effective": forms.DateInput(attrs={"type": "date"}),
             "terms_updated": forms.DateInput(attrs={"type": "date"}),
             "privacy_effective": forms.DateInput(attrs={"type": "date"}),
             "privacy_updated": forms.DateInput(attrs={"type": "date"}),
+            "disclaimer_effective": forms.DateInput(attrs={"type": "date"}),
+            "disclaimer_updated": forms.DateInput(attrs={"type": "date"}),
         }
 
     def __init__(self, *args, only_fields=None, **kwargs):
