@@ -172,14 +172,14 @@ WEBSITE_PAGES = [
     },
     {
         "slug": "residencies",
-        "label": "Residencies",
+        "label": "Luxury Residencies",
         "group": "Header ▸ Properties",
         "public_url": "/properties/?segment=residential",
         "perm": "realty.change_sitesetting",
         "parts": [
-            {"slug": "banner", "label": "Top banner — photo and heading", "where": "Residencies page top", "kind": "sections", "keys": ["listing_residencies"]},
-            listing_filter_part("listing_residencies", "Residencies search + filter drawer only"),
-            listing_cta_part("listing_residencies_cta", "Residencies bottom banner only"),
+            {"slug": "banner", "label": "Top banner — photo and heading", "where": "Luxury Residencies page top", "kind": "sections", "keys": ["listing_residencies"]},
+            listing_filter_part("listing_residencies", "Luxury Residencies search + filter drawer only"),
+            listing_cta_part("listing_residencies_cta", "Luxury Residencies bottom banner only"),
         ],
     },
     {

@@ -189,7 +189,7 @@ class ProjectAdmin(admin.ModelAdmin):
         )}),
         ("Compliance", {"fields": ("rera_number", "rera_verified_at", "verified_at")}),
         ("Content", {"fields": ("short_description", "description", "highlights")}),
-        ("Media and map", {"fields": ("video_url", "brochure", "master_plan", "master_plan_alt", "maps_embed_url", "latitude", "longitude")}),
+        ("Media and map", {"fields": ("video_url", "brochure", "master_plan", "master_plan_alt", "maps_embed_url")}),
         ("Site", {"fields": ("open_space_note", "clubhouse_note")}),
         ("SEO search", {"fields": (
             "featured", "seo_title", "seo_description", "focus_keyword", "secondary_keywords",

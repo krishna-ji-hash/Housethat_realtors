@@ -23,7 +23,7 @@ from .models import SiteSetting
 _SITELINK_SPECS: list[tuple[str, str, dict[str, str]]] = [
     ("Buy Properties", "listing", {"category": "buy"}),
     ("Commercial Properties", "listing", {"category": "commercial"}),
-    ("Residencies", "listing", {"segment": "residential"}),
+    ("Luxury Residencies", "listing", {"segment": "residential"}),
     ("New Launch", "listing", {"possession": "new"}),
     ("Pre Launch", "listing", {"possession": "pre"}),
     ("Ready to Move", "listing", {"possession": "ready"}),

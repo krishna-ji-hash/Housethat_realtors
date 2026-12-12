@@ -415,17 +415,22 @@ class SlugMixin:
     slug_fallback = "item"
 
     def clean_slug(self):
-        from realty.slugs import is_reserved_slug, make_unique_slug, normalize_slug
+        from realty.slugs import is_reserved_slug, make_unique_slug, normalize_slug, slug_max_length
 
-        raw = self.cleaned_data.get("slug") or self.data.get(self.slug_source, "")
-        slug = normalize_slug(raw, fallback=self.slug_fallback)
+        model = self._meta.model
+        limit = slug_max_length(model)
+        raw = (self.cleaned_data.get("slug") or "").strip()
+        if not raw:
+            raw = (self.data.get(self.slug_source) or "").strip()
+        if not raw:
+            raw = str(getattr(self.instance, self.slug_source, "") or "").strip()
+        slug = normalize_slug(raw, fallback=self.slug_fallback, max_length=limit)
         if not slug:
             raise forms.ValidationError("Enter a URL slug.")
         if is_reserved_slug(slug):
             raise forms.ValidationError(
                 f"“{slug}” is reserved for system URLs. Choose a different slug."
             )
-        model = self._meta.model
         clash = model.objects.filter(slug=slug)
         if self.instance.pk:
             clash = clash.exclude(pk=self.instance.pk)
@@ -457,7 +462,7 @@ PROJECT_FIELDS = [
     "carpet_area_sqft", "carpet_area_max_sqft", "area_sqft", "area_max_sqft",
     "land_area", "total_units", "price_from", "pre_launch_price", "price_per_sqft", "rate_basis",
     "floor", "facing", "availability", "possession_date", "possession_note", "rera_number", "rera_verified_at", "verified_at",
-    "short_description", "description", "highlights", "latitude", "longitude", "maps_embed_url", "video_url", "brochure",
+    "short_description", "description", "highlights", "maps_embed_url", "video_url", "brochure",
     "image_alt", "featured", "slug", "seo_title", "seo_description",
     "focus_keyword", "secondary_keywords", "seo_keywords", "seo_excerpt",
     "canonical_url", "meta_robots", "robots_index", "robots_follow",
@@ -470,7 +475,7 @@ PROJECT_FIELDS = [
 VERIFICATION_FIELDS = ("rera_verified_at", "verified_at")
 DECIMAL_DISPLAY_FIELDS = (
     "carpet_area_sqft", "carpet_area_max_sqft", "area_sqft", "area_max_sqft",
-    "price_from", "pre_launch_price", "price_per_sqft", "latitude", "longitude",
+    "price_from", "pre_launch_price", "price_per_sqft",
 )
 LABELS = {
     "name": "Property Title",
@@ -690,7 +695,11 @@ class ProjectForm(LimitFieldsMixin, StyledMixin, ImageValidationMixin, SlugMixin
                 self.fields[name].label = label
         if "slug" in self.fields:
             self.fields["slug"].required = False
-            self.fields["slug"].help_text = "Leave blank to create it from the title. Changing it breaks old links unless auto-redirect is on."
+            self.fields["slug"].help_text = (
+                "Auto from the property title — the full slug, same length as the title (up to 180 characters). "
+                "Leave blank to rebuild it. Changing it breaks old links unless auto-redirect is on."
+            )
+            self.fields["slug"].widget.attrs["maxlength"] = "180"
         attach_auto_redirect_field(self)
         if "seo_title" in self.fields:
             self.fields["seo_title"].help_text = ""
@@ -771,8 +780,8 @@ class ProjectForm(LimitFieldsMixin, StyledMixin, ImageValidationMixin, SlugMixin
         if "maps_embed_url" in self.fields:
             self.fields["maps_embed_url"].required = False
             self.fields["maps_embed_url"].help_text = (
-                "Google Maps → Share → Embed a map → copy the iframe (or just the embed URL). "
-                "The website Location tab shows this Google map; if blank, lat/long uses OpenStreetMap."
+                "Google Maps → Share → Embed a map → paste the iframe (or the embed URL). "
+                "This is the only map input. The pin is read from the iframe when you save."
             )
         self.builder_suggestions = list(Builder.objects.order_by("name").values_list("name", flat=True))
         self.location_suggestions = [
@@ -1083,15 +1092,7 @@ class ProjectForm(LimitFieldsMixin, StyledMixin, ImageValidationMixin, SlugMixin
         cleaned = super().clean()
         if cleaned.get("schema_auto") and "schema_type" in self.fields:
             cleaned["schema_type"] = ""
-        if "maps_embed_url" in cleaned and cleaned.get("maps_embed_url"):
-            from realty.models import coords_from_maps_embed
-
-            embed_lat, embed_lon = coords_from_maps_embed(cleaned["maps_embed_url"])
-            if cleaned.get("latitude") is None and embed_lat is not None:
-                cleaned["latitude"] = embed_lat
-            if cleaned.get("longitude") is None and embed_lon is not None:
-                cleaned["longitude"] = embed_lon
-        if "price_from" not in self.fields and "latitude" not in self.fields and "maps_embed_url" not in self.fields:
+        if "price_from" not in self.fields and "maps_embed_url" not in self.fields:
             return cleaned
         if "price_from" in self.fields:
             price = cleaned.get("price_from")
@@ -1119,10 +1120,6 @@ class ProjectForm(LimitFieldsMixin, StyledMixin, ImageValidationMixin, SlugMixin
                 area = super_area if basis == "super" else carpet
                 if area:
                     cleaned["price_per_sqft"] = (price / area).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-        if "latitude" in self.fields or "longitude" in self.fields:
-            lat, lon = cleaned.get("latitude"), cleaned.get("longitude")
-            if (lat is None) != (lon is None):
-                self.add_error("longitude" if lon is None else "latitude", "Enter both latitude and longitude, or neither.")
         return cleaned
 
     def save(self, commit=True):

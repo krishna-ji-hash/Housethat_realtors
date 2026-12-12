@@ -26,6 +26,13 @@ from .models import (
 )
 
 
+def _by_slug(request, qs, slug, viewname):
+    """Object for this slug, or a 301 when the link is a unique shorter prefix."""
+    from .slugs import get_slug_object
+
+    return get_slug_object(request, qs, slug, viewname=viewname)
+
+
 def _session_id_list(request, key):
     raw = request.session.get(key, [])
     cleaned = []
@@ -359,7 +366,9 @@ def detail(request, slug):
         Prefetch("location__amenities", queryset=LocationAmenity.objects.filter(is_published=True)),
     )
     preview = request.GET.get("preview") == "1" and request.user.is_staff and request.user.has_perm("realty.change_project")
-    project = get_object_or_404(queryset if preview else queryset.public(), slug=slug)
+    project = _by_slug(request, queryset if preview else queryset.public(), slug, "project_detail")
+    if isinstance(project, HttpResponse):
+        return project
     preview = preview and project.publication_status != Project.PUBLISHED
     if project.redirect_url and not preview:
         return redirect(project.redirect_url, permanent=True)
@@ -465,7 +474,9 @@ def project_page(request, slug):
         Prefetch("faqs", queryset=ProjectFAQ.objects.filter(is_published=True)),
     )
     preview = request.GET.get("preview") == "1" and request.user.is_staff and request.user.has_perm("realty.change_project")
-    project = get_object_or_404(queryset if preview else queryset.public(), slug=slug)
+    project = _by_slug(request, queryset if preview else queryset.public(), slug, "project_page")
+    if isinstance(project, HttpResponse):
+        return project
     preview = preview and project.publication_status != Project.PUBLISHED
     if project.redirect_url and not preview:
         return redirect(project.redirect_url, permanent=True)
@@ -599,7 +610,8 @@ def _map_links(lat, lon, query):
 def sector_page(request, slug):
     from .placement import projects_for_section
 
-    location = get_object_or_404(
+    location = _by_slug(
+        request,
         Location.objects.prefetch_related(
             Prefetch("amenities", queryset=LocationAmenity.objects.filter(is_published=True)),
             Prefetch("faqs", queryset=LocationFAQ.objects.filter(is_published=True)),
@@ -609,8 +621,11 @@ def sector_page(request, slug):
                 queryset=PriceTrend.objects.filter(is_published=True).exclude(source_note="").order_by("year", "pk"),
             ),
         ),
-        slug=slug,
+        slug,
+        "sector_page",
     )
+    if isinstance(location, HttpResponse):
+        return location
     projects = projects_for_section("sector", location=location)
     launches = [project for project in projects if project.status in {"new", "construction"}][:4]
     amenities = list(location.amenities.all())
@@ -832,7 +847,9 @@ def builder_page(request, slug):
 
     preview = request.GET.get("preview") == "1" and request.user.is_staff and request.user.has_perm("realty.change_builder")
     queryset = Builder.objects.all() if preview else Builder.objects.public()
-    builder = get_object_or_404(queryset, slug=slug)
+    builder = _by_slug(request, queryset, slug, "builder_page")
+    if isinstance(builder, HttpResponse):
+        return builder
     preview = preview and not builder.is_published
     projects = projects_for_section("builder", builder=builder)
     cities = []

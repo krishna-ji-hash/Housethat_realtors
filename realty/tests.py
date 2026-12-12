@@ -471,7 +471,7 @@ class HeaderNavTests(TestCase):
         hrefs = re.findall(r'href="([^"]+)"', nav)
         self.assertEqual(hrefs, expected)
         self.assertIn("Buy Properties", nav)
-        self.assertIn("Residencies", nav)
+        self.assertIn("Luxury Residencies", nav)
         self.assertIn("New Launch", nav)
         self.assertIn("Pre Launch", nav)
         self.assertIn("Ready to Move", nav)
@@ -489,7 +489,7 @@ class HeaderNavTests(TestCase):
 
     def test_active_states(self):
         listing = self.nav_html(reverse("listing") + "?segment=residential")
-        self.assertIn('aria-current="page">Residencies', listing)
+        self.assertIn('aria-current="page">Luxury Residencies', listing)
         buy = self.nav_html(reverse("listing") + "?category=buy")
         self.assertIn('aria-current="page">Buy Properties', buy)
         about = self.nav_html(reverse("contact_us"))

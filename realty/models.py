@@ -329,10 +329,11 @@ def coords_from_maps_embed(url):
     """Pull lat/lng from common Google Maps embed pb payloads when present."""
     import re
     from decimal import Decimal, InvalidOperation
+    from urllib.parse import unquote
 
     if not url:
         return None, None
-    match = re.search(r"!2d(-?\d+(?:\.\d+)?)!3d(-?\d+(?:\.\d+)?)", url)
+    match = re.search(r"!2d(-?\d+(?:\.\d+)?)!3d(-?\d+(?:\.\d+)?)", unquote(url))
     if not match:
         return None, None
     try:
@@ -598,7 +599,7 @@ class Project(TimeStamped):
     RESIDENTIAL_TYPES = ("apartment", "villa", "penthouse")
 
     name = models.CharField("Property title", max_length=180)
-    slug = models.SlugField(unique=True)
+    slug = models.SlugField(max_length=180, unique=True)
     project_name = models.CharField(
         "Project", max_length=150, blank=True, help_text="Project or society name, if different from the title."
     )
@@ -823,14 +824,35 @@ class Project(TimeStamped):
             return self.ARCHIVED
         return self.PUBLISHED if self.is_published else self.DRAFT
 
+    def _apply_embed_coordinates(self, previous_embed):
+        """Pin is taken only from the Google embed. Clearing the embed clears the pin."""
+        raw = (self.maps_embed_url or "").strip()
+        if raw:
+            try:
+                url = normalize_maps_embed_url(raw)
+            except ValueError:
+                return False
+            lat, lon = coords_from_maps_embed(url)
+        elif (previous_embed or "").strip():
+            lat, lon = None, None
+        else:
+            return False
+        if self.latitude == lat and self.longitude == lon:
+            return False
+        self.latitude, self.longitude = lat, lon
+        return True
+
     def save(self, *args, **kwargs):
         """Keep ``publication_status`` and the legacy ``is_published``/``archived_at`` flags in step.
 
         Code that changes the status wins; older code that only flips the flags still works.
+        A Google Maps embed is the only map source: its pin is stored as latitude/longitude.
         """
         previous = None
         if self.pk:
-            previous = type(self).objects.filter(pk=self.pk).values("publication_status", "is_published", "archived_at").first()
+            previous = type(self).objects.filter(pk=self.pk).values(
+                "publication_status", "is_published", "archived_at", "maps_embed_url",
+            ).first()
         status_changed = previous is None or previous["publication_status"] != self.publication_status
         if not self.publication_status or (
             previous and not status_changed
@@ -842,9 +864,13 @@ class Project(TimeStamped):
             self.archived_at = self.archived_at or timezone.now()
         else:
             self.archived_at = None
+        coords_changed = self._apply_embed_coordinates((previous or {}).get("maps_embed_url", ""))
         update_fields = kwargs.get("update_fields")
         if update_fields is not None:
-            kwargs["update_fields"] = list(set(update_fields) | {"publication_status", "is_published", "archived_at"})
+            extra = {"publication_status", "is_published", "archived_at"}
+            if coords_changed:
+                extra |= {"latitude", "longitude"}
+            kwargs["update_fields"] = list(set(update_fields) | extra)
         super().save(*args, **kwargs)
 
     def publish_blockers(self, extra_images=0):
@@ -2290,7 +2316,7 @@ class ContentSlugRedirect(models.Model):
 
     content_type = models.ForeignKey("contenttypes.ContentType", on_delete=models.CASCADE)
     object_id = models.PositiveIntegerField()
-    old_slug = models.SlugField(max_length=80)
+    old_slug = models.SlugField(max_length=180)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -2888,7 +2914,7 @@ LISTING_CHROME_PAGES = [
     ("listing_hero", "All Properties"),
     ("listing_buy", "Buy Properties"),
     ("listing_commercial", "Commercial Properties"),
-    ("listing_residencies", "Residencies"),
+    ("listing_residencies", "Luxury Residencies"),
     ("listing_new", "New Launch"),
     ("listing_pre", "Pre Launch"),
     ("listing_ready", "Ready to Move"),

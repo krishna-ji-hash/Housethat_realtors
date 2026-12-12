@@ -382,7 +382,7 @@ def seo_manager(request):
     schema_sections = [
         {"name": "Organization", "where": "Every public page", "auto": True, "note": "Stable @id from Global SEO"},
         {"name": "WebSite + SearchAction", "where": "Every public page", "auto": True, "note": "Sitelinks search box → /properties/?q={search_term_string}"},
-        {"name": "SiteNavigationElement (sitelinks)", "where": "Every public page", "auto": True, "note": "Buy, Commercial, Residencies, Insights, Builders, Contact…"},
+        {"name": "SiteNavigationElement (sitelinks)", "where": "Every public page", "auto": True, "note": "Buy, Commercial, Luxury Residencies, Insights, Builders, Contact…"},
         {"name": "Service", "where": "Every public page", "auto": True, "note": "Advisory + site visit services"},
         {"name": "CollectionPage + ItemList", "where": "Properties, Insights, Stories, Builders, Compare", "auto": True, "note": "Hub listing schema"},
         {"name": "BlogPosting / Article", "where": "Insight articles & web stories", "auto": True, "note": "From published content"},

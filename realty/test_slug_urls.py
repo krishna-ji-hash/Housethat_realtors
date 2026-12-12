@@ -60,6 +60,25 @@ class SlugUrlArchitectureTests(TestCase):
             reverse("crm:location_edit", kwargs={"slug": self.location.slug}),
         )
 
+    def test_project_slug_keeps_the_full_title(self):
+        from django.utils.text import slugify
+
+        title = "Ivory County Sector 150 Noida Luxury Apartments in Noida"
+        slug = slugify(title)
+        self.assertGreater(len(slug), 50)
+        project = Project.objects.create(
+            name=title,
+            slug=slug,
+            location=self.location,
+            builder=self.builder,
+            price_from=1000000,
+            publication_status=Project.PUBLISHED,
+            is_published=True,
+        )
+        self.assertEqual(project.get_absolute_url(), f"/properties/{slug}/")
+        response = self.client.get(project.get_absolute_url())
+        self.assertEqual(response.status_code, 200)
+
     def test_public_urls_remain_slug_based(self):
         self.assertEqual(self.project.get_absolute_url(), "/properties/slug-project/")
         self.assertEqual(self.builder.get_absolute_url(), "/builders/slug-builder/")

@@ -274,16 +274,25 @@
   if (basis) basis.addEventListener("change", recalc);
   recalc();
 
-  /* Map link ----------------------------------------------------------- */
+  /* Map link — pin is read from the pasted iframe, not typed coordinates. */
   var mapLink = $("[data-map-link]");
-  var lat = field("latitude");
-  var lon = field("longitude");
+  var embed = field("maps_embed_url");
   function updateMap() {
     if (!mapLink) return;
-    var ok = lat && lon && lat.value && lon.value;
-    mapLink.href = ok ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(lat.value + "," + lon.value) : "https://www.google.com/maps";
+    var raw = embed ? embed.value : "";
+    var match = raw.match(/!2d(-?\d+(?:\.\d+)?)!3d(-?\d+(?:\.\d+)?)/);
+    if (!match) {
+      try {
+        match = decodeURIComponent(raw).match(/!2d(-?\d+(?:\.\d+)?)!3d(-?\d+(?:\.\d+)?)/);
+      } catch (err) {
+        match = null;
+      }
+    }
+    mapLink.href = match
+      ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(match[2] + "," + match[1])
+      : "https://www.google.com/maps";
   }
-  [lat, lon].forEach(function (el) { if (el) el.addEventListener("input", updateMap); });
+  if (embed) embed.addEventListener("input", updateMap);
   updateMap();
 
   /* Photo pick preview is bound globally in dashboard.js.
