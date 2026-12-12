@@ -1,6 +1,6 @@
 # Deployment Guide — HouseThat Realtors
 
-**Status:** Procedure prepared for future Linux staging/production. **Not executed remotely.**
+**Status:** Procedure prepared for a **future** Linux staging/production host. **Not executed remotely. No domain attached.**
 
 Reuse existing `config.settings` + `config.security` env model. Local Windows continues to use:
 
@@ -8,13 +8,17 @@ Reuse existing `config.settings` + `config.security` env model. Local Windows co
 py manage.py runserver 0.0.0.0:8000
 ```
 
-## Proposed environments (confirm before DNS)
+Domain-independent packaging: `docs/DOMAIN_INDEPENDENT_DEPLOYMENT.md`, `docs/FINAL_DEPLOYMENT_PACKAGE.md`.
 
-| Env | Proposed host | Notes |
-|-----|---------------|--------|
+## Environments (hostnames chosen later)
+
+| Env | Placeholder host | Notes |
+|-----|------------------|--------|
 | Local | `127.0.0.1` | SQLite, DEBUG on |
-| Staging | `staging.housethat.co.in` | Separate DB/media/secrets; basic auth + `X-Robots-Tag: noindex` |
-| Production | `housethat.co.in` | PostgreSQL; MFA on for privileged CRM |
+| Staging | `staging.example.com` | Separate DB/media/secrets; basic auth + `X-Robots-Tag: noindex` |
+| Production | `example.com` / `www.example.com` | PostgreSQL; MFA on for privileged CRM |
+
+Replace `example.com` with the approved future domain only after selection. Do not bind historical brand domains in templates.
 
 ## Step-by-step (future host)
 

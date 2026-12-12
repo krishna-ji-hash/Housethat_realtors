@@ -1,30 +1,27 @@
-# HouseThat Realtors — Nginx reverse-proxy template (NOT ACTIVE).
-# Replace: server_name, SSL paths, root paths, upstream port.
-# Staging should use a separate server block + auth + noindex header.
+# Compatibility alias — prefer deploy/nginx.app.conf.example.
+# Domain-independent placeholders use example.com (not any live domain).
 
 upstream housethat_app {
     server 127.0.0.1:8000 fail_timeout=0;
 }
 
-# Redirect HTTP → HTTPS (enable only after certificates work).
 # server {
 #     listen 80;
-#     server_name housethat.co.in www.housethat.co.in;
+#     server_name example.com www.example.com;
 #     return 301 https://$host$request_uri;
 # }
 
 server {
     listen 443 ssl http2;
-    server_name housethat.co.in www.housethat.co.in;
+    server_name example.com www.example.com;
 
-    # ssl_certificate     /etc/letsencrypt/live/housethat.co.in/fullchain.pem;
-    # ssl_certificate_key /etc/letsencrypt/live/housethat.co.in/privkey.pem;
+    # ssl_certificate     /etc/letsencrypt/live/example.com/fullchain.pem;
+    # ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;
 
     client_max_body_size 50m;
     proxy_read_timeout 60s;
     proxy_connect_timeout 10s;
 
-    # Public static (after collectstatic)
     location /static/ {
         alias /var/www/housethat/staticfiles/;
         access_log off;
@@ -32,8 +29,6 @@ server {
         add_header Cache-Control "public";
     }
 
-    # Public uploaded media only (property images, public CMS assets).
-    # Do NOT alias backups/, .env, or private CRM export folders here.
     location /media/ {
         alias /var/www/housethat/media/;
         access_log off;
@@ -54,12 +49,5 @@ server {
     add_header Referrer-Policy same-origin always;
 }
 
-# --- Staging example (separate host + basic auth + noindex) ---
-# server {
-#     listen 443 ssl http2;
-#     server_name staging.housethat.co.in;
-#     auth_basic "HouseThat Staging";
-#     auth_basic_user_file /etc/nginx/htpasswd-housethat-staging;
-#     add_header X-Robots-Tag "noindex, nofollow, noarchive" always;
-#     ... same upstream/static/media pattern with staging paths ...
-# }
+# Staging: use staging.example.com + auth_basic + X-Robots-Tag noindex
+# with separate paths/upstream port. See nginx.app.conf.example.

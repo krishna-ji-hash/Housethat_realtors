@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Non-destructive env validation for future Linux hosts.
+# Usage: set -a; source /path/to/.env; set +a; bash deploy/validate_env.sh.example
+set -euo pipefail
+
+fail() { echo "FAIL: $*" >&2; exit 1; }
+ok() { echo "OK: $*"; }
+
+[[ "${DJANGO_ENV:-}" == "production" || "${DJANGO_ENV:-}" == "prod" ]] || fail "DJANGO_ENV should be production for this check"
+[[ "${DJANGO_DEBUG:-1}" == "0" || "${DJANGO_DEBUG:-}" =~ ^(false|False|FALSE)$ ]] || fail "DJANGO_DEBUG must be 0"
+[[ ${#DJANGO_SECRET_KEY} -ge 50 ]] || fail "DJANGO_SECRET_KEY must be >= 50 chars"
+[[ -n "${DJANGO_ALLOWED_HOSTS:-}" ]] || fail "DJANGO_ALLOWED_HOSTS required"
+[[ "${DJANGO_ALLOWED_HOSTS}" != *"*"* ]] || fail "wildcard ALLOWED_HOSTS not allowed"
+[[ -n "${DJANGO_CSRF_TRUSTED_ORIGINS:-}" ]] || fail "DJANGO_CSRF_TRUSTED_ORIGINS required when using HTTPS cookies"
+[[ "${DATABASE_URL:-}" == postgres* ]] || fail "DATABASE_URL must be a postgres URL"
+[[ "${DJANGO_ALLOWED_HOSTS}" != *"housethat.co.in"* ]] || echo "WARN: replace legacy example hostnames with the approved new domain"
+ok "environment looks structurally valid (secrets not printed)"

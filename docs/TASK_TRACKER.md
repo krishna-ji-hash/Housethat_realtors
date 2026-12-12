@@ -84,3 +84,8 @@ Updated: 2026-12-11 (final local QA + Phase 2 release freeze). Status: DONE | IN
 - [BLOCKED] Staging acceptance UAT — **HOSTING ACCESS REQUIRED**
 - [DONE] Report: `docs/PHASE_5B_STAGING_DEPLOYMENT.md`
 - [PENDING] Phase 5C production cutover — blocked on 5B + content gate
+## Domain-independent deployment package
+- [DONE] Neutral `example.com` placeholders in deploy/env templates
+- [DONE] Packaging script `scripts/build_deployment_package.ps1`
+- [DONE] Docs: DOMAIN_INDEPENDENT / FINAL_PACKAGE / NEW_DOMAIN / QUICK / MANIFEST
+- [DONE] No actual domain attached; no remote deploy; tag preserved

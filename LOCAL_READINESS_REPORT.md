@@ -60,6 +60,15 @@ Details: `docs/LOCAL_RELEASE_FREEZE.md`
 | Phase 5C | Not started |
 | Details | `docs/PHASE_5B_STAGING_DEPLOYMENT.md` |
 
+## Domain-independent deployment package
+
+| Item | Status |
+|------|--------|
+| Domain attachment | **NONE** |
+| Remote deployment | **NOT DEPLOYED** |
+| Portable release package | See `docs/FINAL_DEPLOYMENT_PACKAGE.md` / `D:\HouseThat_Deployment\` |
+| Details | `docs/DOMAIN_INDEPENDENT_DEPLOYMENT.md` |
+
 ## 1. Original issues identified
 
 - Dual project URLs risking duplicate indexing
