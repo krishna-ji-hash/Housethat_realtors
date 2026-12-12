@@ -13,5 +13,5 @@ ok() { echo "OK: $*"; }
 [[ "${DJANGO_ALLOWED_HOSTS}" != *"*"* ]] || fail "wildcard ALLOWED_HOSTS not allowed"
 [[ -n "${DJANGO_CSRF_TRUSTED_ORIGINS:-}" ]] || fail "DJANGO_CSRF_TRUSTED_ORIGINS required when using HTTPS cookies"
 [[ "${DATABASE_URL:-}" == postgres* ]] || fail "DATABASE_URL must be a postgres URL"
-[[ "${DJANGO_ALLOWED_HOSTS}" != *"housethat.co.in"* ]] || echo "WARN: replace legacy example hostnames with the approved new domain"
+[[ "${DJANGO_ALLOWED_HOSTS}" != *"example.com"* ]] || echo "WARN: DJANGO_ALLOWED_HOSTS still uses example.com placeholder — replace with the approved domain"
 ok "environment looks structurally valid (secrets not printed)"

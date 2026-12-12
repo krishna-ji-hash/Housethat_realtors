@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-12",
+  "package_root": "D:\\HouseThat_Deployment\\HouseThat_Release_2026-12-12_11-27-43",
+  "git_head_packaged": "852e25e695da4f54ad21c5cd21e97c4181dfa726",
+  "stable_tag": "eaddf5e9e52cf417c028c4e00a0380c9d320fff3",
+  "tests": { "found": 306, "result": "OK" },
+  "manage_check": "OK",
+  "makemigrations_check": "No changes detected",
+  "check_deploy": {
+    "warnings": ["security.W004 HSTS seconds unset (intentional until HTTPS on future domain)"],
+    "blockers": []
+  },
+  "collectstatic_isolated": { "files": 188 },
+  "hostname_verify": {
+    "hosts": ["alpha.example.com", "beta.example.org"],
+    "result": "HOSTNAME_VERIFY_OK",
+    "legacy_housethat_domain_in_homepage": false
+  },
+  "domain_attachment": "NONE",
+  "remote_deployment": "NOT_DEPLOYED",
+  "postgresql_data_migration": "PENDING_REQUIRES_HOST",
+  "external_integrations": "DISABLED"
+}

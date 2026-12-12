@@ -8,6 +8,20 @@ Packages are written to:
 
 `D:\HouseThat_Deployment\HouseThat_Release_YYYY-MM-DD_HH-MM-SS\`
 
+**Current verified package:**
+
+`D:\HouseThat_Deployment\HouseThat_Release_2026-12-12_11-27-43`
+
+| Artifact | Approx size | SHA-256 (prefix) |
+|----------|-------------|------------------|
+| Application source zip | ~10.5 MB | `077cf824…` |
+| Private SQLite | ~2.1 MB | `efcc11bb…` |
+| Media zip | ~1003 MB (4946 files) | `5162fa48…` |
+| Git bundle | ~6.3 MB | `acf5e045…` |
+| Package total | ~1022 MB | see `MANIFEST.json` |
+
+Packaged git HEAD: `852e25e` · Stable tag still `eaddf5e` · Domain: **NONE** · Remote: **NOT DEPLOYED**
+
 Build with:
 
 ```powershell
