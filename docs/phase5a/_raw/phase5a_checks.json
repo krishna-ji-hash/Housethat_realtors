@@ -1,0 +1,36 @@
+{
+  "collectstatic": {
+    "returncode": 0,
+    "stdout_tail": "\n188 static files copied to 'D:\\Housethat-Realtors\\docs\\phase5a\\_raw\\staticfiles_isolated'.\nCOLLECTSTATIC_OK files=188 bytes=8180561\n",
+    "stderr_tail": "",
+    "output_dir": "D:\\Housethat-Realtors\\docs\\phase5a\\_raw\\staticfiles_isolated"
+  },
+  "production_secret_failsafe": {
+    "returncode": 0,
+    "out": "FAILSAFE_OK DJANGO_SECRET_KEY must be a random value of at least 50 characters when DEBUG is off or DJANGO_ENV=production.\n"
+  },
+  "check_deploy": {
+    "returncode": 0,
+    "stdout": "",
+    "stderr": "System check identified some issues:\n\nWARNINGS:\n?: (security.W004) You have not set a value for the SECURE_HSTS_SECONDS setting. If your entire site is served only over SSL, you may want to consider setting a value and enabling HTTP Strict Transport Security. Be sure to read the documentation first; enabling HSTS carelessly can cause serious, irreversible problems.\n\nSystem check identified 1 issue (0 silenced).\n"
+  },
+  "gunicorn_conf_import": {
+    "ok": true
+  },
+  "manage_check": {
+    "returncode": 0
+  },
+  "makemigrations_check": {
+    "returncode": 0,
+    "out": "No changes detected"
+  },
+  "migration_tip": "realty.0049_location_sector_cms",
+  "manage_test": {
+    "returncode": 0,
+    "found": 306,
+    "result": "OK",
+    "failed": 0,
+    "skipped": 0
+  },
+  "tag_v1_0_0_local_stable": "eaddf5e9e52cf417c028c4e00a0380c9d320fff3"
+}

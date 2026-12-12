@@ -39,17 +39,16 @@ Details: `docs/LOCAL_RELEASE_FREEZE.md`
 | Staff workflow guide | `docs/CRM_BUSINESS_WORKFLOW_GUIDE.md` |
 | Details | `docs/PHASE_4_CRM_WORKFLOW_REPORT.md` |
 
-## Phase 4 CRM workflow UAT status
+## Phase 5A production-readiness preparation
 
 | Item | Status |
 |------|--------|
-| Isolated UAT execution | **DONE** — 24 PASS, 0 FAIL, 2 NOT APPLICABLE |
-| Working business DB | Untouched (clone + backup only) |
-| App code / design / tag | Unchanged |
-| External messaging APIs | EXTERNAL API REQUIRED (out of scope) |
-| Host automation scheduler | PRODUCTION ONLY |
-| Staff workflow guide | `docs/CRM_BUSINESS_WORKFLOW_GUIDE.md` |
-| Details | `docs/PHASE_4_CRM_WORKFLOW_REPORT.md` |
+| Deploy templates / env examples | CONFIGURATION PREPARED |
+| Local `check --deploy` / collectstatic | COMPLETE AND VERIFIED LOCALLY |
+| PostgreSQL data migration on host | REQUIRES HOSTING ACCESS |
+| Remote Nginx/Gunicorn/HTTPS | REQUIRES SERVER TESTING |
+| Public launch | REQUIRES CONTENT COMPLETION + hosting |
+| Details | `docs/PHASE_5A_PRODUCTION_READINESS.md` |
 
 ## 1. Original issues identified
 

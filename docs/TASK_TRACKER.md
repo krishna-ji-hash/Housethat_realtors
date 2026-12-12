@@ -70,4 +70,12 @@ Updated: 2026-12-11 (final local QA + Phase 2 release freeze). Status: DONE | IN
 - [DONE] `docs/PHASE_4_CRM_WORKFLOW_REPORT.md`, `CRM_BUSINESS_UAT_MATRIX.csv`, `CRM_BUSINESS_WORKFLOW_GUIDE.md`
 - [DONE] 24 PASS / 0 FAIL / 2 NOT APPLICABLE (external API + auto-assign)
 - [DONE] No application code changes; tag unchanged; no remote push
-- [PENDING] Phase 5 (explicitly not started)
+## Phase 5A — Local production readiness (no remote deploy)
+- [DONE] Fresh DB backup + size/inventory baseline
+- [DONE] Deploy templates: Gunicorn, Nginx, systemd, env examples, backup scripts
+- [DONE] Expanded `.env.example` + `requirements-prod.txt`
+- [DONE] Isolated collectstatic + `check --deploy` + secret failsafe evidence
+- [DONE] Guides: deployment, Postgres migration, backup, rollback, server sizing, launch checklist
+- [DONE] No app behaviour/UI changes; tag `v1.0.0-local-stable` unchanged; no push
+- [PENDING] Phase 5B remote staging — **requires approval + hosting access**
+- [PENDING] Phase 5C production cutover — blocked on hosting + content gate
