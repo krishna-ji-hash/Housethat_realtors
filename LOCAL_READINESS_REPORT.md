@@ -50,6 +50,16 @@ Details: `docs/LOCAL_RELEASE_FREEZE.md`
 | Public launch | REQUIRES CONTENT COMPLETION + hosting |
 | Details | `docs/PHASE_5A_PRODUCTION_READINESS.md` |
 
+## Phase 5B private staging deployment
+
+| Item | Status |
+|------|--------|
+| Local preflight / Phase 5B DB backup | COMPLETE AND VERIFIED LOCALLY |
+| Remote VPS / SSH / DNS / staging deploy | **BLOCKED — HOSTING ACCESS REQUIRED** |
+| Production website / apex DNS | Untouched |
+| Phase 5C | Not started |
+| Details | `docs/PHASE_5B_STAGING_DEPLOYMENT.md` |
+
 ## 1. Original issues identified
 
 - Dual project URLs risking duplicate indexing

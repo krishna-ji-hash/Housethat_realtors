@@ -77,5 +77,10 @@ Updated: 2026-12-11 (final local QA + Phase 2 release freeze). Status: DONE | IN
 - [DONE] Isolated collectstatic + `check --deploy` + secret failsafe evidence
 - [DONE] Guides: deployment, Postgres migration, backup, rollback, server sizing, launch checklist
 - [DONE] No app behaviour/UI changes; tag `v1.0.0-local-stable` unchanged; no push
-- [PENDING] Phase 5B remote staging — **requires approval + hosting access**
-- [PENDING] Phase 5C production cutover — blocked on hosting + content gate
+## Phase 5B — Private staging (remote)
+- [DONE] Local preflight: check / makemigrations / deploy artifacts / inventory
+- [DONE] Fresh DB backup `HouseThat_Phase5B_DB_2026-12-12_11-15-44`
+- [BLOCKED] Remote VPS inspection, SSH, Postgres, Gunicorn, Nginx, TLS, DNS
+- [BLOCKED] Staging acceptance UAT — **HOSTING ACCESS REQUIRED**
+- [DONE] Report: `docs/PHASE_5B_STAGING_DEPLOYMENT.md`
+- [PENDING] Phase 5C production cutover — blocked on 5B + content gate

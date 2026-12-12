@@ -75,6 +75,8 @@ See `docs/phase5a/_raw/phase5a_checks.json` and `docs/phase5a/_raw/baseline_meta
 5. Content/compliance gate from Phase 3 (dummy inventory, RERA, legal pages).
 6. Explicit approval to begin remote staging deployment (Phase 5B).
 
+**Phase 5B status (2026-12-12):** local preflight done; remote work **BLOCKED — HOSTING ACCESS REQUIRED**. See `docs/PHASE_5B_STAGING_DEPLOYMENT.md`.
+
 ## Explicit non-claims
 
 Templates ≠ deployed. PostgreSQL compatibility of drivers ≠ completed data migration. `check --deploy` locally ≠ live HTTPS verification.
