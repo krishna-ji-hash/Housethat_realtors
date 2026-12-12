@@ -1,0 +1,9 @@
+{
+  "created": "2026-12-12T10:53:25",
+  "backup_db": "D:\\HouseThat_Backups\\HouseThat_Phase4_DB_2026-12-12_10-53-24\\db.sqlite3",
+  "isolated_uat_db": "D:\\Housethat-Realtors\\docs\\phase4\\_raw\\uat_isolated.sqlite3",
+  "bytes": 2187264,
+  "sha256": "2c2c4d6793555113f90b31f1b30dd50d7d3747a15c4d546049c95a8eae4cb9a3",
+  "integrity": "ok",
+  "note": "Phase 4 pre-UAT backup; working DB untouched; UAT uses isolated clone only"
+}

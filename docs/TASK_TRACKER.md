@@ -62,4 +62,12 @@ Updated: 2026-12-11 (final local QA + Phase 2 release freeze). Status: DONE | IN
 - [DONE] Live inventory audit → `docs/content/*` + `docs/PHASE_3_CONTENT_READINESS.md`
 - [DONE] Approval queue prepared; **no content/placement changes applied**
 - [DONE] No application code changes; tag `v1.0.0-local-stable` unchanged
-- [PENDING] Approved content updates (awaiting HouseThat review — not Phase 4)
+- [PENDING] Approved content updates (awaiting HouseThat review)
+
+## Phase 4 — CRM business workflow UAT
+- [DONE] Isolated UAT DB + Phase 4 backup (working DB untouched)
+- [DONE] Role / MFA / enquiry / assign / follow-up / site visit / archive / content / SEO scenarios
+- [DONE] `docs/PHASE_4_CRM_WORKFLOW_REPORT.md`, `CRM_BUSINESS_UAT_MATRIX.csv`, `CRM_BUSINESS_WORKFLOW_GUIDE.md`
+- [DONE] 24 PASS / 0 FAIL / 2 NOT APPLICABLE (external API + auto-assign)
+- [DONE] No application code changes; tag unchanged; no remote push
+- [PENDING] Phase 5 (explicitly not started)

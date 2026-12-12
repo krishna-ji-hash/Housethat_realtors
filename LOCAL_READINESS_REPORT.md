@@ -26,6 +26,31 @@ Details: `docs/LOCAL_RELEASE_FREEZE.md`
 | App code / tag / Phase 2 backup | Unchanged |
 | Details | `docs/PHASE_3_CONTENT_READINESS.md` |
 
+## Phase 4 CRM workflow UAT status
+
+| Item | Status |
+|------|--------|
+| Isolated UAT execution | **DONE** — 24 PASS, 0 FAIL, 2 NOT APPLICABLE |
+| Working business DB | Untouched (clone + backup only) |
+| App code / design / tag | Unchanged |
+| External messaging APIs | EXTERNAL API REQUIRED (out of scope) |
+| Host automation scheduler | PRODUCTION ONLY |
+| Manual `tel:` / `mailto:` links | Present on lead detail |
+| Staff workflow guide | `docs/CRM_BUSINESS_WORKFLOW_GUIDE.md` |
+| Details | `docs/PHASE_4_CRM_WORKFLOW_REPORT.md` |
+
+## Phase 4 CRM workflow UAT status
+
+| Item | Status |
+|------|--------|
+| Isolated UAT execution | **DONE** — 24 PASS, 0 FAIL, 2 NOT APPLICABLE |
+| Working business DB | Untouched (clone + backup only) |
+| App code / design / tag | Unchanged |
+| External messaging APIs | EXTERNAL API REQUIRED (out of scope) |
+| Host automation scheduler | PRODUCTION ONLY |
+| Staff workflow guide | `docs/CRM_BUSINESS_WORKFLOW_GUIDE.md` |
+| Details | `docs/PHASE_4_CRM_WORKFLOW_REPORT.md` |
+
 ## 1. Original issues identified
 
 - Dual project URLs risking duplicate indexing

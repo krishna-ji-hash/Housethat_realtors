@@ -1,0 +1,282 @@
+{
+  "environment": {
+    "created": "2026-12-12T10:53:25",
+    "backup_db": "D:\\HouseThat_Backups\\HouseThat_Phase4_DB_2026-12-12_10-53-24\\db.sqlite3",
+    "isolated_uat_db": "D:\\Housethat-Realtors\\docs\\phase4\\_raw\\uat_isolated.sqlite3",
+    "bytes": 2187264,
+    "sha256": "2c2c4d6793555113f90b31f1b30dd50d7d3747a15c4d546049c95a8eae4cb9a3",
+    "integrity": "ok",
+    "note": "Phase 4 pre-UAT backup; working DB untouched; UAT uses isolated clone only"
+  },
+  "isolated_db": "D:\\Housethat-Realtors\\docs\\phase4\\_raw\\uat_isolated.sqlite3",
+  "working_db_touched": false,
+  "totals": {
+    "executed": 26,
+    "PASS": 24,
+    "FAIL": 0,
+    "BLOCKED": 0,
+    "NOT_APPLICABLE": 2
+  },
+  "results": [
+    {
+      "scenario_id": "ROLE-01",
+      "title": "Manager login, dashboard, logout",
+      "role": "Manager",
+      "result": "PASS",
+      "expected": "Login succeeds; dashboard 200; logout accepted",
+      "actual": "login_ok=True dash=200 logout=302",
+      "notes": "",
+      "evidence": {}
+    },
+    {
+      "scenario_id": "ROLE-02",
+      "title": "MFA enforcement for privileged Manager",
+      "role": "Manager",
+      "result": "PASS",
+      "expected": "Without MFA session \u2192 redirect to mfa_verify; TOTP unlocks",
+      "actual": "blocked=302//dashboard/mfa/verify/?next=%2Fdashboard%2F verify=302",
+      "notes": "",
+      "evidence": {}
+    },
+    {
+      "scenario_id": "ROLE-03",
+      "title": "Sales Agent blocked from Team admin",
+      "role": "Sales Agent",
+      "result": "PASS",
+      "expected": "403 on crm:team",
+      "actual": "status=403",
+      "notes": "",
+      "evidence": {}
+    },
+    {
+      "scenario_id": "ROLE-04",
+      "title": "Content Editor can open story create",
+      "role": "Content Editor",
+      "result": "PASS",
+      "expected": "200 on story_create",
+      "actual": "status=200",
+      "notes": "",
+      "evidence": {}
+    },
+    {
+      "scenario_id": "ROLE-05",
+      "title": "SEO Manager can open SEO manager",
+      "role": "SEO Manager",
+      "result": "PASS",
+      "expected": "200 on seo_manager",
+      "actual": "status=200",
+      "notes": "",
+      "evidence": {}
+    },
+    {
+      "scenario_id": "ROLE-06",
+      "title": "Super Admin dashboard access",
+      "role": "Super Admin",
+      "result": "PASS",
+      "expected": "200 on dashboard",
+      "actual": "status=200",
+      "notes": "",
+      "evidence": {}
+    },
+    {
+      "scenario_id": "A",
+      "title": "Property enquiry creates CRM lead",
+      "role": "Public / Manager",
+      "result": "PASS",
+      "expected": "302 + Lead with project association",
+      "actual": "status=302 lead=4 project=11",
+      "notes": "",
+      "evidence": {}
+    },
+    {
+      "scenario_id": "A2",
+      "title": "Manager assigns lead; agent can open it",
+      "role": "Manager / Sales Agent",
+      "result": "PASS",
+      "expected": "Assignment sticks; agent detail 200",
+      "actual": "assign=302 owner=7 detail=200",
+      "notes": "",
+      "evidence": {}
+    },
+    {
+      "scenario_id": "B",
+      "title": "Contact/callback enquiry to CRM lead",
+      "role": "Public",
+      "result": "PASS",
+      "expected": "Lead created with callback intent/source",
+      "actual": "status=302 intent=callback source=Contact page",
+      "notes": "",
+      "evidence": {}
+    },
+    {
+      "scenario_id": "C1",
+      "title": "Schedule a Visit enquiry creates intent=site_visit lead",
+      "role": "Public",
+      "result": "PASS",
+      "expected": "Lead intent site_visit; no auto SiteVisit appointment",
+      "actual": "status=302 intent=site_visit visits=0",
+      "notes": "",
+      "evidence": {}
+    },
+    {
+      "scenario_id": "C2",
+      "title": "Staff schedules SiteVisit; calendar/detail show it",
+      "role": "Manager",
+      "result": "PASS",
+      "expected": "Calendar 200; visit detail shows notes",
+      "actual": "cal=200 detail=200 visit=2",
+      "notes": "",
+      "evidence": {}
+    },
+    {
+      "scenario_id": "C3",
+      "title": "Visit create page accepts lead query param",
+      "role": "Manager",
+      "result": "PASS",
+      "expected": "visit_create?lead= returns 200 (manual scheduling workflow)",
+      "actual": "status=200",
+      "notes": "Confirmed appointments are not auto-created from public popup alone.",
+      "evidence": {}
+    },
+    {
+      "scenario_id": "D",
+      "title": "Reassignment updates owner; previous agent restricted",
+      "role": "Manager / Sales Agent",
+      "result": "PASS",
+      "expected": "Owner=other; previous agent cannot view; new agent can",
+      "actual": "assign=302 owner=8 denied=404 allowed=200",
+      "notes": "",
+      "evidence": {}
+    },
+    {
+      "scenario_id": "E",
+      "title": "Notes, stage update, follow-up task",
+      "role": "Sales Agent",
+      "result": "PASS",
+      "expected": "Note saved; stage contacted; follow-up task exists",
+      "actual": "note=302 stage=302/contacted task_post=302 has_task=True has_note=True",
+      "notes": "",
+      "evidence": {}
+    },
+    {
+      "scenario_id": "F",
+      "title": "crm_run_automation runs on overdue follow-up",
+      "role": "System / Manager",
+      "result": "PASS",
+      "expected": "Command completes without error; reminders per existing rules",
+      "actual": "task=6 notifications_before=33 after=60",
+      "notes": "Automation is implemented as management command; host scheduler NOT installed (PRODUCTION ONLY).",
+      "evidence": {}
+    },
+    {
+      "scenario_id": "G",
+      "title": "Site visit reschedule \u2192 confirm \u2192 complete",
+      "role": "Manager",
+      "result": "PASS",
+      "expected": "Visit ends as completed via CRM status endpoint",
+      "actual": "r1=302 r2=302 final=completed",
+      "notes": "",
+      "evidence": {}
+    },
+    {
+      "scenario_id": "H",
+      "title": "Lead archive and restore; no permanent delete route",
+      "role": "Manager",
+      "result": "PASS",
+      "expected": "Archive then restore; lead_delete not routed",
+      "actual": "a1=302 archived_then=True restored=True delete_route=False",
+      "notes": "",
+      "evidence": {}
+    },
+    {
+      "scenario_id": "I",
+      "title": "Content Editor draft \u2192 publish \u2192 archive visibility",
+      "role": "Content Editor",
+      "result": "PASS",
+      "expected": "Draft/archive hidden; published visible",
+      "actual": "create=200 edit=200 draft_pub=404 live=200 arch=404",
+      "notes": "",
+      "evidence": {}
+    },
+    {
+      "scenario_id": "J",
+      "title": "Article and web story publish + editor create screens",
+      "role": "Content Editor",
+      "result": "PASS",
+      "expected": "Public article/story 200; CRM create pages 200",
+      "actual": "article=200 story=200 crm_a=200 crm_s=200",
+      "notes": "",
+      "evidence": {}
+    },
+    {
+      "scenario_id": "K",
+      "title": "Sector CMS update appears on public sector page",
+      "role": "Manager",
+      "result": "PASS",
+      "expected": "CRM location editor 200; public page shows hero title",
+      "actual": "edit=200 public=200 has_hero=True",
+      "notes": "",
+      "evidence": {}
+    },
+    {
+      "scenario_id": "L",
+      "title": "Dashboard / reports / lead list accessible; counts queryable",
+      "role": "Manager",
+      "result": "PASS",
+      "expected": "All management surfaces return 200",
+      "actual": "dash=200 reports=200 leads=200 active_leads=7",
+      "notes": "Exact KPI widgets vary by date range; verified surfaces load and Lead table is countable.",
+      "evidence": {}
+    },
+    {
+      "scenario_id": "M",
+      "title": "Unauthorized lead access and team create blocked",
+      "role": "Sales Agent",
+      "result": "PASS",
+      "expected": "Foreign lead 403/404; team_create POST 403",
+      "actual": "detail=404 team_post=403",
+      "notes": "",
+      "evidence": {}
+    },
+    {
+      "scenario_id": "LEAD-VAL",
+      "title": "Invalid phone rejected / no bad lead",
+      "role": "Public",
+      "result": "PASS",
+      "expected": "Invalid mobile does not create lead",
+      "actual": "status=302 lead_exists=False",
+      "notes": "",
+      "evidence": {}
+    },
+    {
+      "scenario_id": "COMM-01",
+      "title": "External WhatsApp/SMS/SMTP delivery",
+      "role": "All",
+      "result": "NOT_APPLICABLE",
+      "expected": "No external APIs in scope",
+      "actual": "Not executed \u2014 EXTERNAL API REQUIRED / out of scope",
+      "notes": "May have click-to-call / wa.me link UI; delivery not claimed.",
+      "evidence": {}
+    },
+    {
+      "scenario_id": "AUTO-ASSIGN",
+      "title": "Automatic round-robin lead assignment",
+      "role": "System",
+      "result": "NOT_APPLICABLE",
+      "expected": "Optional future functionality",
+      "actual": "Not implemented as product rule; manual Manager assign is the approved workflow",
+      "notes": "OPTIONAL FUTURE IMPROVEMENT",
+      "evidence": {}
+    },
+    {
+      "scenario_id": "SEO-01",
+      "title": "SEO manager + canonical property + showcase noindex policy",
+      "role": "SEO Manager",
+      "result": "PASS",
+      "expected": "SEO page 200; property has canonical; showcase noindex when available",
+      "actual": "seo=200 edit=200 public=200 canonical=True showcase=200 noindex=True",
+      "notes": "Hard 301 not implemented \u2014 BUSINESS DECISION / preserved.",
+      "evidence": {}
+    }
+  ]
+}
